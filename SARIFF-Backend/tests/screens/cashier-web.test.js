@@ -10,13 +10,14 @@ const button = (tree, re) => find(tree, (e) => tag(e) === "button" && re.test(te
 const settle = async (m, n = 6) => { for (let i = 0; i < n; i++) { await tick(10); m.render(); } };
 const submit = async (m) => { await find(m.tree, (e) => tag(e) === "form")[0].props.onSubmit({ preventDefault() {} }); await settle(m); };
 const path = (r) => r.url.split("?")[0];
+const bare = (url) => String(url).split("?")[0];
 
 const grace = { id: "s-grace", fullName: "Grace Nakato", phoneNumber: "+254711000111", isActive: true, lastLoginAt: null, createdAt: "2026-11-29T08:00:00Z" };
 const old = { id: "s-old", fullName: "Peter Otieno", phoneNumber: "+254711000222", isActive: false, lastLoginAt: "2026-11-20T08:00:00Z", createdAt: "2026-11-01T08:00:00Z" };
 
 function serve(over = {}) {
   server.reply((url, body, method) => {
-    const u = path(url);
+    const u = bare(url);
     if (u.endsWith("/api/staff/me")) return { role: "Manager", name: "Amina Hassan", bureau: "Nairobi Bureau", rateLocked: !!over.locked };
     if (u.endsWith("/api/staff") && method === "GET") return { seats: over.seats ?? 2, active: over.active ?? 1, peakThisMonth: over.peak ?? 2, cashiers: over.cashiers ?? [grace, old] };
     if (u.endsWith("/api/staff/audit")) return { items: [], totalCount: 0, page: 1, pageSize: 50, people: [] };
@@ -78,7 +79,7 @@ suite(async () => {
   });
 
   await proof("C5", "Add cashier: needs a name, a phone and an 8-character password; sends them trimmed", async (expect) => { await withBrowser(async () => {
-    server.reply((url, body, method) => (path(url).endsWith("/api/staff") && method === "POST" ? { ...grace, fullName: body.fullName } : undefined));
+    server.reply((url, body, method) => (bare(url).endsWith("/api/staff") && method === "POST" ? { ...grace, fullName: body.fullName } : undefined));
     let saved = 0;
     const m = mount(CashierModal, { cashier: null, onClose() {}, onSaved: () => { saved++; } });
     const go = () => find(m.tree, (e) => tag(e) === "button" && e.props.type === "submit")[0];
@@ -107,7 +108,7 @@ suite(async () => {
   });
 
   await proof("C7", "Audit: names each person with their role; picking a person and a kind filters the server query", async (expect) => { await withBrowser(async () => {
-    server.reply((url) => (path(url).endsWith("/api/staff/audit") ? {
+    server.reply((url) => (bare(url).endsWith("/api/staff/audit") ? {
       items: [
         { at: "2026-11-29T09:15:00Z", userId: "s-grace", who: "Grace Nakato", whoRole: "Cashier", action: "Create", entityType: "Transaction", details: "TXN-1 · 9000", ipAddress: "41.90.1.2" },
         { at: "2026-11-29T08:00:00Z", userId: "co-1", who: "Amina Hassan", whoRole: "Manager", action: "SignIn", entityType: "SignIn", details: null, ipAddress: null },
@@ -136,7 +137,7 @@ suite(async () => {
 
   await proof("C9", "Super admin: cashier seats per bureau, the billable peak, and setting a bureau's seats", async (expect) => { await withBrowser(async () => {
     server.reply((url, body, method) => {
-      const u = path(url);
+      const u = bare(url);
       if (u.endsWith("/api/admin/cashier-seats")) return [
         { companyId: "co-1", companyName: "Nairobi Bureau", companyCode: "NB-1", seats: 2, active: 1, total: 2, peakThisMonth: 2, peakLastMonth: 1 },
         { companyId: "co-2", companyName: "Kampala Bureau", companyCode: "KB-1", seats: 0, active: 0, total: 0, peakThisMonth: 0, peakLastMonth: 0 },
