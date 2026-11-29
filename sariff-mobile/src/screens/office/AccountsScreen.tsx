@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Toast from 'react-native-toast-message';
 import * as api from '../../services/api';
+import { useAuth } from '../../hooks/useAuth';
 import { BankAccountDto, MpesaAgentDto, CashAccountDto, Currency, formatCurrency, formatDate, getAccountTypeLabel, currencyCode, CURRENCY_COLOR, providerLabel, MOBILE_MONEY_PROVIDERS, currencyChips, allowedCurrenciesFor, walletCurrency } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
 import { Button, Input, EmptyState, LoadingScreen, SectionHeader, ModalSheet, FormSection, ChipGroup, ActionBtn } from '../../components/ui';
@@ -17,6 +18,8 @@ type AccTab = 'cash' | 'bank' | 'mpesa';
 
 export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
+  // Only the manager deletes an account (the server refuses a cashier too).
+  const isCashier = useAuth().user?.staffRole === 'Cashier';
   const navigation = useNavigation();
   const [tab, setTab] = useState<AccTab>('cash');
   const [cash, setCash] = useState<CashAccountDto[]>([]);
@@ -256,7 +259,7 @@ export default function AccountsScreen() {
           <TouchableOpacity key={a.id} style={[styles.accCard, shadows.sm]} onPress={() => viewStatement('cash', a.currency, `Cash ${currencyCode(a.currency)}`)}
             onLongPress={() => Alert.alert(`Cash ${currencyCode(a.currency)}`, 'Choose action', [
               { text: 'Record income', onPress: () => openIncome({ type: 0, id: a.id, name: `Cash ${currencyCode(a.currency)}`, currency: a.currency }, false) },
-              { text: 'Delete', style: 'destructive', onPress: () => handleDelete('cash', a.id, `Cash ${currencyCode(a.currency)}`) },
+              ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('cash', a.id, `Cash ${currencyCode(a.currency)}`) }]),
               { text: 'Cancel', style: 'cancel' },
             ])}>
             <View style={[styles.accIcon, { backgroundColor: 'rgba(255,255,255,0.06)' }]}>
@@ -278,7 +281,7 @@ export default function AccountsScreen() {
               onLongPress={() => Alert.alert(a.bankName, 'Choose action', [
                 { text: 'Record income', onPress: () => openIncome({ type: 1, id: a.id, name: a.bankName, currency: (a as any).currency ?? base }, false) },
                 { text: 'Edit', onPress: () => openEditBank(a) },
-                { text: 'Delete', style: 'destructive', onPress: () => handleDelete('bank', a.id, a.bankName) },
+                ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('bank', a.id, a.bankName) }]),
                 { text: 'Cancel', style: 'cancel' },
               ])}>
               <View style={[styles.accIcon, { backgroundColor: 'rgba(91,156,255,0.12)' }]}><Ionicons name="business" size={20} color="#4F46E5" /></View>
@@ -299,7 +302,7 @@ export default function AccountsScreen() {
               onLongPress={() => Alert.alert(a.agentName, 'Choose action', [
                 { text: 'Record income', onPress: () => openIncome({ type: 2, id: a.id, name: a.agentName, currency: (a as any).currency ?? base }, true) },
                 { text: 'Edit', onPress: () => openEditMpesa(a) },
-                { text: 'Delete', style: 'destructive', onPress: () => handleDelete('mpesa', a.id, a.agentName) },
+                ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('mpesa', a.id, a.agentName) }]),
                 { text: 'Cancel', style: 'cancel' },
               ])}>
               <View style={[styles.accIcon, { backgroundColor: 'rgba(57,217,176,0.12)' }]}><Ionicons name="phone-portrait" size={20} color="#16A34A" /></View>

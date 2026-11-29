@@ -42,6 +42,18 @@ public class StatementHelper
     // Related-account names for statement lines, loaded in bulk (3 queries for a
     // whole statement) instead of one query per line.
     private readonly Dictionary<(AccountType, Guid), (string Name, string? Code, string? Phone)> _related = new();
+    // Who posted each line (cashiers have their own logins), loaded with the counterparties.
+    private readonly Dictionary<Guid, string?> _creators = new();
+
+    private async Task<string?> CreatorNameAsync(Guid userId)
+    {
+        if (userId == Guid.Empty) return null;
+        if (_creators.TryGetValue(userId, out var known)) return known;
+        var name = await _context.StaffMembers.IgnoreQueryFilters().Where(s => s.Id == userId).Select(s => s.FullName).FirstOrDefaultAsync()
+                   ?? await _context.Companies.IgnoreQueryFilters().Where(c => c.Id == userId).Select(c => c.OwnerName + " (manager)").FirstOrDefaultAsync();
+        _creators[userId] = name;
+        return name;
+    }
 
     private static bool ViewerIsSource(Transaction txn, AccountType viewerAccountType, Guid viewerAccountId, Currency? viewerCurrency) =>
         viewerAccountType == AccountType.Cash && viewerCurrency.HasValue
@@ -84,6 +96,16 @@ public class StatementHelper
                          .Where(x => incomeIds.Contains(x.Id))
                          .Select(x => new { x.Id, x.Name }).ToListAsync())
                 _related[(AccountType.Income, i.Id)] = (i.Name, "INCOME", null);
+
+        var creators = transactions.Select(t => t.CreatedByUserId).Where(id => id != Guid.Empty && !_creators.ContainsKey(id)).Distinct().ToList();
+        if (creators.Count > 0)
+        {
+            foreach (var s in await _context.StaffMembers.IgnoreQueryFilters().AsNoTracking().Where(s => creators.Contains(s.Id)).Select(s => new { s.Id, s.FullName }).ToListAsync())
+                _creators[s.Id] = s.FullName;
+            foreach (var c in await _context.Companies.IgnoreQueryFilters().AsNoTracking().Where(c => creators.Contains(c.Id)).Select(c => new { c.Id, c.OwnerName }).ToListAsync())
+                _creators[c.Id] = c.OwnerName + " (manager)";
+            foreach (var id in creators) _creators.TryAdd(id, null);   // a client's own posting: no name shown
+        }
     }
 
     /// <summary>
@@ -190,7 +212,8 @@ public class StatementHelper
             
             // Reversal status
             IsReversed: txn.DeletedAt.HasValue && !txn.IsDeleted,
-            IsReversal: txn.Reference.StartsWith("REV-")
+            IsReversal: txn.Reference.StartsWith("REV-"),
+            CreatedByName: await CreatorNameAsync(txn.CreatedByUserId)
         );
     }
 

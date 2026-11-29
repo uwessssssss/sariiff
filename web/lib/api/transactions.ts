@@ -31,7 +31,8 @@ export interface TransactionDto {
   destBalanceAfter: number;
   reconciliationStatus: ReconciliationStatus;
   createdAt: string;
-  createdByName?: string;
+  createdByName?: string | null; // who posted it: a cashier by name, or "<owner> (manager)"
+  createdByUserId?: string | null;
   isReversed?: boolean;
   isReversal?: boolean;
 }

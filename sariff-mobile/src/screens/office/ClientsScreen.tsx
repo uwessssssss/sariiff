@@ -423,9 +423,11 @@ export default function ClientsScreen() {
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openAlerts}>
               <Ionicons name="notifications-outline" size={16} color="#4F46E5" /><Text style={{ color: '#4F46E5', fontWeight: '600' as any, fontSize: 13 }}>Alerts</Text>
             </TouchableOpacity>
+            {user?.staffRole !== 'Cashier' && (   // only the manager deletes a client
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(255,107,129,0.12)', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 }} onPress={() => selectedClient && handleDelete(selectedClient.id)}>
               <Ionicons name="trash-outline" size={16} color="#DC2626" />
             </TouchableOpacity>
+            )}
           </View>
           {selectedClient.phoneLoginLinked && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}>

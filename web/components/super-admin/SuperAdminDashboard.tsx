@@ -11,6 +11,7 @@ import { SecurityView } from "./sections/SecurityView";
 import { FinancialView } from "./sections/FinancialView";
 import { AnalyticsView } from "./sections/AnalyticsView";
 import { AuditView } from "./sections/AuditView";
+import { CashierSeatsView } from "./sections/CashierSeatsView";
 import { SystemView } from "./sections/SystemView";
 import { BureauDetailPanel } from "./sections/BureauDetailPanel";
 import { EditBureauForm } from "./sections/EditBureauForm";
@@ -125,6 +126,9 @@ export function SuperAdminDashboard({
 
                 {/* AUDIT TAB */}
                 <AuditView vm={vm} />
+
+                {/* CASHIER SEATS TAB: billing per cashier */}
+                {activeTab === "cashiers" && <CashierSeatsView />}
 
                 {/* SYSTEM TAB */}
                 <SystemView vm={vm} />

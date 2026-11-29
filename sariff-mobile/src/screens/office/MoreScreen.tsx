@@ -13,15 +13,18 @@ interface MenuItem {
   icon: keyof typeof Ionicons.glyphMap;
   gradient: string[];
   screen: string;
+  /** Hidden from cashiers: only the manager runs cashiers and reads the audit. */
+  managerOnly?: boolean;
 }
 
-const menuItems: MenuItem[] = [
+const allMenuItems: MenuItem[] = [
   { id: 'accounts', label: 'Accounts', subtitle: 'Cash, bank, mobile money balances', icon: 'wallet-outline', gradient: ['#10B981', '#0D9488'], screen: 'Accounts' },
   { id: 'expenses', label: 'Expenses', subtitle: 'Track business expenses', icon: 'receipt-outline', gradient: ['#EF4444', '#DC2626'], screen: 'Expenses' },
   { id: 'income', label: 'Income', subtitle: 'Income accounts and their statements', icon: 'trending-up-outline', gradient: ['#059669', '#10B981'], screen: 'Income' },
   { id: 'invoices', label: 'Invoices', subtitle: 'Manage client invoices', icon: 'document-text-outline', gradient: ['#3B82F6', '#4F46E5'], screen: 'Invoices' },
   { id: 'reconciliation', label: 'Reconciliation', subtitle: 'Match and verify transactions', icon: 'checkmark-done-outline', gradient: ['#F59E0B', '#D97706'], screen: 'Reconciliation' },
   { id: 'reports', label: 'Reports', subtitle: 'Daily reports & exchange summaries', icon: 'bar-chart-outline', gradient: ['#8B5CF6', '#7C3AED'], screen: 'Reports' },
+  { id: 'staff', label: 'Cashiers & audit', subtitle: 'Cashier logins, rate lock, who did what', icon: 'people-outline', gradient: ['#0D9488', '#0F766E'], screen: 'Staff', managerOnly: true },
   { id: 'profile', label: 'Profile & Settings', subtitle: 'Your account settings', icon: 'person-outline', gradient: ['#64748B', '#475569'], screen: 'Profile' },
 ];
 
@@ -29,6 +32,8 @@ export default function MoreScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { user, logout } = useAuth();
+  const isCashier = user?.staffRole === 'Cashier';
+  const menuItems = allMenuItems.filter((m) => !(isCashier && m.managerOnly));
   const anims = useRef(menuItems.map(() => new Animated.Value(0))).current;
 
   useEffect(() => {
@@ -42,7 +47,7 @@ export default function MoreScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>More</Text>
-        <Text style={styles.subtitle}>{user?.fullName || 'Office User'}</Text>
+        <Text style={styles.subtitle}>{user?.fullName || 'Office User'}{isCashier ? ' · Cashier' : ''}</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 120 }}>

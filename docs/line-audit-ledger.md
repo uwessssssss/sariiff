@@ -531,3 +531,9 @@ Finding before the change: a bureau had exactly one office login, and that login
 | Sessions | The live-session check and sign-out now match the person's own session (they matched the bureau, which would have signed every cashier out on every request) | xUnit |
 
 Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked on Companies; StaffMembers; StaffSeatEvents); CI checks it matches the model; the upgrade job applies it (history = 5; existing bureaus start with 0 seats, rate unlocked).
+
+### 29 Nov: cashiers — web and phone
+- Web, manager: Office → "Cashiers & audit" (`components/office/staff/StaffAccount.tsx`). Shows seats in use, the month's peak (what is billed), and the rate lock. Cashiers can be added, edited, switched off/on or removed. The audit filters by person, kind and dates. Settings and Cashiers & audit are hidden from cashiers (`managerOnly` in NAV), and the sidebar says "Cashier: name". Proofs C1–C8 (`cashier-web.test.js`).
+- Web, super admin: "Cashier seats" tab (`CashierSeatsView.tsx`). Per bureau: seats paid, on now, all, the peak this month and last month. Seats are set per bureau. Proof C9.
+- Transaction details show "Posted by". Statement lines (`StatementLineDto.CreatedByName`) now carry it, loaded in bulk with the counterparties (xUnit `A_bank_statement_line_says_who_posted_it`). Decision: a client's own statement also shows which cashier served them, as on a receipt.
+- Phone: `staffRole` is stored from every sign-in path (3 in useAuth). Under More, "Cashiers & audit" is hidden from cashiers and their subtitle says "· Cashier". Account long-press has no Delete for a cashier, and the client sheet has no delete for a cashier; the server refuses both anyway. The manager gets `StaffScreen` (seats, switch off/on, rate lock, add/edit, and the audit with a person filter). Proofs CP1–CP5 (`cashier-phone.test.js`).

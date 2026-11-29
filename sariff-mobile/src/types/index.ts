@@ -112,6 +112,8 @@ export interface UserInfoDto {
   role: number;
   companyId?: string;
   companyName?: string;
+  /** Office sign-ins only: the manager, or one of the bureau's cashiers (each has their own login). */
+  staffRole?: "Manager" | "Cashier" | null;
 }
 
 // ==================== CLIENT ====================

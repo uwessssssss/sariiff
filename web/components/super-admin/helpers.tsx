@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BarChart3, Building2, DollarSign, LayoutDashboard, RefreshCw, ScrollText, Server, Shield, TrendingDown, TrendingUp, X } from "lucide-react";
+import { AlertTriangle, BarChart3, Building2, DollarSign, LayoutDashboard, RefreshCw, ScrollText, Server, Shield, TrendingDown, TrendingUp, UserCog, X } from "lucide-react";
 import { Component, type ReactNode } from "react";
 import { motion } from "framer-motion";
 
@@ -13,6 +13,7 @@ export type TabId =
   | "financial"
   | "analytics"
   | "audit"
+  | "cashiers"
   | "system";
 export interface ModalState {
   companyDetails: boolean;
@@ -277,6 +278,12 @@ export const TABS: { id: TabId; label: string; icon: any; color: string }[] = [
     label: "Audit log",
     icon: ScrollText,
     color: "bg-slate-600 ",
+  },
+  {
+    id: "cashiers",
+    label: "Cashier seats",
+    icon: UserCog,
+    color: "bg-teal-600 ",
   },
   {
     id: "system",

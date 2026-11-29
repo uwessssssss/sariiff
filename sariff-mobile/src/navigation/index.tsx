@@ -14,6 +14,7 @@ import ProfileScreen from '../screens/shared/ProfileScreen';
 // Office sub-screens (accessed from More tab)
 import AccountsScreen from '../screens/office/AccountsScreen';
 import ExpensesScreen from '../screens/office/ExpensesScreen';
+import StaffScreen from '../screens/office/StaffScreen';
 import IncomeScreen from '../screens/office/IncomeScreen';
 import InvoicesScreen from '../screens/office/InvoicesScreen';
 import ReconciliationScreen from '../screens/office/ReconciliationScreen';
@@ -31,6 +32,7 @@ export type RootStackParamList = {
   Invoices: undefined;
   Reconciliation: undefined;
   Reports: undefined;
+  Staff: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -90,6 +92,8 @@ export function RootNavigator() {
             <Stack.Screen name="Reconciliation" component={ReconciliationScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Reports" component={ReportsScreen}
+              options={{ animation: 'slide_from_right', presentation: 'card' }} />
+            <Stack.Screen name="Staff" component={StaffScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
           </>
         )}

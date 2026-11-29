@@ -55,7 +55,8 @@ public record StatementLineDto(
     
     // Reversal status
     bool IsReversed = false,   // Original that was reversed
-    bool IsReversal = false    // The reversal entry itself
+    bool IsReversal = false,   // The reversal entry itself
+    string? CreatedByName = null   // Who posted it: a cashier by name, or "<owner> (manager)"
 );
 
 public record RelatedAccountDto(

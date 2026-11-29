@@ -57,6 +57,8 @@ export interface DialogTxn {
   counterCurrency?: number | null;
   isReversed?: boolean;
   isReversal?: boolean;
+  /** Who posted it: a cashier by name, or "<owner> (manager)". */
+  createdByName?: string | null;
   relatedAccount?: {
     accountType: number;
     accountName: string;
@@ -264,6 +266,7 @@ export function TransactionDetailsDialog({
       )}
 
       <Field label="Description">{txn.description}</Field>
+      {txn.createdByName && <Field label="Posted by">{txn.createdByName}</Field>}
       {txn.notes && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
           <p className="text-xs font-medium text-amber-800">Notes</p>

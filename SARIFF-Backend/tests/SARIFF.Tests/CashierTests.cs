@@ -308,6 +308,24 @@ public class CashierTests
         Assert.Contains(list.Items, t => t.CreatedByName == "Fatuma Ali");
     }
 
+    [Fact]
+    public async Task A_bank_statement_line_says_who_posted_it()
+    {
+        var b = await Bureau.CreateAsync(Currency.KES);
+        b.Company.CashierSeats = 1;
+        b.Db.CashAccounts.Single(c => c.Id == b.Cash.Id).Balance = 10_000m;
+        await b.Db.SaveChangesAsync();
+        var hired = (await new StaffService(b.Db).CreateAsync(b.Co, new CreateStaffDto("Fatuma Ali", CashierPhone, CashierPassword))).Data!;
+        Assert.True((await b.Transactions().CreateAsync(b.Co, hired.Id,
+            Bureau.Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Bank, b.Bank.Id, 1_000m))).Success);
+        Assert.True((await b.Transactions().CreateAsync(b.Co, b.Co,
+            Bureau.Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Bank, b.Bank.Id, 500m))).Success);
+
+        var st = (await new BankAccountService(b.Db).GetStatementAsync(b.Co, b.Bank.Id, new StatementFilterDto(null, null, null, null))).Data!;
+        Assert.Contains(st.Transactions, l => l.Amount == 1_000m && l.CreatedByName == "Fatuma Ali");
+        Assert.Contains(st.Transactions, l => l.Amount == 500m && l.CreatedByName != null && l.CreatedByName.EndsWith("(manager)"));
+    }
+
     // ---------------------------------------------------------------- manager alerts
 
     private static (ManagerAlerts Alerts, CountingSms Sms) Alerts(AppDbContext db)

@@ -1,6 +1,6 @@
 "use client";
 
-import { BankAccounts, CashAtHand, ClientManagement, DashboardStats, EMPTY_STATS, ExchangeSection, ExpensesAccount, IncomeAccount, InvoiceManagement, MPesaAccounts, NAV, OfficeSettings, OfficeUserDashboardProps, Reconciliation, Reports, TodayTxn, fmt, fmtKES, fmtUSD, greeting, initials, signed } from "./helpers";
+import { BankAccounts, CashAtHand, ClientManagement, DashboardStats, EMPTY_STATS, ExchangeSection, ExpensesAccount, IncomeAccount, InvoiceManagement, StaffAccount, MPesaAccounts, NAV, OfficeSettings, OfficeUserDashboardProps, Reconciliation, Reports, TodayTxn, fmt, fmtKES, fmtUSD, greeting, initials, signed } from "./helpers";
 import { Building2, Loader2, LogOut, Plus, RefreshCw, Repeat, Smartphone, Wallet, X } from "lucide-react";
 import { type DashboardHolding, TransactionDto, currencyDecimals, getStoredAuth, getCompanyCurrencies, getCurrencyLabel, getCurrentExchangeRate, getDashboardStats, getRecentTransactions } from "@/lib/api";
 import Link from "next/link";
@@ -18,6 +18,8 @@ export function useOfficeUserDashboard({
   activeTab: initialTab = "dashboard",
 }: OfficeUserDashboardProps) {
   const { user } = useAuth();
+  // A cashier's own login: the manager-only pages are hidden and refused.
+  const isCashier = user?.staffRole === "Cashier";
   const [activeTab, setActiveTab] = useState(initialTab);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -172,7 +174,18 @@ export function useOfficeUserDashboard({
   }, [fetchDashboardData]);
   // -------------------------------------------------------------- tabs
   const renderContent = () => {
+    const managerOnly = NAV.find((n) => n.id === activeTab)?.managerOnly;
+    if (managerOnly && isCashier) {
+      return (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <p className="text-sm font-medium text-slate-900">Only the manager can open this page.</p>
+          <p className="mt-1 text-sm text-slate-500">You are signed in as a cashier.</p>
+        </div>
+      );
+    }
     switch (activeTab) {
+      case "staff":
+        return <StaffAccount />;
       case "clients":
         return <ClientManagement />;
       case "cash-at-hand":
@@ -605,7 +618,7 @@ export function useOfficeUserDashboard({
           <div className="min-w-0 flex-1">
             <div className="text-base font-semibold leading-tight text-white">Sarif</div>
             <div className="truncate text-xs text-slate-400" title={userName}>
-              {userName}
+              {userName}{isCashier ? ` · Cashier: ${user?.ownerName ?? ""}` : ""}
             </div>
           </div>
         )}
@@ -617,7 +630,7 @@ export function useOfficeUserDashboard({
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Main">
-        {NAV.map((item, i) => {
+        {NAV.filter((item) => !(item.managerOnly && isCashier)).map((item, i) => {
           const active = activeTab === item.id;
           return (
             <div key={item.id}>
