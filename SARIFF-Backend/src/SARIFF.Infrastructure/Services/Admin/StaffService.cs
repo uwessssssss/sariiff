@@ -224,8 +224,9 @@ public class StaffService : IStaffService
         var (f, t) = BureauClock.Range(from, to);
         var logs = _context.AuditLogs.AsNoTracking().Where(a => a.CompanyId == companyId);
         var logins = _context.LoginHistories.AsNoTracking().Where(l => l.CompanyId == companyId && l.IsSuccessful && l.UserRole == UserRole.OfficeUser);
-        if (f.HasValue) { logs = logs.Where(a => a.CreatedAt >= f.Value); logins = logins.Where(l => l.LoginAt >= f.Value); }
-        if (t.HasValue) { logs = logs.Where(a => a.CreatedAt < t.Value); logins = logins.Where(l => l.LoginAt < t.Value); }
+        // Plain (non-nullable) copies for the query lambdas.
+        if (f is DateTime start) { logs = logs.Where(a => a.CreatedAt >= start); logins = logins.Where(l => l.LoginAt >= start); }
+        if (t is DateTime end) { logs = logs.Where(a => a.CreatedAt < end); logins = logins.Where(l => l.LoginAt < end); }
         if (userId.HasValue) { logs = logs.Where(a => a.UserId == userId); logins = logins.Where(l => l.UserId == userId); }
         if (!string.IsNullOrWhiteSpace(entityType))
         {

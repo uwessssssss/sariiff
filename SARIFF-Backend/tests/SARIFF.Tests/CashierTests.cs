@@ -83,7 +83,7 @@ public class CashierTests
     public async Task Billing_counts_the_most_active_at_once_so_switching_off_before_the_bill_saves_nothing()
     {
         var (w, s) = await MakeAsync(seats: 3);
-        var a = await Hire(s, w.Co.Id, "A Cashier", "+254733000111");
+        await Hire(s, w.Co.Id, "A Cashier", "+254733000111");
         var b = await Hire(s, w.Co.Id, "B Cashier", "+254733000222");
         var c = await Hire(s, w.Co.Id, "C Cashier", "+254733000333");
         Assert.True((await s.UpdateAsync(w.Co.Id, b.Id, new UpdateStaffDto(IsActive: false))).Success);
