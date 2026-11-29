@@ -1,7 +1,7 @@
 // Web tests for cashiers (29 Nov, owner: "LET EACH HAVE THERE OWN CREDENTIALS. SO MANAGER WILL HAVE AUDIT,
 // TO SEE WHO DID THAT" and "SUPER ADMIN SHOULD SEE THE NUMBER OF CASHIERS … I WANT TO CHARGE CASHIER USERS").
 //   node cashier-web.test.js <web>
-const { suite, app, mount, text, find, tag, tick, proof, server, toasts } = require("./kit");
+const { withBrowser, suite, app, mount, text, find, tag, tick, proof, server, toasts } = require("./kit");
 
 const box = (tree, id) => find(tree, (e) => tag(e) === "input" && e.props.id === id)[0];
 const type = (m, id, value) => { box(m.tree, id).props.onChange({ target: { value } }); m.render(); };
@@ -31,7 +31,7 @@ suite(async () => {
   const { CashierSeatsView } = app("components/super-admin/sections/CashierSeatsView");
   const { NAV } = app("components/office-shell/helpers");
 
-  await proof("C1", "Manager's page: seats in use, the month's peak (what is billed), each cashier with switch off/on", async (expect) => {
+  await proof("C1", "Manager's page: seats in use, the month's peak (what is billed), each cashier with switch off/on", async (expect) => { await withBrowser(async () => {
     serve();
     const m = mount(StaffAccount, {});
     await settle(m);
@@ -40,18 +40,20 @@ suite(async () => {
     expect(/Most at once this month\s*2/.test(t), "the month's peak is not shown");
     expect(/Grace Nakato/.test(t) && /Peter Otieno/.test(t) && /Switched off/.test(t), "cashiers not listed");
     expect(!!button(m.tree, /Switch off/) && !!button(m.tree, /Switch on/), "switch buttons missing");
+  }); 
   });
 
-  await proof("C2", "No free seat: Add cashier is greyed out, and a switched-off cashier can't be switched back on", async (expect) => {
+  await proof("C2", "No free seat: Add cashier is greyed out, and a switched-off cashier can't be switched back on", async (expect) => { await withBrowser(async () => {
     serve({ seats: 1, active: 1 });
     const m = mount(StaffAccount, {});
     await settle(m);
     expect(button(m.tree, /Add cashier/).props.disabled === true, "Add cashier is enabled with no free seat");
     expect(button(m.tree, /Switch on/).props.disabled === true, "Switch on is enabled with no free seat");
     expect(/All in use\. Ask Sarif for another seat\./.test(text(m.tree)), "the 'ask Sarif' hint is missing");
+  }); 
   });
 
-  await proof("C3", "Switching a cashier off sends isActive=false for that cashier only", async (expect) => {
+  await proof("C3", "Switching a cashier off sends isActive=false for that cashier only", async (expect) => { await withBrowser(async () => {
     serve();
     const m = mount(StaffAccount, {});
     await settle(m);
@@ -60,9 +62,10 @@ suite(async () => {
     const put = server.requests.find((r) => r.method === "PUT" && /\/api\/staff\/s-grace$/.test(path(r)));
     expect(!!put && put.body.isActive === false && Object.keys(put.body).length === 1, `sent: ${JSON.stringify(put && put.body)}`);
     expect(toasts.some(([k, msg]) => k === "success" && /Grace Nakato switched off/.test(msg)), `toasts: ${JSON.stringify(toasts)}`);
+  }); 
   });
 
-  await proof("C4", "Rate lock: the manager locks today's rate", async (expect) => {
+  await proof("C4", "Rate lock: the manager locks today's rate", async (expect) => { await withBrowser(async () => {
     serve();
     const m = mount(StaffAccount, {});
     await settle(m);
@@ -71,9 +74,10 @@ suite(async () => {
     const put = server.requests.find((r) => r.method === "PUT" && path(r).endsWith("/api/staff/rate-lock"));
     expect(!!put && put.body.locked === true, `sent: ${JSON.stringify(put && put.body)}`);
     expect(/Unlock the rate/.test(text(m.tree)), "the button didn't flip to Unlock");
+  }); 
   });
 
-  await proof("C5", "Add cashier: needs a name, a phone and an 8-character password; sends them trimmed", async (expect) => {
+  await proof("C5", "Add cashier: needs a name, a phone and an 8-character password; sends them trimmed", async (expect) => { await withBrowser(async () => {
     server.reply((url, body, method) => (path(url).endsWith("/api/staff") && method === "POST" ? { ...grace, fullName: body.fullName } : undefined));
     let saved = 0;
     const m = mount(CashierModal, { cashier: null, onClose() {}, onSaved: () => { saved++; } });
@@ -88,9 +92,10 @@ suite(async () => {
     const post = server.requests.find((r) => r.method === "POST" && path(r).endsWith("/api/staff"));
     expect(!!post && post.body.fullName === "Grace Nakato" && post.body.phoneNumber === "+254711000111" && post.body.password === "Grace#2026", `sent: ${JSON.stringify(post && post.body)}`);
     expect(saved === 1, `onSaved ${saved}`);
+  }); 
   });
 
-  await proof("C6", "Edit a cashier: only what changed is sent; an empty password keeps the old one", async (expect) => {
+  await proof("C6", "Edit a cashier: only what changed is sent; an empty password keeps the old one", async (expect) => { await withBrowser(async () => {
     server.reply((url, body, method) => (method === "PUT" ? { ...grace, ...body } : undefined));
     const m = mount(CashierModal, { cashier: grace, onClose() {}, onSaved() {} });
     type(m, "cashier-phone", "+254722000333");
@@ -98,9 +103,10 @@ suite(async () => {
     const put = server.requests.find((r) => r.method === "PUT" && /\/api\/staff\/s-grace$/.test(path(r)));
     const sent = put && JSON.parse(JSON.stringify(put.body));
     expect(!!sent && sent.phoneNumber === "+254722000333" && !("fullName" in sent) && !("newPassword" in sent), `sent: ${JSON.stringify(sent)}`);
+  }); 
   });
 
-  await proof("C7", "Audit: names each person with their role; picking a person and a kind filters the server query", async (expect) => {
+  await proof("C7", "Audit: names each person with their role; picking a person and a kind filters the server query", async (expect) => { await withBrowser(async () => {
     server.reply((url) => (path(url).endsWith("/api/staff/audit") ? {
       items: [
         { at: "2026-11-29T09:15:00Z", userId: "s-grace", who: "Grace Nakato", whoRole: "Cashier", action: "Create", entityType: "Transaction", details: "TXN-1 · 9000", ipAddress: "41.90.1.2" },
@@ -120,6 +126,7 @@ suite(async () => {
     const last = server.requests.filter((r) => path(r).endsWith("/api/staff/audit")).pop();
     expect(/userId=s-grace/.test(last.url) && /entityType=Transaction/.test(last.url) && /page=1/.test(last.url), `query: ${last.url}`);
     expect(AUDIT_KINDS.some((k) => k.value === "SignIn") && AUDIT_KINDS.some((k) => k.value === "ExchangeRate"), "kinds missing");
+  }); 
   });
 
   await proof("C8", "Office menu: Settings and Cashiers & audit are manager-only (cashiers don't see them)", async (expect) => {
@@ -127,7 +134,7 @@ suite(async () => {
     expect(JSON.stringify(ids) === JSON.stringify(["settings", "staff"]), `manager-only: ${JSON.stringify(ids)}`);
   });
 
-  await proof("C9", "Super admin: cashier seats per bureau, the billable peak, and setting a bureau's seats", async (expect) => {
+  await proof("C9", "Super admin: cashier seats per bureau, the billable peak, and setting a bureau's seats", async (expect) => { await withBrowser(async () => {
     server.reply((url, body, method) => {
       const u = path(url);
       if (u.endsWith("/api/admin/cashier-seats")) return [
@@ -147,5 +154,6 @@ suite(async () => {
     await settle(m);
     const put = server.requests.find((r) => r.method === "PUT" && /co-2\/cashier-seats$/.test(path(r)));
     expect(!!put && put.body.seats === 3, `sent: ${JSON.stringify(put && put.body)}`);
+  }); 
   });
 });
