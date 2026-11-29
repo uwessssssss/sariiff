@@ -64,6 +64,8 @@ public static class DependencyInjection
         services.AddScoped<ICashAccountService, CashAccountService>();
         services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<IIncomeService, IncomeService>();
+        services.AddScoped<IStaffService, StaffService>();
+        services.AddScoped<ManagerAlerts>();
         
         // Services with transaction dependency
         services.AddScoped<IExchangeRateService, ExchangeRateService>();

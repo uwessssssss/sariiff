@@ -512,3 +512,22 @@ Tests: xUnit IncomeTests (11); accuracy run on PostgreSQL (accounts, recording, 
 | Phone statement: **Reverse** | On each line that isn't a reversal or already reversed: reason (and PIN when set); a till/bank/wallet line by the general reversal, a client fee through the client's statement | phone I18 |
 | Phone: **charge a fee to a client** | Statement → Record → "Charge a client (a fee)": search, pick, currency; Dr client (balance down), Cr the income account | phone I19 |
 | Requirements list | Income accounts and income summary added to the features that must answer with real data | requirements.mjs |
+
+## 29 Nov: cashiers — each person their own login (backend)
+
+Owner: "Most of the time the manager is not there … instead of sharing login credentials let each have their own credentials, so the manager will have audit to see who did that." "Super admin should see the number of cashiers … I want to charge cashier users."
+
+Finding before the change: a bureau had exactly one office login, and that login *was* the bureau ("UserId = CompanyId"). Every posting, reversal and audit line carried the bureau's id, never a person's.
+
+| Item | What it does | Tests |
+|---|---|---|
+| Cashier logins | Bureau code + the cashier's own phone + password + their own SMS code (or a device they trust). The bureau's own login is the manager, unchanged | xUnit CashierTests; Postgres code step; requirements.mjs |
+| Who did it | Every posting, change and sign-in carries the cashier's id; transactions now return `createdByName`; audit names the person | xUnit; requirements.mjs |
+| Manager only | Cashiers can't see/manage cashiers, open the audit, change bureau settings, delete a client or an account, or lock the rate (403) | requirements.mjs |
+| Rate | A cashier may set it (the manager is often away); a move of more than 2% texts the manager; the manager can lock it | xUnit; requirements.mjs |
+| Reversals and voids by a cashier | Allowed (reason, PIN when on); the manager gets an SMS with the code, amount and reason | xUnit |
+| Switch off / new password | Ends the cashier's sessions at once, forgets their trusted devices and PIN approvals | xUnit; requirements.mjs |
+| Seats and billing | Super admin sets the seats per bureau; the manager can't switch on more; billing figure = the most cashiers on at once in the month (seat history), so switching off before billing saves nothing | xUnit; requirements.mjs |
+| Sessions | The live-session check and sign-out now match the person's own session (they matched the bureau, which would have signed every cashier out on every request) | xUnit |
+
+Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked on Companies; StaffMembers; StaffSeatEvents); CI checks it matches the model; the upgrade job applies it (history = 5; existing bureaus start with 0 seats, rate unlocked).

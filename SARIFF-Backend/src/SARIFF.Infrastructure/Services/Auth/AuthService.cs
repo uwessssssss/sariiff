@@ -178,11 +178,13 @@ public partial class AuthService : IAuthService
     {
         _logger.LogInformation("Processing as OFFICE USER login");
 
-        var company = await _context.Companies
+        var bureau = await _context.Companies
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => c.Code == request.Code && 
-                                      c.WhatsAppNumber == request.PhoneNumber && 
-                                      !c.IsDeleted);
+            .FirstOrDefaultAsync(c => c.Code == request.Code && !c.IsDeleted);
+        // The bureau's code with someone else's phone: one of its cashiers.
+        if (bureau != null && bureau.WhatsAppNumber != request.PhoneNumber)
+            return await LoginCashierAsync(bureau, request, ipAddress, userAgent);
+        var company = bureau;
 
         if (company == null)
         {
@@ -244,10 +246,10 @@ public partial class AuthService : IAuthService
                 await LogLoginAttempt(company.Id, company.Id, UserRole.OfficeUser, ipAddress, userAgent, true, "Trusted device");
                 _logger.LogInformation("Trusted device login for OfficeUser {Code}", request.Code);
 
-                var token = GenerateJwtToken(company.Id, company.Id, UserRole.OfficeUser, company.Name, company.Code);
+                var token = GenerateJwtToken(company.Id, company.Id, UserRole.OfficeUser, company.Name, company.Code, staffRole: ManagerRole);
                 return new ApiResponse<object>(true, "Login successful", new TokenResponseDto(
                     token, session.RefreshToken, session.ExpiresAt,
-                    UserRole.OfficeUser, company.Name, company.Code, company.Id, company.OwnerName
+                    UserRole.OfficeUser, company.Name, company.Code, company.Id, company.OwnerName, ManagerRole
                 ));
             }
         }
@@ -271,6 +273,81 @@ public partial class AuthService : IAuthService
             // devOtp removed for security
         });
     }
+
+    /// <summary>
+    /// A cashier signs in with the bureau's code, their own phone and password, and their own
+    /// SMS code (or a device they already trust). Everything they do carries their own id.
+    /// </summary>
+    private async Task<ApiResponse<object>> LoginCashierAsync(Company company, UnifiedLoginDto request, string ipAddress, string? userAgent)
+    {
+        var staff = await _context.StaffMembers.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(s => s.CompanyId == company.Id && s.PhoneNumber == request.PhoneNumber && !s.IsDeleted);
+        if (staff == null)
+        {
+            await LogLoginAttempt(company.Id, null, UserRole.OfficeUser, ipAddress, userAgent, false, "Not found");
+            return new ApiResponse<object>(false, "Invalid credentials", null);
+        }
+
+        var validationResult = ValidateAccountStatus(staff.IsActive, staff.LockedUntil, staff.PasswordHash, request.Code);
+        if (validationResult != null) return validationResult;
+
+        if (!BCrypt.Net.BCrypt.Verify(request.Password, staff.PasswordHash))
+        {
+            if (staff.LockedUntil.HasValue) { staff.LockedUntil = null; staff.FailedLoginAttempts = 0; }
+            staff.FailedLoginAttempts++;
+            if (staff.FailedLoginAttempts >= 5)
+                staff.LockedUntil = DateTime.UtcNow.AddMinutes(30);
+            await _context.SaveChangesAsync();
+            await LogLoginAttempt(company.Id, staff.Id, UserRole.OfficeUser, ipAddress, userAgent, false, "Invalid password");
+            return new ApiResponse<object>(false, "Invalid credentials", null);
+        }
+
+        // The bureau itself must be open: suspended or unpaid stops its cashiers too.
+        if (!company.IsActive)
+            return new ApiResponse<object>(false, "Your bureau's account is not active. Please contact your manager.", null);
+        if (SubscriptionBlock(company) is { } block)
+        {
+            await LogLoginAttempt(company.Id, staff.Id, UserRole.OfficeUser, ipAddress, userAgent, false, "Subscription");
+            return new ApiResponse<object>(false, block, null);
+        }
+
+        if (IsTrustableDeviceId(request.DeviceId))
+        {
+            var trusted = await _context.TrustedDevices.FirstOrDefaultAsync(d => d.UserId == staff.Id
+                && d.DeviceId == request.DeviceId && !d.IsDeleted && d.TrustedUntil > DateTime.UtcNow);
+            if (trusted != null)
+            {
+                trusted.LastUsedAt = DateTime.UtcNow;
+                staff.LastLoginAt = DateTime.UtcNow;
+                staff.FailedLoginAttempts = 0;
+                staff.LockedUntil = null;
+                var session = CreateSession(company.Id, staff.Id, UserRole.OfficeUser, ipAddress, userAgent);
+                _context.UserSessions.Add(session);
+                await _context.SaveChangesAsync();
+                await LogLoginAttempt(company.Id, staff.Id, UserRole.OfficeUser, ipAddress, userAgent, true, "Trusted device");
+                var token = GenerateJwtToken(company.Id, staff.Id, UserRole.OfficeUser, company.Name, company.Code, staffRole: CashierRole);
+                return new ApiResponse<object>(true, "Login successful", new TokenResponseDto(
+                    token, session.RefreshToken, session.ExpiresAt, UserRole.OfficeUser, company.Name, company.Code, company.Id, staff.FullName, CashierRole));
+            }
+        }
+
+        var (otp, otpError) = await GenerateAndSaveOtpAsync(request.PhoneNumber, request.Code, UserRole.OfficeUser, reuseRecent: true);
+        if (otpError != null)
+            return new ApiResponse<object>(false, otpError, null);
+        if (otp == null)
+            return new ApiResponse<object>(true, "We sent you a code less than a minute ago. Enter that code.", new { requiresOtp = true, role = "OfficeUser" });
+        var smsSent = await _smsService.SendOtpAsync(request.PhoneNumber, otp!);
+        _logger.LogInformation("OTP {Status} via SMS for a cashier of {Code}", smsSent ? "sent" : "FAILED", request.Code);
+        return new ApiResponse<object>(true, smsSent ? "OTP sent to your phone via SMS" : "We couldn't send the SMS just now. Tap Resend in a minute, or contact your manager if it keeps failing.", new
+        {
+            requiresOtp = true,
+            role = "OfficeUser",
+        });
+    }
+
+    public const string StaffRoleClaim = "staff_role";
+    public const string ManagerRole = "Manager";
+    public const string CashierRole = "Cashier";
 
     private async Task<ApiResponse<object>> LoginClientAsync(UnifiedLoginDto request, string ipAddress, string? userAgent)
     {
@@ -471,6 +548,7 @@ public partial class AuthService : IAuthService
         string? ownerName = null;  // NEW: For personalized greeting
         Guid? companyId = null;
         Guid? userId = null;
+        string? staffRole = null;
 
         if (otp.Role == UserRole.SuperAdmin)
         {
@@ -499,13 +577,31 @@ public partial class AuthService : IAuthService
                 return new ApiResponse<TokenResponseDto>(false, otpBlock, null);
 
             companyId = company.Id;
-            userId = company.Id; // OfficeUser: UserId = CompanyId (no separate user row)
             name = company.Name;
             code = company.Code;
-            ownerName = company.OwnerName;  // OFFICE USER: Use company owner name!
-            company.LastLoginAt = DateTime.UtcNow;
-            company.FailedLoginAttempts = 0;
-            company.LockedUntil = null;
+            if (otp.PhoneNumber != company.WhatsAppNumber)
+            {
+                // A cashier's code: their own login. Still switched on? (They may have been
+                // switched off between the password and the code.)
+                var staff = await _context.StaffMembers.FirstOrDefaultAsync(s => s.CompanyId == company.Id && s.PhoneNumber == otp.PhoneNumber && s.IsActive);
+                if (staff == null)
+                    return new ApiResponse<TokenResponseDto>(false, "Account no longer active", null);
+                userId = staff.Id;
+                ownerName = staff.FullName;
+                staffRole = CashierRole;
+                staff.LastLoginAt = DateTime.UtcNow;
+                staff.FailedLoginAttempts = 0;
+                staff.LockedUntil = null;
+            }
+            else
+            {
+                userId = company.Id; // the manager: the bureau's own login (its id is the bureau's)
+                ownerName = company.OwnerName;  // OFFICE USER: Use company owner name!
+                staffRole = ManagerRole;
+                company.LastLoginAt = DateTime.UtcNow;
+                company.FailedLoginAttempts = 0;
+                company.LockedUntil = null;
+            }
         }
 
         var session = CreateSession(companyId, userId, otp.Role, ipAddress, userAgent);
@@ -542,7 +638,7 @@ public partial class AuthService : IAuthService
             _logger.LogInformation("Device trusted for {Name}: {DeviceId}", name, request.DeviceId);
         }
 
-        var token = GenerateJwtToken(companyId, userId, otp.Role, name, code);
+        var token = GenerateJwtToken(companyId, userId, otp.Role, name, code, staffRole: staffRole);
 
         _logger.LogInformation("========================================");
         _logger.LogInformation("LOGIN COMPLETE - TOKEN ISSUED");
@@ -557,7 +653,8 @@ public partial class AuthService : IAuthService
             name, 
             code, 
             companyId,
-            ownerName  // NEW: Include owner name for greeting
+            ownerName,  // NEW: Include owner name for greeting
+            staffRole
         ));
     }
 
@@ -572,6 +669,7 @@ public partial class AuthService : IAuthService
 
         string name, code;
         string? ownerName = null;  // NEW
+        string? staffRole = null;
         Guid? companyId = session.CompanyId;
 
         if (session.UserRole == UserRole.SuperAdmin && session.UserId.HasValue)
@@ -595,6 +693,16 @@ public partial class AuthService : IAuthService
             name = company.Name;
             code = company.Code;
             ownerName = company.OwnerName;
+            staffRole = ManagerRole;
+            if (session.UserId.HasValue && session.UserId != session.CompanyId)
+            {
+                // A cashier: still there and switched on.
+                var staff = await _context.StaffMembers.FirstOrDefaultAsync(s => s.Id == session.UserId && s.CompanyId == company.Id && s.IsActive);
+                if (staff == null)
+                    return new ApiResponse<TokenResponseDto>(false, "Account no longer active", null);
+                ownerName = staff.FullName;
+                staffRole = CashierRole;
+            }
         }
         else // Client
         {
@@ -627,7 +735,7 @@ public partial class AuthService : IAuthService
         _context.UserSessions.Add(newSession);
         await _context.SaveChangesAsync();
 
-        var token = GenerateJwtToken(session.CompanyId, session.UserId, session.UserRole, name, code, session.ClientIdentityId);
+        var token = GenerateJwtToken(session.CompanyId, session.UserId, session.UserRole, name, code, session.ClientIdentityId, staffRole: staffRole);
         
         return new ApiResponse<TokenResponseDto>(true, "Token refreshed", new TokenResponseDto(
             token, 
@@ -637,7 +745,8 @@ public partial class AuthService : IAuthService
             name, 
             code, 
             companyId,
-            ownerName  // NEW: Include owner name
+            ownerName,  // NEW: Include owner name
+            staffRole
         ));
     }
 
@@ -649,10 +758,10 @@ public partial class AuthService : IAuthService
         var q = _context.UserSessions.Where(s => !s.IsRevoked);
         q = role switch
         {
-            UserRole.OfficeUser => q.Where(s => s.UserRole == UserRole.OfficeUser && s.CompanyId == userId),
+            // The person's own sessions: the manager's carry the bureau's id, each cashier's their own.
+            UserRole.OfficeUser => q.Where(s => s.UserRole == UserRole.OfficeUser && s.UserId == userId),
             UserRole r => q.Where(s => s.UserRole == r && s.UserId == userId),
-            null => q.Where(s => s.UserId == userId && s.UserRole != UserRole.OfficeUser
-                              || s.UserRole == UserRole.OfficeUser && s.CompanyId == userId),
+            null => q.Where(s => s.UserId == userId),
         };
         // With the device's refresh token, only THAT device signs out. The apps sign out by
         // themselves after a few idle minutes; ending every session of the bureau meant an idle
@@ -756,7 +865,7 @@ public partial class AuthService : IAuthService
     }
 
     private string GenerateJwtToken(Guid? companyId, Guid? userId, UserRole role, string name, string code,
-        Guid? identityId = null, int? lifetimeMinutes = null)
+        Guid? identityId = null, int? lifetimeMinutes = null, string? staffRole = null)
     {
         // var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:SecretKey"]!));
         var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:SecretKey"]!;
@@ -771,6 +880,7 @@ public partial class AuthService : IAuthService
         if (companyId.HasValue) claims.Add(new Claim("company_id", companyId.Value.ToString()));
         if (userId.HasValue) claims.Add(new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString()));
         if (identityId.HasValue) claims.Add(new Claim(IdentityClaim, identityId.Value.ToString()));
+        if (staffRole != null) claims.Add(new Claim(StaffRoleClaim, staffRole));
 
         var token = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],

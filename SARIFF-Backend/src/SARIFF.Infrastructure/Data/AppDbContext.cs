@@ -19,6 +19,8 @@ public class AppDbContext : DbContext
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
     public DbSet<IncomeAccount> IncomeAccounts => Set<IncomeAccount>();
+    public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
+    public DbSet<StaffSeatEvent> StaffSeatEvents => Set<StaffSeatEvent>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
@@ -234,6 +236,23 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
             
             e.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        // =====================================================
+        // CASHIERS (their own logins under a bureau) and their seat history
+        // =====================================================
+        modelBuilder.Entity<StaffMember>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.FullName).HasMaxLength(100);
+            e.Property(x => x.PhoneNumber).HasMaxLength(20);
+            e.HasIndex(x => new { x.CompanyId, x.PhoneNumber });
+            e.HasQueryFilter(x => !x.IsDeleted);
+        });
+        modelBuilder.Entity<StaffSeatEvent>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CompanyId, x.At });
         });
 
         // =====================================================
@@ -574,6 +593,8 @@ public class AppDbContext : DbContext
         ToCompany<Transaction>(b);
         ToCompany<ExpenseCategory>(b);
         ToCompany<IncomeAccount>(b);
+        ToCompany<StaffMember>(b);
+        ToCompany<StaffSeatEvent>(b);
         ToCompany<Expense>(b);
         ToCompany<ExchangeRate>(b);
         ToCompany<ExchangeFloat>(b);

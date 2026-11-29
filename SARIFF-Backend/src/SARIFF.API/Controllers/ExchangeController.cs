@@ -61,7 +61,15 @@ public class ExchangeController : BaseApiController
         if (dto.BuyRate >= dto.SellRate)
             return BadRequest(new ApiResponse<object>(false, "Sell rate must be higher than buy rate", null));
 
+        // A cashier may set the rate (the manager is often away), unless the manager locked it;
+        // a move of more than 2% sends the manager an SMS.
+        var alerts = HttpContext.RequestServices.GetRequiredService<ManagerAlerts>();
+        if (await alerts.RateRefusalAsync(CompanyId.Value, UserId.Value) is { } locked)
+            return BadRequest(new ApiResponse<object>(false, locked, null));
+        var foreign = dto.ForeignCurrency ?? Currency.USD;
+        var before = await alerts.CurrentRateAsync(CompanyId.Value, foreign);
         var result = await _exchangeService.SetRateAsync(CompanyId.Value, UserId.Value, dto);
+        if (result.Success) await alerts.RateChangedAsync(CompanyId.Value, UserId.Value, foreign, before, dto.BuyRate, dto.SellRate);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -212,6 +220,7 @@ public class ExchangeController : BaseApiController
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var result = await _exchangeService.VoidExchangeAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
         await PinOutcomeAsync(db, result.Success);
+        if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ExchangeVoidedAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

@@ -67,6 +67,7 @@ public class ClientController : BaseApiController
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "ManagerOnly")]   // cashiers can't delete clients
     public async Task<IActionResult> Delete(Guid id)
     {
         if (!CompanyId.HasValue) return Unauthorized();
@@ -115,6 +116,7 @@ public class ClientController : BaseApiController
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var result = await _clientService.ReverseTransactionAsync(CompanyId.Value, clientId, transactionId, UserId.Value, dto.Reason);
         await PinOutcomeAsync(db, result.Success);
+        if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ReversedAsync(CompanyId.Value, UserId.Value, transactionId, dto.Reason);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

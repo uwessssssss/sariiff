@@ -408,4 +408,18 @@ public class AdminController : BaseApiController
             
         return File(result.Data, "text/csv", $"audit-logs-{BureauClock.TodayLocal:yyyy-MM-dd}.csv");
     }
+
+    // ==================== CASHIER SEATS (billing) ====================
+
+    /// <summary>Every bureau's cashier seats: paid seats, switched on now, and the most at once this and last month.</summary>
+    [HttpGet("cashier-seats")]
+    public async Task<IActionResult> CashierSeats([FromServices] IStaffService staff) => Ok(await staff.SeatUsageAsync());
+
+    /// <summary>How many cashiers a bureau pays for. Its manager can't switch on more.</summary>
+    [HttpPut("companies/{id:guid}/cashier-seats")]
+    public async Task<IActionResult> SetCashierSeats(Guid id, [FromBody] SetCashierSeatsDto dto, [FromServices] IStaffService staff)
+    {
+        var r = await staff.SetSeatsAsync(id, dto.Seats);
+        return r.Success ? Ok(r) : BadRequest(r);
+    }
 }

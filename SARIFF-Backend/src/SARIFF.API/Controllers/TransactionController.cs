@@ -62,6 +62,7 @@ public class TransactionController : BaseApiController
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var result = await _transactionService.DeleteAsync(CompanyId.Value, id, UserId.Value, dto);
         await PinOutcomeAsync(db, result.Success);
+        if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ReversedAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

@@ -551,6 +551,9 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<int>("BaseCurrency")
                         .HasColumnType("integer");
 
+                    b.Property<int>("CashierSeats")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -574,6 +577,9 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRateLocked")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsTransactionPinEnabled")
@@ -1909,6 +1915,91 @@ namespace SARIFF.Infrastructure.Migrations
                     b.ToTable("SecurityAlerts");
                 });
 
+            modelBuilder.Entity("SARIFF.Core.Entities.StaffMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("FailedLoginAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "PhoneNumber");
+
+                    b.ToTable("StaffMembers");
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.StaffSeatEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("StaffMemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "At");
+
+                    b.ToTable("StaffSeatEvents");
+                });
+
             modelBuilder.Entity("SARIFF.Core.Entities.SubscriptionPayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2567,6 +2658,24 @@ namespace SARIFF.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SARIFF.Core.Entities.Reconciliation", b =>
+                {
+                    b.HasOne("SARIFF.Core.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.StaffMember", b =>
+                {
+                    b.HasOne("SARIFF.Core.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.StaffSeatEvent", b =>
                 {
                     b.HasOne("SARIFF.Core.Entities.Company", null)
                         .WithMany()

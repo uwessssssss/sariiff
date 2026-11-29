@@ -89,6 +89,7 @@ public class CashController : BaseApiController
     /// NEW: Delete cash account (only if no transactions)
     /// </summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "ManagerOnly")]   // removing an account: the manager only
     public async Task<IActionResult> Delete(Guid id)
     {
         if (!CompanyId.HasValue) return Unauthorized();

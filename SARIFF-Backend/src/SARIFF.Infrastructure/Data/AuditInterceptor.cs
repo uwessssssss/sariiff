@@ -38,7 +38,7 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
         typeof(User), typeof(Company), typeof(CashAccount), typeof(BankAccount), typeof(MpesaAgent),
         typeof(Invoice), typeof(Reconciliation), typeof(ExchangeRate), typeof(FloatMovement),
         typeof(SubscriptionPayment), typeof(BlockedIP), typeof(AdminIpWhitelist), typeof(BalanceAlertRule),
-        typeof(TrustedDevice), typeof(ClientIdentity),
+        typeof(TrustedDevice), typeof(ClientIdentity), typeof(StaffMember), typeof(IncomeAccount),
     };
     private static readonly HashSet<string> Secret = new(StringComparer.OrdinalIgnoreCase)
     {

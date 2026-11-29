@@ -387,3 +387,17 @@ public interface IIncomeService
     Task<ApiResponse<IncomeSummaryDto>> SummaryAsync(Guid companyId, DateTime? from, DateTime? to);
     Task<ApiResponse<IncomeStatementDto>> StatementAsync(Guid companyId, Guid accountId, DateTime? from, DateTime? to);
 }
+
+/// <summary>Cashiers: their own logins under a bureau, seats the super admin sets, and the manager's audit.</summary>
+public interface IStaffService
+{
+    Task<ApiResponse<StaffOverviewDto>> OverviewAsync(Guid companyId);
+    Task<ApiResponse<StaffMemberDto>> CreateAsync(Guid companyId, CreateStaffDto dto);
+    Task<ApiResponse<StaffMemberDto>> UpdateAsync(Guid companyId, Guid staffId, UpdateStaffDto dto);
+    Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid staffId);
+    Task<ApiResponse<StaffAuditPageDto>> AuditAsync(Guid companyId, Guid? userId, DateTime? from, DateTime? to, string? entityType, int page, int pageSize);
+    Task<ApiResponse<List<CashierSeatUsageDto>>> SeatUsageAsync();
+    Task<ApiResponse<CashierSeatUsageDto>> SetSeatsAsync(Guid companyId, int seats);
+    /// <summary>The most cashiers active at any one time between from and to (UTC).</summary>
+    Task<int> PeakActiveAsync(Guid companyId, DateTime fromUtc, DateTime toUtc);
+}
