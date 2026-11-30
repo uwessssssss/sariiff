@@ -571,3 +571,4 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
   - The system's phone-link step reads "Client linked their phone sign-in", not "Changed Identity linked at".
   - The phone shows record names in words (Posting, Client, Mobile money…), like the web. The web adds Mobile money, Bank accounts, Cash accounts and Income accounts to its "What" filter.
   - xUnit: `Something_new_is_not_also_said_to_be_switched_on`, plus a 7th words case. Screen proof CP5 updated.
+- **Audit amounts:** "amount 100000" now reads "KES 100,000.00", the same as everywhere else in Sarif. With no currency recorded it still gets commas ("1,250.50"). An exchange reads "in USD 100.00 · out UGX 365,000.00": the client gives, the bureau takes in, the same as the web's "+" line. xUnit `A_posting_still_shows_its_code_description_and_amount` (3 cases).

@@ -286,7 +286,9 @@ public class StaffService : IStaffService
             bool? Flag(string k) => doc.RootElement.TryGetProperty(k, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : null;
 
             var parts = new List<string?> { subject, Get("Code"), Get("Description") ?? Get("Name") ?? (subject == null ? Get("FullName") : null) ?? Get("AgentName"),
-                Get("Amount") is { } amt ? $"amount {amt}" : null,
+                Money(Get("Amount"), Get("Currency")),
+                // An exchange: the client gives (the bureau takes in) and receives (the bureau pays out), as on the web's "+" line.
+                Get("AmountGiven") is { } ag ? $"in {Money(ag, Get("CurrencyGiven"))} · out {Money(Get("AmountReceived"), Get("CurrencyReceived"))}" : null,
                 Get("BuyRate") is { } br ? $"buy {br} / sell {Get("SellRate")}" : null,
                 Get("DeleteReason") is { } why ? $"reason: {why}" : null };
 
@@ -314,6 +316,16 @@ public class StaffService : IStaffService
             return line.Length == 0 ? null : line.Length > 240 ? line[..240] : line;
         }
         catch { return subject; }
+    }
+
+    /// <summary>"KES 100,000.00" (as everywhere else in Sarif), or just "100,000.00" when the currency isn't recorded.</summary>
+    private static string? Money(string? amount, string? currency)
+    {
+        if (amount == null || !decimal.TryParse(amount, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v)) return null;
+        var n = v.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+        Currency? c = int.TryParse(currency, out var i) && Enum.IsDefined(typeof(Currency), i) ? (Currency)i
+                    : Enum.TryParse<Currency>(currency, true, out var named) ? named : null;
+        return c is { } cur ? $"{CurrencyInfo.Code(cur)} {n}" : n;
     }
 
     private static string Words(string name)

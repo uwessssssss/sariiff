@@ -480,8 +480,13 @@ public class CashierTests
     [Fact]
     public void A_posting_still_shows_its_code_description_and_amount()
     {
-        var line = StaffService.Summary(Changed("Transaction", "{\"Code\":\"TXN-1\",\"Description\":\"Lunch\",\"Amount\":100}", AuditAction.Create));
-        Assert.Equal("TXN-1 · Lunch · amount 100", line);
+        var line = StaffService.Summary(Changed("Transaction", "{\"Code\":\"TXN-1\",\"Description\":\"Lunch\",\"Amount\":100000,\"Currency\":" + (int)Currency.KES + "}", AuditAction.Create));
+        Assert.Equal("TXN-1 · Lunch · KES 100,000.00", line);
+        // No currency recorded: still grouped, never a bare "100000".
+        Assert.Equal("TXN-2 · 1,250.50", StaffService.Summary(Changed("Transaction", "{\"Code\":\"TXN-2\",\"Amount\":1250.5}", AuditAction.Create)));
+        // An exchange: what went out and what came in.
+        Assert.Equal("EXC-1 · in USD 100.00 · out UGX 365,000.00", StaffService.Summary(Changed("ExchangeTransaction",
+            "{\"Code\":\"EXC-1\",\"AmountGiven\":100,\"CurrencyGiven\":" + (int)Currency.USD + ",\"AmountReceived\":365000,\"CurrencyReceived\":" + (int)Currency.UGX + "}", AuditAction.Create)));
     }
 }
 
