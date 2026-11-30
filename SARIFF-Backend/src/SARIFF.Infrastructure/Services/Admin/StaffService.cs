@@ -256,7 +256,8 @@ public class StaffService : IStaffService
             return ("Unknown", "Unknown");
         }
 
-        var rows = a1.Select(a => { var w = Who(a.UserId); return new StaffAuditEntryDto(a.CreatedAt, a.UserId, w.Name, w.Role, a.Action.ToString(), a.EntityType, a.EntityId, Summary(a), a.IpAddress); })
+        var rows = a1.Select(a => { var w = Who(a.UserId); return new StaffAuditEntryDto(a.CreatedAt, a.UserId, w.Name, w.Role, a.Action.ToString(), a.EntityType, a.EntityId,
+                Summary(a, a.EntityType == nameof(StaffMember) ? staff.FirstOrDefault(x => x.Id == a.EntityId)?.FullName : null), a.IpAddress); })
             .Concat(l1.Select(l => { var w = Who(l.UserId); return new StaffAuditEntryDto(l.LoginAt, l.UserId, w.Name, w.Role, "SignIn", "SignIn", null, l.FailureReason == "Trusted device" ? "Signed in on a trusted device" : "Signed in", l.IpAddress); }))
             .OrderByDescending(r => r.At)
             .Skip((page - 1) * pageSize).Take(pageSize).ToList();
@@ -266,23 +267,57 @@ public class StaffService : IStaffService
         return new(true, "Success", new StaffAuditPageDto(rows, total, page, pageSize, people));
     }
 
-    /// <summary>A short line from what changed: the description, code and amount where there are any.</summary>
-    private static string? Summary(AuditLog a)
+    // Bookkeeping columns a manager never needs to read about.
+    private static readonly HashSet<string> Quiet = new(StringComparer.OrdinalIgnoreCase)
+    { "UpdatedAt", "CreatedAt", "RowVersion", "LastLoginAt", "FailedLoginAttempts", "LockedUntil", "CompanyId", "Id" };
+
+    /// <summary>
+    /// A short line a manager can read: the code, description and amount where there are any; for a
+    /// plain change, what it means in words ("Switched off", "Locked today's rate"), never column names.
+    /// </summary>
+    internal static string? Summary(AuditLog a, string? subject = null)
     {
         var json = a.NewValues ?? a.OldValues;
-        if (string.IsNullOrEmpty(json)) return null;
+        if (string.IsNullOrEmpty(json)) return subject;
         try
         {
             using var doc = JsonDocument.Parse(json);
             string? Get(string k) => doc.RootElement.TryGetProperty(k, out var v) && v.ValueKind != JsonValueKind.Null ? v.ToString() : null;
-            var parts = new[] { Get("Code"), Get("Description") ?? Get("Name") ?? Get("FullName") ?? Get("AgentName"), Get("Amount") is { } amt ? $"amount {amt}" : null,
-                                Get("BuyRate") is { } br ? $"buy {br} / sell {Get("SellRate")}" : null, Get("DeleteReason") is { } why ? $"reason: {why}" : null }
-                .Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-            if (parts.Count == 0)
-                parts = doc.RootElement.EnumerateObject().Select(p => p.Name).Take(4).ToList();
-            var line = string.Join(" · ", parts);
-            return line.Length > 240 ? line[..240] : line;
+            bool? Flag(string k) => doc.RootElement.TryGetProperty(k, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : null;
+
+            var parts = new List<string?> { subject, Get("Code"), Get("Description") ?? Get("Name") ?? (subject == null ? Get("FullName") : null) ?? Get("AgentName"),
+                Get("Amount") is { } amt ? $"amount {amt}" : null,
+                Get("BuyRate") is { } br ? $"buy {br} / sell {Get("SellRate")}" : null,
+                Get("DeleteReason") is { } why ? $"reason: {why}" : null };
+
+            // What a plain change means, in words.
+            if (Flag("IsDeleted") == true) parts.Add("Removed");
+            if (Flag("IsActive") is { } on) parts.Add(a.EntityType == "ExchangeRate" ? (on ? "Rate in use" : "Replaced by a new rate") : on ? "Switched on" : "Switched off");
+            if (Flag("IsRateLocked") is { } locked) parts.Add(locked ? "Locked today's rate" : "Unlocked today's rate");
+            if (Get("CashierSeats") is { } seats) parts.Add($"Cashier seats: {seats}");
+            if (doc.RootElement.TryGetProperty("PasswordHash", out _)) parts.Add("Password changed");
+            if (Get("PhoneNumber") is { } phone && a.Action == AuditAction.Update) parts.Add($"Phone: {phone}");
+
+            var said = parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!).ToList();
+            if (said.Count == (subject == null ? 0 : 1))
+            {
+                // Anything else: name the fields in words ("WhatsAppNumber" → "WhatsApp number"), skipping bookkeeping.
+                var named = doc.RootElement.EnumerateObject().Select(p => p.Name)
+                    .Where(n => !Quiet.Contains(n) && !n.EndsWith("Id") && n != "EffectiveTo" && n != "EffectiveFrom")
+                    .Take(4).Select(Words).ToList();
+                if (named.Count > 0) said.Add("Changed " + string.Join(", ", named));
+                else if (a.EntityType == "ExchangeRate") said.Add("Replaced by a new rate");
+            }
+            var line = string.Join(" · ", said);
+            return line.Length == 0 ? null : line.Length > 240 ? line[..240] : line;
         }
-        catch { return null; }
+        catch { return subject; }
+    }
+
+    private static string Words(string name)
+    {
+        var w = System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z])(?=[A-Z])", " ");
+        w = w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant();
+        return w.Replace("Whats app", "WhatsApp").Replace("whats app", "WhatsApp");
     }
 }

@@ -446,6 +446,33 @@ public class CashierTests
         // And the client portal's own line type has no place for a staff name.
         Assert.DoesNotContain(typeof(ClientTransactionDto).GetProperties(), p => p.Name.Contains("CreatedBy") || p.Name.Contains("Staff") || p.Name.Contains("Cashier"));
     }
+
+    // ---------------------------------------------------------------- the audit reads in words (screenshot review, 30 Nov)
+
+    private static AuditLog Changed(string entity, string newValues, AuditAction action = AuditAction.Update) =>
+        new() { EntityType = entity, Action = action, NewValues = newValues };
+
+    [Theory]
+    [InlineData("StaffMember", "{\"IsActive\":false,\"UpdatedAt\":\"2026-11-30T10:16:00\"}", "Grace Nakato", "Grace Nakato · Switched off")]
+    [InlineData("StaffMember", "{\"PasswordHash\":\"(changed)\",\"UpdatedAt\":\"2026-11-30T10:16:00\"}", "Grace Nakato", "Grace Nakato · Password changed")]
+    [InlineData("Company", "{\"IsRateLocked\":true,\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Locked today's rate")]
+    [InlineData("Company", "{\"CashierSeats\":3,\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Cashier seats: 3")]
+    [InlineData("ExchangeRate", "{\"EffectiveTo\":\"2026-11-30T10:16:00\",\"IsActive\":false,\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Replaced by a new rate")]
+    [InlineData("Company", "{\"WhatsAppNumber\":\"+256700000000\",\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Changed WhatsApp number")]
+    public void An_audit_change_is_told_in_words_not_column_names(string entity, string json, string? subject, string expected)
+    {
+        var line = StaffService.Summary(Changed(entity, json), subject);
+        Assert.Equal(expected, line);
+        Assert.DoesNotContain("UpdatedAt", line);
+        Assert.DoesNotContain("EffectiveTo", line);
+    }
+
+    [Fact]
+    public void A_posting_still_shows_its_code_description_and_amount()
+    {
+        var line = StaffService.Summary(Changed("Transaction", "{\"Code\":\"TXN-1\",\"Description\":\"Lunch\",\"Amount\":100}", AuditAction.Create));
+        Assert.Equal("TXN-1 · Lunch · amount 100", line);
+    }
 }
 
 /// <summary>Records each push instead of sending it.</summary>
