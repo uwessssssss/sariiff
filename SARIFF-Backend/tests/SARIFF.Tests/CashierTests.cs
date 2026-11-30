@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SARIFF.Core.DTOs;
 using SARIFF.Core.Entities;
 using SARIFF.Core.Enums;
+using SARIFF.Core.Interfaces;
 using SARIFF.Infrastructure.Data;
 using SARIFF.Infrastructure.Services;
 using Xunit;
@@ -326,28 +327,36 @@ public class CashierTests
         Assert.Contains(st.Transactions, l => l.Amount == 500m && l.CreatedByName != null && l.CreatedByName.EndsWith("(manager)"));
     }
 
-    // ---------------------------------------------------------------- manager alerts
+    // ---------------------------------------------------------------- manager alerts: push + list, never SMS
 
-    private static (ManagerAlerts Alerts, CountingSms Sms) Alerts(AppDbContext db)
+    private static (ManagerAlerts Alerts, CapturingPush Push) Alerts(AppDbContext db)
     {
-        var sms = new CountingSms();
-        return (new ManagerAlerts(db, sms, NullLogger<ManagerAlerts>.Instance), sms);
+        var push = new CapturingPush();
+        return (new ManagerAlerts(db, push, NullLogger<ManagerAlerts>.Instance), push);
     }
 
     [Fact]
-    public async Task A_cashier_moving_the_rate_more_than_2_percent_texts_the_manager_and_the_manager_moving_it_does_not()
+    public async Task A_cashier_moving_the_rate_more_than_2_percent_alerts_the_manager_and_the_manager_moving_it_does_not()
     {
         var (w, s) = await MakeAsync();
         var hired = await Hire(s, w.Co.Id);
-        var (alerts, sms) = Alerts(w.Db);
+        var (alerts, push) = Alerts(w.Db);
 
         Assert.False(await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.USD, (129m, 130m), 130m, 131m));   // under 1%
-        Assert.Empty(sms.Messages);
+        Assert.Empty(push.Sent);
         Assert.True(await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.USD, (129m, 130m), 135m, 136m));     // ~4.7%
-        Assert.Contains("Fatuma Ali changed the USD rate from 129/130 to 135/136", sms.Messages.Single());
+        var sent = push.Sent.Single();
+        Assert.Equal(w.Co.Id, sent.UserId);                                    // the manager's phones (the bureau's own login)
+        Assert.Contains("Fatuma Ali changed the USD rate from 129/130 to 135/136", sent.Body);
+        Assert.Equal("Staff", sent.Data!["screen"]);
         Assert.False(await alerts.RateChangedAsync(w.Co.Id, w.Co.Id, Currency.USD, (129m, 130m), 150m, 151m));     // the manager
         Assert.False(await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.USD, null, 150m, 151m));            // the first rate ever
-        Assert.Single(sms.Messages);
+        Assert.Single(push.Sent);
+
+        var kept = await w.Db.OfficeAlerts.SingleAsync();
+        Assert.Equal("Rate", kept.Kind);
+        Assert.Equal(hired.Id, kept.StaffMemberId);
+        Assert.Null(kept.ReadAt);
     }
 
     [Fact]
@@ -364,7 +373,7 @@ public class CashierTests
     }
 
     [Fact]
-    public async Task A_cashier_reversal_texts_the_manager_with_the_code_amount_and_reason()
+    public async Task A_cashier_reversal_alerts_the_manager_with_the_code_amount_and_reason()
     {
         var (w, s) = await MakeAsync();
         var hired = await Hire(s, w.Co.Id);
@@ -373,13 +382,78 @@ public class CashierTests
         t.Code = "TXN-0042";
         w.Db.Transactions.Add(t);
         await w.Db.SaveChangesAsync();
-        var (alerts, sms) = Alerts(w.Db);
+        var (alerts, push) = Alerts(w.Db);
         Assert.True(await alerts.ReversedAsync(w.Co.Id, hired.Id, t.Id, "Wrong client"));
-        Assert.Contains("Fatuma Ali reversed TXN-0042", sms.Messages.Single());
-        Assert.Contains("Wrong client", sms.Messages.Single());
-        Assert.False(await alerts.ReversedAsync(w.Co.Id, w.Co.Id, t.Id, "manager"));   // the manager's own reversal: no SMS
-        Assert.Single(sms.Messages);
+        Assert.Contains("Fatuma Ali reversed TXN-0042", push.Sent.Single().Body);
+        Assert.Contains("Wrong client", push.Sent.Single().Body);
+        Assert.False(await alerts.ReversedAsync(w.Co.Id, w.Co.Id, t.Id, "manager"));   // the manager's own reversal: no alert
+        Assert.Single(push.Sent);
+        Assert.Equal(t.Id, (await w.Db.OfficeAlerts.SingleAsync()).EntityId);
     }
+
+    [Fact]
+    public void Manager_alerts_cannot_send_sms_at_all()
+    {
+        // The owner (30 Nov): no SMS for alerts, because of cost. ManagerAlerts takes no SMS service.
+        var ctor = typeof(ManagerAlerts).GetConstructors().Single();
+        Assert.DoesNotContain(ctor.GetParameters(), p => p.ParameterType == typeof(ISmsService));
+    }
+
+    [Fact]
+    public async Task The_alerts_list_counts_unread_marks_read_and_stays_inside_the_bureau()
+    {
+        var (w, s) = await MakeAsync();
+        var hired = await Hire(s, w.Co.Id);
+        var (alerts, _) = Alerts(w.Db);
+        await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.USD, (129m, 130m), 135m, 136m);
+        await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.USD, (135m, 136m), 145m, 146m);
+        w.Db.OfficeAlerts.Add(new OfficeAlert { CompanyId = Guid.NewGuid(), Kind = "Rate", Title = "other bureau", Body = "x" });
+        await w.Db.SaveChangesAsync();
+
+        var page = await alerts.ListAsync(w.Co.Id, 1, 30);
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(2, page.Unread);
+        Assert.DoesNotContain(page.Items, a => a.Title == "other bureau");
+        Assert.Equal(1, await alerts.MarkReadAsync(w.Co.Id, page.Items[0].Id));
+        Assert.Equal(1, await alerts.UnreadCountAsync(w.Co.Id));
+        var other = await w.Db.OfficeAlerts.SingleAsync(a => a.Title == "other bureau");
+        Assert.Equal(0, await alerts.MarkReadAsync(w.Co.Id, other.Id));        // another bureau's alert: untouched
+        Assert.Equal(1, await alerts.MarkReadAsync(w.Co.Id, null));            // all
+        Assert.Equal(0, await alerts.UnreadCountAsync(w.Co.Id));
+        Assert.Null((await w.Db.OfficeAlerts.SingleAsync(a => a.Title == "other bureau")).ReadAt);
+    }
+
+    [Fact]
+    public async Task A_clients_statement_never_names_the_staff_who_posted()
+    {
+        var b = await Bureau.CreateAsync(Currency.KES);
+        b.Company.CashierSeats = 1;
+        await b.Db.SaveChangesAsync();
+        var hired = (await new StaffService(b.Db).CreateAsync(b.Co, new CreateStaffDto("Fatuma Ali", CashierPhone, CashierPassword))).Data!;
+        var client = b.Amina;
+        b.Db.CashAccounts.Single(c => c.Id == b.Cash.Id).Balance = 10_000m;
+        await b.Db.SaveChangesAsync();
+        Assert.True((await b.Transactions().CreateAsync(b.Co, hired.Id,
+            Bureau.Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Client, client.Id, 2_000m))).Success);
+        var txns = await b.Db.Transactions.Where(t => t.CompanyId == b.Co).ToListAsync();
+
+        var lines = await new StatementHelper(b.Db).BuildStatementLinesWithRunningBalanceAsync(txns, AccountType.Client, client.Id, 0m, Currency.KES);
+        Assert.NotEmpty(lines);
+        Assert.All(lines, l => Assert.Null(l.CreatedByName));
+        // The bureau's own cash statement still says who did it.
+        var cash = await new StatementHelper(b.Db).BuildStatementLinesWithRunningBalanceAsync(txns, AccountType.Cash, b.Cash.Id, 0m, Currency.KES);
+        Assert.Contains(cash, l => l.CreatedByName == "Fatuma Ali");
+        // And the client portal's own line type has no place for a staff name.
+        Assert.DoesNotContain(typeof(ClientTransactionDto).GetProperties(), p => p.Name.Contains("CreatedBy") || p.Name.Contains("Staff") || p.Name.Contains("Cashier"));
+    }
+}
+
+/// <summary>Records each push instead of sending it.</summary>
+internal sealed class CapturingPush : IPushNotificationService
+{
+    public readonly List<(Guid UserId, string Title, string Body, Dictionary<string, string>? Data)> Sent = new();
+    public Task SendToUserAsync(Guid userId, string title, string body, Dictionary<string, string>? data = null) { Sent.Add((userId, title, body, data)); return Task.CompletedTask; }
+    public Task SendToTokensAsync(IEnumerable<string> tokens, string title, string body, Dictionary<string, string>? data = null) => Task.CompletedTask;
 }
 
 /// <summary>The SMS code step for a cashier, on PostgreSQL (the code is taken in one SQL statement).</summary>

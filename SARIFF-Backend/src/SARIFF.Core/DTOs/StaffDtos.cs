@@ -26,3 +26,8 @@ public record StaffAuditPageDto(List<StaffAuditEntryDto> Items, int TotalCount, 
 
 /// <summary>Someone who can appear in the audit: the manager (the bureau's login) or a cashier.</summary>
 public record StaffPersonDto(Guid Id, string Name, string Role);
+
+/// <summary>One of the manager's alerts: something a cashier did (big rate move, reversal, voided exchange).</summary>
+public record OfficeAlertDto(Guid Id, DateTime At, string Kind, string Title, string Body, bool IsRead);
+
+public record OfficeAlertPageDto(List<OfficeAlertDto> Items, int TotalCount, int Unread, int Page, int PageSize);

@@ -1722,6 +1722,54 @@ namespace SARIFF.Infrastructure.Migrations
                     b.ToTable("NotificationLogs");
                 });
 
+            modelBuilder.Entity("SARIFF.Core.Entities.OfficeAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("StaffMemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "CreatedAt");
+
+                    b.ToTable("OfficeAlerts");
+                });
+
             modelBuilder.Entity("SARIFF.Core.Entities.OtpCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2649,6 +2697,15 @@ namespace SARIFF.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SARIFF.Core.Entities.MpesaAgent", b =>
+                {
+                    b.HasOne("SARIFF.Core.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.OfficeAlert", b =>
                 {
                     b.HasOne("SARIFF.Core.Entities.Company", null)
                         .WithMany()

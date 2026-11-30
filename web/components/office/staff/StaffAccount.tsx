@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Loader2, Lock, LockOpen, Pencil, Plus, Power, Trash2, X } from "lucide-react";
+import { Bell, KeyRound, Loader2, Lock, LockOpen, Pencil, Plus, Power, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
-  createStaff, deleteStaff, getStaff, getStaffAudit, getStaffMe, setRateLock, updateStaff,
-  type StaffAuditPageDto, type StaffMemberDto, type StaffOverviewDto,
+  createStaff, deleteStaff, getStaff, getStaffAlerts, getStaffAudit, getStaffMe, markAllStaffAlertsRead, markStaffAlertRead, setRateLock, updateStaff,
+  type OfficeAlertPageDto, type StaffAuditPageDto, type StaffMemberDto, type StaffOverviewDto,
 } from "@/lib/api";
 
 const fmtWhen = (s?: string | null) =>
@@ -114,9 +114,11 @@ export function StaffAccount() {
               <button type="button" onClick={lock} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800 hover:underline">
                 {rateLocked ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />} {rateLocked ? "Unlock the rate" : "Lock the rate"}
               </button>
-              <p className="mt-1 text-xs text-slate-500">A cashier moving the rate more than 2% sends you an SMS.</p>
+              <p className="mt-1 text-xs text-slate-500">A cashier moving the rate more than 2% sends you an alert.</p>
             </div>
           </div>
+
+          <StaffAlerts />
 
           <section aria-labelledby="cashiers" className="rounded-2xl border border-slate-200 bg-white">
             <h3 id="cashiers" className="border-b border-slate-200 px-5 py-3 text-base font-semibold text-slate-900">Cashiers</h3>
@@ -320,6 +322,72 @@ export function StaffAudit() {
             </div>
           </div>
         </div>
+      )}
+    </section>
+  );
+}
+
+/** Tells the menu badge to count again after alerts are read here. */
+export const ALERTS_READ_EVENT = "sarif:staff-alerts-read";
+
+/**
+ * The manager's alerts: big rate moves, reversals and voided exchanges by cashiers. They also arrive
+ * as a push on the manager's phone. No SMS (owner, 30 Nov: cost).
+ */
+export function StaffAlerts() {
+  const [data, setData] = useState<OfficeAlertPageDto | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const r = await getStaffAlerts(1, 30);
+      if (r.success && r.data) setData(r.data); else setFailed(true);
+    } catch { setFailed(true); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const told = () => { try { window.dispatchEvent(new Event(ALERTS_READ_EVENT)); } catch {} };
+  const readOne = async (id: string) => {
+    const r = await markStaffAlertRead(id);
+    if (r.success) { told(); await load(); }
+  };
+  const readAll = async () => {
+    const r = await markAllStaffAlertsRead();
+    if (r.success) { told(); toast.success("All alerts marked read"); await load(); }
+    else toast.error(r.message || "Not changed");
+  };
+
+  return (
+    <section aria-labelledby="alerts" className="rounded-2xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+        <h3 id="alerts" className="flex items-center gap-2 text-base font-semibold text-slate-900">
+          <Bell className="h-4 w-4" /> Alerts
+          {!!data?.unread && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white" data-testid="unread">{data.unread} new</span>}
+        </h3>
+        {!!data?.unread && <button type="button" onClick={readAll} className="text-sm font-medium text-emerald-800 hover:underline">Mark all read</button>}
+      </div>
+      {failed ? (
+        <p className="px-5 py-6 text-sm text-red-700">Couldn&apos;t load the alerts. <button type="button" className="underline" onClick={load}>Try again</button></p>
+      ) : !data ? (
+        <p className="flex items-center gap-2 px-5 py-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>
+      ) : data.items.length === 0 ? (
+        <p className="px-5 py-6 text-sm text-slate-500">No alerts. You&apos;ll get one here, and on your phone, when a cashier moves the rate more than 2%, reverses a posting or voids an exchange.</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {data.items.map((a) => (
+            <li key={a.id} data-alert={a.kind} className={`flex items-start justify-between gap-3 px-5 py-3 ${a.isRead ? "" : "bg-amber-50/60"}`}>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900">{a.title}</p>
+                <p className="mt-0.5 text-sm text-slate-700">{a.body}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{fmtWhen(a.at)}</p>
+              </div>
+              {!a.isRead && (
+                <button type="button" onClick={() => readOne(a.id)} aria-label={`Mark read: ${a.title}`} className="shrink-0 text-sm font-medium text-emerald-800 hover:underline">Mark read</button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

@@ -50,3 +50,13 @@ export async function getCashierSeats(): Promise<ApiResponse<CashierSeatUsageDto
 export async function setCashierSeats(companyId: string, seats: number): Promise<ApiResponse<CashierSeatUsageDto>> {
   return apiRequest(`/api/admin/companies/${companyId}/cashier-seats`, { method: "PUT", body: JSON.stringify({ seats }) });
 }
+
+// ==================== THE MANAGER'S ALERTS (push + this list; no SMS) ====================
+export interface OfficeAlertDto { id: string; at: string; kind: "Rate" | "Reversal" | "Void" | string; title: string; body: string; isRead: boolean; }
+export interface OfficeAlertPageDto { items: OfficeAlertDto[]; totalCount: number; unread: number; page: number; pageSize: number; }
+
+export const getStaffAlerts = (page = 1, pageSize = 30) =>
+  apiRequest<OfficeAlertPageDto>(`/api/staff/alerts?page=${page}&pageSize=${pageSize}`);
+export const getStaffAlertsUnread = () => apiRequest<number>("/api/staff/alerts/unread-count");
+export const markStaffAlertRead = (id: string) => apiRequest<number>(`/api/staff/alerts/${id}/read`, { method: "POST" });
+export const markAllStaffAlertsRead = () => apiRequest<number>("/api/staff/alerts/read-all", { method: "POST" });

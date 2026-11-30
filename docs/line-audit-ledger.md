@@ -537,3 +537,23 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
 - Web, super admin: "Cashier seats" tab (`CashierSeatsView.tsx`). Per bureau: seats paid, on now, all, the peak this month and last month. Seats are set per bureau. Proof C9.
 - Transaction details show "Posted by". Statement lines (`StatementLineDto.CreatedByName`) now carry it, loaded in bulk with the counterparties (xUnit `A_bank_statement_line_says_who_posted_it`). Decision: a client's own statement also shows which cashier served them, as on a receipt.
 - Phone: `staffRole` is stored from every sign-in path (3 in useAuth). Under More, "Cashiers & audit" is hidden from cashiers and their subtitle says "· Cashier". Account long-press has no Delete for a cashier, and the client sheet has no delete for a cashier; the server refuses both anyway. The manager gets `StaffScreen` (seats, switch off/on, rate lock, add/edit, and the audit with a person filter). Proofs CP1–CP5 (`cashier-phone.test.js`).
+
+### 30 Nov: manager alerts without SMS; no staff names for clients (owner's two asks)
+- **No SMS for alerts (cost).** `ManagerAlerts` no longer takes `ISmsService`; xUnit `Manager_alerts_cannot_send_sms_at_all` locks that in.
+  - A cashier's big rate move, reversal or void becomes an `OfficeAlert` row (new table, hand-written migration `20261130120000_OfficeAlerts`).
+  - It is also sent as a push to the manager's phones (`SendToUserAsync(companyId)`, data `type=manager_alert, screen=Staff`).
+  - Endpoints, manager-only: `GET /api/staff/alerts`, `GET /api/staff/alerts/unread-count`, `POST /api/staff/alerts/{id}/read`, `POST /api/staff/alerts/read-all`.
+  - Tests:
+    - xUnit: the three alert tests rewritten for push; `The_alerts_list_counts_unread_marks_read_and_stays_inside_the_bureau`.
+    - e2e (`requirements.mjs`): the rate move is in the alerts, no SMS in the log, a cashier gets 403, read-all brings unread to 0.
+    - upgrade.sh: OfficeAlerts is created empty; history = 6.
+- **Web:** an Alerts panel on Cashiers & audit (mark one or all read), plus an unread badge on the menu item (checked every 60 s and again after reading). Proof C10.
+- **Phone:**
+  - Alerts list on Cashiers & audit (proof CP6).
+  - "· N new" on the More row; a cashier's phone never asks for alerts (proof CP7).
+  - Tapping the push opens Cashiers & audit (`handlePushNavigation`).
+- **Staff names never reach clients.**
+  - Statement lines for a client account carry no `CreatedByName` (`StatementHelper`).
+  - The web dialog hides "Posted by" when kind = client (proof C11).
+  - The client portal's `ClientTransactionDto` has no field for it (reflection check in xUnit `A_clients_statement_never_names_the_staff_who_posted`).
+  - This corrects the 29 Nov ledger note: client statements do not show which cashier served them.

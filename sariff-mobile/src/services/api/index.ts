@@ -16,5 +16,5 @@ export { getApiBaseUrl, getAuthHeaders, downloadFile, downloadAndShareFile } fro
 export { registerDeviceToken, removeDeviceToken, getBalanceAlerts, createBalanceAlert, toggleBalanceAlert, deleteBalanceAlert } from "./alerts";
 export { getIdentityDeviceSecret, getRememberedIdentityPhone, rememberIdentityPhone, forgetIdentityDevice, identityEnabled, identityRequestCode, identityVerifyCode, identityDeviceLogin, identityLink, identityPick, hasPhoneLogin, getLinkedBureaus, linkBureau, switchBureauRequest, unlinkBureau, signOutEverywhere, unlinkClientPhoneLogin } from "./identity";
 export type { IdentityBureauDto, IdentityTokenDto } from "./identity";
-export { getStaffMe, getStaff, createStaff, updateStaff, deleteStaff, setRateLock, getStaffAudit } from "./staff";
-export type { StaffMemberDto, StaffOverviewDto, StaffAuditEntryDto, StaffAuditPageDto } from "./staff";
+export { getStaffMe, getStaff, createStaff, updateStaff, deleteStaff, setRateLock, getStaffAudit, getStaffAlerts, getStaffAlertsUnread, markStaffAlertRead, markAllStaffAlertsRead } from "./staff";
+export type { StaffMemberDto, StaffOverviewDto, StaffAuditEntryDto, StaffAuditPageDto, OfficeAlertDto, OfficeAlertPageDto } from "./staff";

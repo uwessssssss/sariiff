@@ -213,7 +213,8 @@ public class StatementHelper
             // Reversal status
             IsReversed: txn.DeletedAt.HasValue && !txn.IsDeleted,
             IsReversal: txn.Reference.StartsWith("REV-"),
-            CreatedByName: await CreatorNameAsync(txn.CreatedByUserId)
+            // Never on a client's statement: staff names stay inside the bureau (owner, 30 Nov).
+            CreatedByName: viewerAccountType == AccountType.Client ? null : await CreatorNameAsync(txn.CreatedByUserId)
         );
     }
 

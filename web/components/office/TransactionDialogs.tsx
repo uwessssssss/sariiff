@@ -266,7 +266,7 @@ export function TransactionDetailsDialog({
       )}
 
       <Field label="Description">{txn.description}</Field>
-      {txn.createdByName && <Field label="Posted by">{txn.createdByName}</Field>}
+      {txn.createdByName && kind !== "client" && <Field label="Posted by">{txn.createdByName}</Field>}
       {txn.notes && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
           <p className="text-xs font-medium text-amber-800">Notes</p>

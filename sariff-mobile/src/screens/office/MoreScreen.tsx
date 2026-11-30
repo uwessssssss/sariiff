@@ -1,9 +1,10 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../hooks/useAuth';
+import { getStaffAlertsUnread } from '../../services/api';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 interface MenuItem {
@@ -35,6 +36,18 @@ export default function MoreScreen() {
   const isCashier = user?.staffRole === 'Cashier';
   const menuItems = allMenuItems.filter((m) => !(isCashier && m.managerOnly));
   const anims = useRef(menuItems.map(() => new Animated.Value(0))).current;
+  // The manager's unread alerts from cashiers, on the Cashiers & audit row. Counted again on return here.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (isCashier) return;
+    let live = true;
+    const count = async () => {
+      try { const r = await getStaffAlertsUnread(); if (live && r.success) setUnread(r.data ?? 0); } catch {}
+    };
+    count();
+    const off = navigation.addListener?.('focus', count);
+    return () => { live = false; if (typeof off === 'function') off(); };
+  }, [isCashier, navigation]);
 
   useEffect(() => {
     anims.forEach((a, i) => {
@@ -66,7 +79,7 @@ export default function MoreScreen() {
                 <Ionicons name={item.icon} size={22} color={colors.primary} />
               </View>
               <View style={styles.menuText}>
-                <Text style={styles.menuLabel}>{item.label}</Text>
+                <Text style={styles.menuLabel}>{item.label}{item.id === 'staff' && unread > 0 ? `  · ${unread} new` : ''}</Text>
                 <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />

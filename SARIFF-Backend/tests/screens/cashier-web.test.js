@@ -28,7 +28,8 @@ function serve(over = {}) {
 }
 
 suite(async () => {
-  const { StaffAccount, CashierModal, StaffAudit, AUDIT_KINDS } = app("components/office/staff/StaffAccount");
+  const { StaffAccount, CashierModal, StaffAudit, StaffAlerts, AUDIT_KINDS } = app("components/office/staff/StaffAccount");
+  const { TransactionDetailsDialog } = app("components/office/TransactionDialogs");
   const { CashierSeatsView } = app("components/super-admin/sections/CashierSeatsView");
   const { NAV } = app("components/office-shell/helpers");
 
@@ -157,4 +158,35 @@ suite(async () => {
     expect(!!put && put.body.seats === 3, `sent: ${JSON.stringify(put && put.body)}`);
   }); 
   });
+
+  await proof("C10", "Alerts (no SMS): the manager sees a cashier's big rate move as a new alert and marks it read", async (expect) => { await withBrowser(async () => {
+    let read = false;
+    server.reply((url, body, method) => {
+      const u = bare(url);
+      if (u.endsWith("/api/staff/alerts") && (!method || method === "GET")) return {
+        items: [
+          { id: "al-1", at: "2026-11-30T09:10:00Z", kind: "Rate", title: "USD rate moved 4.7%", body: "Grace Nakato changed the USD rate from 129/130 to 135/136 (4.7% move) at 12:10.", isRead: read },
+          { id: "al-0", at: "2026-11-29T15:00:00Z", kind: "Reversal", title: "Grace Nakato reversed a posting", body: "Grace Nakato reversed TXN-0042 (KES 5,000.00) at 18:00. Reason: Wrong client", isRead: true },
+        ], totalCount: 2, unread: read ? 0 : 1, page: 1, pageSize: 30 };
+      if (u.endsWith("/api/staff/alerts/read-all") && method === "POST") { read = true; return 1; }
+      return undefined;
+    });
+    const m = mount(StaffAlerts, {});
+    await settle(m);
+    let t = text(m.tree);
+    expect(/1 new/.test(t) && /USD rate moved 4\.7%/.test(t) && /Grace Nakato changed the USD rate/.test(t) && /reversed TXN-0042/.test(t), `alerts: ${t.slice(0, 400)}`);
+    await button(m.tree, /Mark all read/).props.onClick();
+    await settle(m);
+    expect(server.requests.some((r) => r.method === "POST" && bare(r.url).endsWith("/api/staff/alerts/read-all")), "read-all not sent");
+    t = text(m.tree);
+    expect(!/1 new/.test(t) && !button(m.tree, /Mark all read/), `still unread: ${t.slice(0, 200)}`);
+  }); });
+
+  await proof("C11", "No staff names for clients: a client's transaction never shows 'Posted by'; the bureau's own accounts do", async (expect) => { await withBrowser(async () => {
+    const txn = { id: "t1", code: "TXN-1", reference: "R-1", amount: 2000, currency: 0, date: "2026-11-30", createdAt: "2026-11-30T09:00:00Z", description: "Deposit", balanceAfter: 2000, createdByName: "Grace Nakato" };
+    const client = mount(TransactionDetailsDialog, { txn, kind: "client", accountName: "Amina Wanjiru", onClose() {} });
+    expect(!/Posted by/.test(text(client.tree)) && !/Grace Nakato/.test(text(client.tree)), "a staff name shows on a client's transaction");
+    const cash = mount(TransactionDetailsDialog, { txn, kind: "cash", accountName: "Cash KES", onClose() {} });
+    expect(/Posted by\s*Grace Nakato/.test(text(cash.tree)), "Posted by is missing on the bureau's own account");
+  }); });
 });

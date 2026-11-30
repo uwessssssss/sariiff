@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Toast from 'react-native-toast-message';
 import * as api from '../../services/api';
-import type { StaffAuditPageDto, StaffMemberDto, StaffOverviewDto } from '../../services/api';
+import type { OfficeAlertPageDto, StaffAuditPageDto, StaffMemberDto, StaffOverviewDto } from '../../services/api';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 const when = (s?: string | null) =>
@@ -81,11 +81,13 @@ export default function StaffScreen() {
               <View style={styles.lockRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>Lock today's rate</Text>
-                  <Text style={styles.muted}>When off, cashiers can set it. A move over 2% texts you.</Text>
+                  <Text style={styles.muted}>When off, cashiers can set it. A move over 2% alerts you.</Text>
                 </View>
                 <Switch accessibilityLabel="Lock today's rate" value={locked} onValueChange={flipLock} />
               </View>
             </View>
+
+            <StaffAlertsList />
 
             <Text style={styles.section}>Cashiers</Text>
             {data.cashiers.length === 0 && <Text style={styles.muted}>No cashiers yet.{data.seats > 0 ? ' Add one: they get their own login.' : ''}</Text>}
@@ -209,6 +211,62 @@ export function StaffAuditList() {
             <TouchableOpacity accessibilityRole="button" disabled={page >= pages} onPress={() => setPage((p) => p + 1)} style={[styles.action, page >= pages && { opacity: 0.4 }]}><Text style={styles.actionText}>Older</Text></TouchableOpacity>
           </View>
         </>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The manager's alerts: big rate moves, reversals and voided exchanges by cashiers. They also come
+ * as a push to this phone. No SMS (owner, 30 Nov: cost).
+ */
+export function StaffAlertsList() {
+  const [data, setData] = useState<OfficeAlertPageDto | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const r = await api.getStaffAlerts(1, 30);
+      if (r.success && r.data) setData(r.data); else setFailed(true);
+    } catch { setFailed(true); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const readOne = async (id: string) => { const r = await api.markStaffAlertRead(id); if (r.success) load(); };
+  const readAll = async () => {
+    const r = await api.markAllStaffAlertsRead();
+    if (r.success) { Toast.show({ type: 'success', text1: 'All alerts marked read' }); load(); }
+    else Toast.show({ type: 'error', text1: 'Not changed', text2: r.message });
+  };
+
+  return (
+    <View>
+      <View style={[styles.actions, { justifyContent: 'space-between', marginTop: spacing.lg }]}>
+        <Text style={[styles.section, { marginTop: 0, marginBottom: 0 }]}>Alerts{data?.unread ? ` · ${data.unread} new` : ''}</Text>
+        {!!data?.unread && (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mark all read" onPress={readAll} style={styles.action}><Text style={styles.actionText}>Mark all read</Text></TouchableOpacity>
+        )}
+      </View>
+      {failed ? (
+        <TouchableOpacity onPress={load}><Text style={{ color: colors.danger }}>Couldn't load the alerts. Tap to try again.</Text></TouchableOpacity>
+      ) : !data ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : data.items.length === 0 ? (
+        <Text style={styles.muted}>No alerts. You'll get one here and as a notification when a cashier moves the rate more than 2%, reverses a posting or voids an exchange.</Text>
+      ) : (
+        data.items.map((a) => (
+          <View key={a.id} style={[styles.card, shadows.sm, !a.isRead && { borderLeftWidth: 3, borderLeftColor: '#D97706' }]}>
+            <Text style={styles.label}>{a.title}</Text>
+            <Text style={styles.auditWhat}>{a.body}</Text>
+            <View style={[styles.actions, { justifyContent: 'space-between' }]}>
+              <Text style={styles.muted}>{when(a.at)}</Text>
+              {!a.isRead && (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Mark read: ${a.title}`} onPress={() => readOne(a.id)} style={styles.action}>
+                  <Text style={styles.actionText}>Mark read</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        ))
       )}
     </View>
   );

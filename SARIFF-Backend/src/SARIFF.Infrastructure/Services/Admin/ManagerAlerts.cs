@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SARIFF.Core.DTOs;
+using SARIFF.Core.Entities;
 using SARIFF.Core.Enums;
 using SARIFF.Core.Interfaces;
 using SARIFF.Infrastructure.Data;
@@ -12,23 +13,29 @@ namespace SARIFF.Infrastructure.Services;
 ///  - a rate change of more than <see cref="RateAlertPercent"/>% (or any change while the manager
 ///    has locked the rate: that one is refused);
 ///  - a reversal.
-/// The manager gets an SMS on the bureau's phone. Nothing here ever stops the money from saving:
-/// an SMS that fails is logged and the work goes on.
+/// The manager gets a push on their phone and a line in their alerts list (web and phone). No SMS:
+/// that would cost the bureau money on every alert. Nothing here ever stops the money from saving:
+/// an alert that fails is logged and the work goes on.
 /// </summary>
 public class ManagerAlerts
 {
     public const decimal RateAlertPercent = 2m;
 
     private readonly AppDbContext _db;
-    private readonly ISmsService _sms;
+    private readonly IPushNotificationService _push;
     private readonly ILogger<ManagerAlerts> _log;
 
-    public ManagerAlerts(AppDbContext db, ISmsService sms, ILogger<ManagerAlerts> log)
+    public ManagerAlerts(AppDbContext db, IPushNotificationService push, ILogger<ManagerAlerts> log)
     {
         _db = db;
-        _sms = sms;
+        _push = push;
         _log = log;
     }
+
+    private async Task<Guid?> CashierIdAsync(Guid companyId, Guid userId) =>
+        userId == companyId ? null
+            : await _db.StaffMembers.IgnoreQueryFilters().Where(s => s.Id == userId && s.CompanyId == companyId)
+                .Select(s => (Guid?)s.Id).FirstOrDefaultAsync();
 
     /// <summary>The cashier's name, or null when the person is the manager (the bureau's own login).</summary>
     public async Task<string?> CashierNameAsync(Guid companyId, Guid userId) =>
@@ -59,8 +66,8 @@ public class ManagerAlerts
         if (who == null || before is not { } b || b.Buy <= 0 || b.Sell <= 0) return false;
         var move = Math.Max(Math.Abs(buy - b.Buy) / b.Buy, Math.Abs(sell - b.Sell) / b.Sell) * 100m;
         if (move <= RateAlertPercent) return false;
-        return await TellManagerAsync(companyId,
-            $"Sarif: {who} changed the {CurrencyInfo.Code(foreign)} rate from {b.Buy:0.####}/{b.Sell:0.####} to {buy:0.####}/{sell:0.####} ({move:0.#}% move) at {BureauClock.LocalNow:HH:mm}.");
+        return await TellManagerAsync(companyId, userId, "Rate", null, $"{CurrencyInfo.Code(foreign)} rate moved {move:0.#}%",
+            $"{who} changed the {CurrencyInfo.Code(foreign)} rate from {b.Buy:0.####}/{b.Sell:0.####} to {buy:0.####}/{sell:0.####} ({move:0.#}% move) at {BureauClock.LocalNow:HH:mm}.");
     }
 
     /// <summary>After a cashier reversed a posting: tell the manager what and why.</summary>
@@ -72,8 +79,8 @@ public class ManagerAlerts
             .Where(x => x.Id == transactionId && x.CompanyId == companyId)
             .Select(x => new { x.Code, x.Amount, x.Currency }).FirstOrDefaultAsync();
         var what = t == null ? "a posting" : $"{t.Code} ({CurrencyInfo.Code(t.Currency)} {t.Amount:N2})";
-        return await TellManagerAsync(companyId,
-            $"Sarif: {who} reversed {what} at {BureauClock.LocalNow:HH:mm}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
+        return await TellManagerAsync(companyId, userId, "Reversal", transactionId, $"{who} reversed a posting",
+            $"{who} reversed {what} at {BureauClock.LocalNow:HH:mm}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
     }
 
     /// <summary>After a cashier voided an exchange.</summary>
@@ -83,22 +90,58 @@ public class ManagerAlerts
         if (who == null) return false;
         var code = await _db.ExchangeTransactions.IgnoreQueryFilters().AsNoTracking()
             .Where(x => x.Id == exchangeId && x.CompanyId == companyId).Select(x => x.Code).FirstOrDefaultAsync();
-        return await TellManagerAsync(companyId,
-            $"Sarif: {who} voided exchange {code ?? "(unknown)"} at {BureauClock.LocalNow:HH:mm}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
+        return await TellManagerAsync(companyId, userId, "Void", exchangeId, $"{who} voided an exchange",
+            $"{who} voided exchange {code ?? "(unknown)"} at {BureauClock.LocalNow:HH:mm}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
     }
 
-    private async Task<bool> TellManagerAsync(Guid companyId, string message)
+    /// <summary>Keeps the alert for the manager's list, then pushes it to the manager's phones (the bureau's own login).</summary>
+    private async Task<bool> TellManagerAsync(Guid companyId, Guid userId, string kind, Guid? entityId, string title, string body)
     {
         try
         {
-            var phone = await _db.Companies.Where(c => c.Id == companyId).Select(c => c.WhatsAppNumber).FirstOrDefaultAsync();
-            if (string.IsNullOrWhiteSpace(phone)) return false;
-            return await _sms.SendSmsAsync(phone, message);
+            _db.OfficeAlerts.Add(new OfficeAlert
+            {
+                CompanyId = companyId, Kind = kind, Title = title.Length > 120 ? title[..120] : title, Body = body,
+                StaffMemberId = await CashierIdAsync(companyId, userId), EntityId = entityId,
+            });
+            await _db.SaveChangesAsync();
         }
         catch (Exception e)
         {
-            _log.LogWarning(e, "Manager alert not sent for {Company}", companyId);
+            _log.LogWarning(e, "Manager alert not kept for {Company}", companyId);
             return false;
         }
+        // The manager's devices are registered under the bureau's own id (the manager's user id).
+        await _push.SendToUserAsync(companyId, title, body, new Dictionary<string, string> { ["type"] = "manager_alert", ["screen"] = "Staff", ["kind"] = kind });
+        return true;
+    }
+
+    // ---------------------------------------------------------------- the manager's alerts list
+
+    public async Task<OfficeAlertPageDto> ListAsync(Guid companyId, int page, int pageSize)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = _db.OfficeAlerts.AsNoTracking().Where(a => a.CompanyId == companyId && !a.IsDeleted);
+        var total = await q.CountAsync();
+        var unread = await q.CountAsync(a => a.ReadAt == null);
+        var items = await q.OrderByDescending(a => a.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(a => new OfficeAlertDto(a.Id, a.CreatedAt, a.Kind, a.Title, a.Body, a.ReadAt != null)).ToListAsync();
+        return new OfficeAlertPageDto(items, total, unread, page, pageSize);
+    }
+
+    public Task<int> UnreadCountAsync(Guid companyId) =>
+        _db.OfficeAlerts.CountAsync(a => a.CompanyId == companyId && !a.IsDeleted && a.ReadAt == null);
+
+    /// <summary>Marks one alert (or, with no id, all of them) as read. Only the bureau's own alerts.</summary>
+    public async Task<int> MarkReadAsync(Guid companyId, Guid? alertId)
+    {
+        var q = _db.OfficeAlerts.Where(a => a.CompanyId == companyId && a.ReadAt == null);
+        if (alertId.HasValue) { var id = alertId.Value; q = q.Where(a => a.Id == id); }
+        var list = await q.ToListAsync();
+        var now = DateTime.UtcNow;
+        foreach (var a in list) a.ReadAt = now;
+        await _db.SaveChangesAsync();
+        return list.Count;
     }
 }

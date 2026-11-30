@@ -105,3 +105,19 @@ public class StaffSeatEvent : BaseEntity
     public bool Active { get; set; }
     public DateTime At { get; set; } = DateTime.UtcNow;
 }
+
+/// <summary>
+/// Something a cashier did that the manager should hear about at once (a big rate move, a reversal,
+/// a voided exchange). Kept for the manager's alerts list and sent as a push to the manager's phone.
+/// No SMS: it would cost the bureau money on every alert.
+/// </summary>
+public class OfficeAlert : BaseEntity
+{
+    public Guid CompanyId { get; set; }
+    public string Kind { get; set; } = string.Empty;   // "Rate", "Reversal", "Void"
+    public string Title { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public Guid? StaffMemberId { get; set; }
+    public Guid? EntityId { get; set; }
+    public DateTime? ReadAt { get; set; }
+}

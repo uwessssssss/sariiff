@@ -170,12 +170,20 @@ const { check, done } = reporter("REQUIREMENTS");
     const rec = txn ? (await api("GET", `/api/transaction/${txn.id}`, UG)).data : null;
     check("The posting itself says who posted it: her id and name", rec?.createdByUserId === hired.data.id && rec?.createdByName === "Grace Nakato", JSON.stringify({ id: rec?.createdByUserId, name: rec?.createdByName }));
 
-    // The rate: she may set it; a big move texts the manager; a locked rate stops her.
+    // The rate: she may set it; a big move alerts the manager (push + list, no SMS); a locked rate stops her.
     const logMark = readLog(LOG, "utf8").length;
     const moved = await api("POST", "/api/exchange/rate", CA, { buyRate: 3830, sellRate: 3880, foreignCurrency: Cur.USD });
     check("A cashier sets today's rate", moved.success === true, moved.message);
     await new Promise((r) => setTimeout(r, 500));
-    check("A move of more than 2% texts the manager", /Grace Nakato changed the USD rate from 3650\/3700 to 3830\/3880/.test(readLog(LOG, "utf8").slice(logMark)), "no SMS in the log");
+    const alertList = (await api("GET", "/api/staff/alerts", UG)).data;
+    const rateAlert = (alertList?.items || []).find((x) => x.kind === "Rate");
+    check("A move of more than 2% lands in the manager's alerts (push + list)", /Grace Nakato changed the USD rate from 3650\/3700 to 3830\/3880/.test(rateAlert?.body || "") && alertList.unread >= 1, JSON.stringify(alertList?.items?.slice(0, 2)));
+    check("…and no SMS is sent for it (cost)", !/Message to [^\n]*changed the USD rate/.test(readLog(LOG, "utf8").slice(logMark)), "an SMS alert was sent");
+    const cashierPeek = await api("GET", "/api/staff/alerts", CA);
+    check("A cashier can't read the manager's alerts", cashierPeek.status === 403, String(cashierPeek.status));
+    const readAll = await api("POST", "/api/staff/alerts/read-all", UG);
+    const unreadAfter = (await api("GET", "/api/staff/alerts/unread-count", UG)).data;
+    check("The manager marks the alerts read", readAll.success === true && unreadAfter === 0, JSON.stringify({ readAll, unreadAfter }));
     const lock = await api("PUT", "/api/staff/rate-lock", UG, { locked: true });
     const refused = await api("POST", "/api/exchange/rate", CA, { buyRate: 3900, sellRate: 3950, foreignCurrency: Cur.USD });
     check("The manager locks the rate: the cashier is refused", lock.success === true && refused.success === false && /locked/i.test(refused.message || ""), refused.message);

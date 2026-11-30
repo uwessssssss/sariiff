@@ -97,6 +97,41 @@ public class StaffController : BaseApiController
         var r = await _staff.AuditAsync(CompanyId.Value, userId, startDate, endDate, entityType, page, pageSize);
         return r.Success ? Ok(r) : BadRequest(r);
     }
+
+    // ---------------------------------------------------------------- the manager's alerts (no SMS)
+
+    /// <summary>What cashiers did that the manager should know at once, newest first, with the unread count.</summary>
+    [HttpGet("alerts")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> Alerts([FromServices] ManagerAlerts alerts, [FromQuery] int page = 1, [FromQuery] int pageSize = 30)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        return Ok(new ApiResponse<OfficeAlertPageDto>(true, "ok", await alerts.ListAsync(CompanyId.Value, page, pageSize)));
+    }
+
+    [HttpGet("alerts/unread-count")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> AlertsUnread([FromServices] ManagerAlerts alerts)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        return Ok(new ApiResponse<int>(true, "ok", await alerts.UnreadCountAsync(CompanyId.Value)));
+    }
+
+    [HttpPost("alerts/{id:guid}/read")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> AlertRead(Guid id, [FromServices] ManagerAlerts alerts)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        return Ok(new ApiResponse<int>(true, "ok", await alerts.MarkReadAsync(CompanyId.Value, id)));
+    }
+
+    [HttpPost("alerts/read-all")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> AlertsReadAll([FromServices] ManagerAlerts alerts)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        return Ok(new ApiResponse<int>(true, "ok", await alerts.MarkReadAsync(CompanyId.Value, null)));
+    }
 }
 
 public record RateLockDto(bool Locked);

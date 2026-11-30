@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<IncomeAccount> IncomeAccounts => Set<IncomeAccount>();
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<StaffSeatEvent> StaffSeatEvents => Set<StaffSeatEvent>();
+    public DbSet<OfficeAlert> OfficeAlerts => Set<OfficeAlert>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
@@ -253,6 +254,13 @@ public class AppDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.CompanyId, x.At });
+        });
+        modelBuilder.Entity<OfficeAlert>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Kind).HasMaxLength(20);
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.HasIndex(x => new { x.CompanyId, x.CreatedAt });
         });
 
         // =====================================================
@@ -595,6 +603,7 @@ public class AppDbContext : DbContext
         ToCompany<IncomeAccount>(b);
         ToCompany<StaffMember>(b);
         ToCompany<StaffSeatEvent>(b);
+        ToCompany<OfficeAlert>(b);
         ToCompany<Expense>(b);
         ToCompany<ExchangeRate>(b);
         ToCompany<ExchangeFloat>(b);

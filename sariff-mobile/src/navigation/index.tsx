@@ -47,7 +47,11 @@ export function handlePushNavigation(data: any) {
     const type = String(data.type || '').toLowerCase();
     const root = navigationRef.getRootState();
     const active = root?.routes?.[root.index ?? 0]?.name;
-    if (active === 'OfficeTabs') {
+    const office = (root?.routeNames as string[] | undefined)?.includes('Staff');
+    if (type === 'manager_alert' && office) {
+      // A cashier did something the manager should see: open Cashiers & audit (its alerts list).
+      (navigationRef as any).navigate('Staff');
+    } else if (active === 'OfficeTabs') {
       (navigationRef as any).navigate('OfficeTabs', { screen: 'Transactions' });
     } else if (active === 'ClientTabs') {
       (navigationRef as any).navigate('ClientTabs', { screen: type === 'transaction' ? 'Statements' : 'Alerts' });

@@ -2,7 +2,7 @@
 
 import { BankAccounts, CashAtHand, ClientManagement, DashboardStats, EMPTY_STATS, ExchangeSection, ExpensesAccount, IncomeAccount, InvoiceManagement, StaffAccount, MPesaAccounts, NAV, OfficeSettings, OfficeUserDashboardProps, Reconciliation, Reports, TodayTxn, fmt, fmtKES, fmtUSD, greeting, initials, signed } from "./helpers";
 import { Building2, Loader2, LogOut, Plus, RefreshCw, Repeat, Smartphone, Wallet, X } from "lucide-react";
-import { type DashboardHolding, TransactionDto, currencyDecimals, getStoredAuth, getCompanyCurrencies, getCurrencyLabel, getCurrentExchangeRate, getDashboardStats, getRecentTransactions } from "@/lib/api";
+import { type DashboardHolding, TransactionDto, currencyDecimals, getStaffAlertsUnread, getStoredAuth, getCompanyCurrencies, getCurrencyLabel, getCurrentExchangeRate, getDashboardStats, getRecentTransactions } from "@/lib/api";
 import Link from "next/link";
 import { SarifMark } from "@/components/SarifMark";
 import { foreignCurrenciesFor, useBaseCurrency } from "@/lib/useBaseCurrency";
@@ -21,6 +21,19 @@ export function useOfficeUserDashboard({
   // A cashier's own login: the manager-only pages are hidden and refused.
   const isCashier = user?.staffRole === "Cashier";
   const [activeTab, setActiveTab] = useState(initialTab);
+  // The manager's unread alerts (from cashiers), shown on the "Cashiers & audit" menu item.
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  useEffect(() => {
+    if (!user || isCashier) return;
+    let live = true;
+    const count = async () => {
+      try { const r = await getStaffAlertsUnread(); if (live && r.success) setUnreadAlerts(r.data ?? 0); } catch {}
+    };
+    count();
+    const every = setInterval(count, 60_000);
+    window.addEventListener("sarif:staff-alerts-read", count);
+    return () => { live = false; clearInterval(every); window.removeEventListener("sarif:staff-alerts-read", count); };
+  }, [user, isCashier]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // Escape closes the phone-width menu.
@@ -647,8 +660,14 @@ export function useOfficeUserDashboard({
                   compact ? "justify-center" : "px-3"
                 } ${active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white"}`}
               >
-                <item.icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-blue-300" : ""}`} />
+                <span className="relative">
+                  <item.icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-blue-300" : ""}`} />
+                  {item.id === "staff" && unreadAlerts > 0 && compact && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />}
+                </span>
                 {!compact && <span className="truncate">{item.label}</span>}
+                {!compact && item.id === "staff" && unreadAlerts > 0 && (
+                  <span className="ml-auto rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white" aria-label={`${unreadAlerts} new alerts`}>{unreadAlerts}</span>
+                )}
               </Link>
             </div>
           );

@@ -24,6 +24,11 @@ function serve() {
       totalCount: 1, page: 1, pageSize: 30, people: [{ id: "co-1", name: "Amina Hassan", role: "Manager" }, { id: "s-grace", name: "Grace Nakato", role: "Cashier" }],
     };
     if (u.endsWith("/api/staff/rate-lock")) return true;
+    if (u.endsWith("/api/staff/alerts/unread-count")) return 2;
+    if (u.endsWith("/api/staff/alerts/read-all")) return 2;
+    if (u.endsWith("/api/staff/alerts")) return {
+      items: [{ id: "al-1", at: "2026-11-30T09:10:00Z", kind: "Rate", title: "USD rate moved 4.7%", body: "Grace Nakato changed the USD rate from 129/130 to 135/136 (4.7% move) at 12:10.", isRead: false }],
+      totalCount: 1, unread: 1, page: 1, pageSize: 30 };
     if (/\/api\/bank$/.test(u)) return [bank];
     if (/\/api\/mpesa$/.test(u) || /\/api\/cash$/.test(u)) return [];
     if (u.includes("/api/income/accounts")) return [];
@@ -122,5 +127,31 @@ suite(async () => {
     await draw(m, 3);
     const last = server.requests.filter((r) => path(r).endsWith("/api/staff/audit")).pop();
     expect(/userId=s-grace/.test(last.url), `query: ${last.url}`);
+  });
+
+  await proof("CP6", "Phone alerts (no SMS): the manager's list shows the cashier's rate move; Mark all read is sent", async (expect) => {
+    serve();
+    const m = mount(app("screens/office/StaffScreen").StaffAlertsList, {});
+    await draw(m, 4);
+    const t = text(m.tree);
+    expect(/1 new/.test(t) && /USD rate moved 4\.7%/.test(t) && /Grace Nakato changed the USD rate/.test(t), `alerts: ${t.slice(0, 300)}`);
+    await find(m.tree, (e) => e.props.accessibilityLabel === "Mark all read")[0].props.onPress();
+    await draw(m, 3);
+    expect(server.requests.some((r) => r.method === "POST" && path(r).endsWith("/api/staff/alerts/read-all")), "read-all not sent");
+  });
+
+  await proof("CP7", "Phone More: the manager sees how many alerts are new on Cashiers & audit; a cashier never asks", async (expect) => {
+    try {
+      world.context = manager;
+      serve();
+      let m = mount(app("screens/office/MoreScreen").default, {});
+      await draw(m, 4);
+      expect(/Cashiers & audit\s*· 2 new/.test(text(m.tree)), `menu: ${text(m.tree).slice(0, 300)}`);
+      server.requests.length = 0;
+      world.context = cashier;
+      m = mount(app("screens/office/MoreScreen").default, {});
+      await draw(m, 3);
+      expect(!server.requests.some((r) => /alerts/.test(r.url)), "a cashier's phone asked for the manager's alerts");
+    } finally { world.context = undefined; }
   });
 });
