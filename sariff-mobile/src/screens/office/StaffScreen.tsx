@@ -62,7 +62,7 @@ export default function StaffScreen() {
         <Text style={styles.title}>Cashiers & audit</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add cashier" disabled={!data || free === 0}
           onPress={() => setEditing('new')} style={[styles.addBtn, (!data || free === 0) && { opacity: 0.5 }]}>
-          <Ionicons name="add" size={18} color="#fff" /><Text style={styles.addText}>Add</Text>
+          <Ionicons name="add" size={18} color={colors.textInverse} /><Text style={styles.addText}>Add</Text>
         </TouchableOpacity>
       </View>
 
@@ -153,7 +153,7 @@ export function CashierForm({ cashier, onClose, onSaved }: { cashier: StaffMembe
           <View style={[styles.actions, { justifyContent: 'flex-end', marginTop: spacing.lg }]}>
             <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.action}><Text style={styles.actionText}>Cancel</Text></TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={isNew ? 'Add' : 'Save'} disabled={!ok || busy} onPress={save} style={[styles.addBtn, (!ok || busy) && { opacity: 0.5 }]}>
-              {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.addText}>{isNew ? 'Add' : 'Save'}</Text>}
+              {busy ? <ActivityIndicator color={colors.textInverse} size="small" /> : <Text style={styles.addText}>{isNew ? 'Add' : 'Save'}</Text>}
             </TouchableOpacity>
           </View>
         </View>
@@ -186,7 +186,7 @@ export function StaffAuditList() {
         {[{ id: '', name: 'Everyone', role: '' }, ...(data?.people || [])].map((p) => (
           <TouchableOpacity key={p.id || 'all'} accessibilityRole="button" accessibilityLabel={`Show ${p.name}`}
             onPress={() => { setWho(p.id); setPage(1); }} style={[styles.chip, who === p.id && styles.chipOn]}>
-            <Text style={[styles.chipText, who === p.id && { color: '#fff' }]}>{p.name}</Text>
+            <Text style={[styles.chipText, who === p.id && { color: colors.textInverse }]}>{p.name}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   title: { flex: 1, fontSize: fontSize.xl, fontWeight: fontWeight.extrabold, color: colors.text },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: borderRadius.md },
-  addText: { color: '#fff', fontWeight: fontWeight.bold, fontSize: fontSize.sm },
+  addText: { color: colors.textInverse, fontWeight: fontWeight.bold, fontSize: fontSize.sm },
   card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, marginBottom: spacing.sm },
   big: { fontSize: fontSize.lg, fontWeight: fontWeight.bold, color: colors.text, marginBottom: 4 },
   label: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.text },

@@ -86,7 +86,7 @@ export function StaffAccount() {
         </div>
         <button type="button" onClick={() => setEditing("new")} disabled={!data || free === 0}
           title={data && free === 0 ? "All cashier seats are in use" : undefined}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
           <Plus className="h-4 w-4" /> Add cashier
         </button>
       </div>
@@ -111,7 +111,7 @@ export function StaffAccount() {
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <p className="text-sm text-slate-600">Today&apos;s rate</p>
               <p className="mt-1 text-2xl font-semibold text-slate-900">{rateLocked ? "Locked" : "Cashiers can set it"}</p>
-              <button type="button" onClick={lock} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800 hover:underline">
+              <button type="button" onClick={lock} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:underline">
                 {rateLocked ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />} {rateLocked ? "Unlock the rate" : "Lock the rate"}
               </button>
               <p className="mt-1 text-xs text-slate-500">A cashier moving the rate more than 2% sends you an alert.</p>
@@ -223,7 +223,7 @@ export function CashierModal({ cashier, onClose, onSaved }: { cashier: StaffMemb
         </div>
         <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
           <button type="button" onClick={onClose} className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-          <button type="submit" disabled={!ok || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
+          <button type="submit" disabled={!ok || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} {isNew ? "Add" : "Save"}
           </button>
         </div>
@@ -365,7 +365,7 @@ export function StaffAlerts() {
           <Bell className="h-4 w-4" /> Alerts
           {!!data?.unread && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white" data-testid="unread">{data.unread} new</span>}
         </h3>
-        {!!data?.unread && <button type="button" onClick={readAll} className="text-sm font-medium text-emerald-800 hover:underline">Mark all read</button>}
+        {!!data?.unread && <button type="button" onClick={readAll} className="text-sm font-medium text-blue-700 hover:underline">Mark all read</button>}
       </div>
       {failed ? (
         <p className="px-5 py-6 text-sm text-red-700">Couldn&apos;t load the alerts. <button type="button" className="underline" onClick={load}>Try again</button></p>
@@ -383,7 +383,7 @@ export function StaffAlerts() {
                 <p className="mt-0.5 text-xs text-slate-500">{fmtWhen(a.at)}</p>
               </div>
               {!a.isRead && (
-                <button type="button" onClick={() => readOne(a.id)} aria-label={`Mark read: ${a.title}`} className="shrink-0 text-sm font-medium text-emerald-800 hover:underline">Mark read</button>
+                <button type="button" onClick={() => readOne(a.id)} aria-label={`Mark read: ${a.title}`} className="shrink-0 text-sm font-medium text-blue-700 hover:underline">Mark read</button>
               )}
             </li>
           ))}

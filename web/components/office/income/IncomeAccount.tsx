@@ -104,7 +104,7 @@ export function IncomeAccount() {
             <Plus className="h-4 w-4" /> New income account
           </button>
           <button type="button" onClick={() => setRecording("")} disabled={active.length === 0}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
             <Plus className="h-4 w-4" /> Record income
           </button>
         </div>
@@ -118,7 +118,7 @@ export function IncomeAccount() {
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
           <p className="text-sm font-medium text-slate-900">No income accounts yet</p>
           <p className="mt-1 text-sm text-slate-500">Create one for each kind of income, for example Commission, Rent received or Consultancy.</p>
-          <button type="button" onClick={() => setEditing("new")} className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">
+          <button type="button" onClick={() => setEditing("new")} className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">
             <Plus className="h-4 w-4" /> New income account
           </button>
         </div>
@@ -177,7 +177,7 @@ export function IncomeAccount() {
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-1">
-                    <button type="button" onClick={() => setStatementOf(a)} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-emerald-800 hover:bg-emerald-50">
+                    <button type="button" onClick={() => setStatementOf(a)} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-blue-700 hover:bg-blue-50">
                       <FileText className="h-4 w-4" /> Statement
                     </button>
                     {a.isActive && (
@@ -264,7 +264,7 @@ export function IncomeAccountModal({ account, onClose, onSaved }: { account: Inc
         </div>
         <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
           <button type="button" onClick={onClose} className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-          <button type="submit" disabled={!ok || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
+          <button type="submit" disabled={!ok || busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} {account ? "Save" : "Create"}
           </button>
         </div>
@@ -379,7 +379,7 @@ export function RecordIncomeModal({ accounts, receivers, startOn, onClose, onSav
           <div role="radiogroup" aria-label="Where the income comes from" className="flex flex-wrap gap-2">
             {([["account", "Into a till, bank or wallet"], ["client", "Charge a client (a fee)"]] as const).map(([m, label]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} disabled={m === "account" && receivers.length === 0}
-                className={`rounded-full border px-3 py-1.5 text-sm font-medium ${mode === m ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "border-slate-300 text-slate-700 hover:bg-slate-50"} disabled:opacity-50`}>
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium ${mode === m ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-300 text-slate-700 hover:bg-slate-50"} disabled:opacity-50`}>
                 {label}
               </button>
             ))}
@@ -390,7 +390,7 @@ export function RecordIncomeModal({ accounts, receivers, startOn, onClose, onSav
               {client ? (
                 <div className="mt-1 flex items-center justify-between rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900" data-testid="income-client">
                   <span>{client.fullName} <span className="text-slate-500">({client.code})</span></span>
-                  <button type="button" onClick={() => { setClient(null); setClientQuery(""); }} className="text-sm font-medium text-emerald-800 hover:underline">Change</button>
+                  <button type="button" onClick={() => { setClient(null); setClientQuery(""); }} className="text-sm font-medium text-blue-700 hover:underline">Change</button>
                 </div>
               ) : (
                 <>
@@ -441,7 +441,7 @@ export function RecordIncomeModal({ accounts, receivers, startOn, onClose, onSav
         <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
           <button type="button" onClick={onClose} className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           <button type="submit" disabled={!ready || busy}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Record
           </button>
         </div>

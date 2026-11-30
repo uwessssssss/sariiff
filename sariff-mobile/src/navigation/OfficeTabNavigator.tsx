@@ -1,10 +1,11 @@
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, borderRadius } from '../theme';
+
+const TAB_BAR_BG = '#0E111A';
 
 import OfficeDashboardScreen from '../screens/office/OfficeDashboardScreen';
 import ClientsScreen from '../screens/office/ClientsScreen';
@@ -49,12 +50,9 @@ export function OfficeTabNavigator() {
         tabBarLabelStyle: styles.tabLabel,
         // Lift the bar above the device nav bar / gesture area
         tabBarStyle: [styles.tabBar, { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom }],
-        tabBarBackground: () =>
-          Platform.OS === 'ios' ? (
-            <BlurView intensity={95} tint="dark" style={StyleSheet.absoluteFill} />
-          ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,17,26,0.92)' }]} />
-          ),
+        // Solid, and not floating over the page: a see-through bar let the screen's numbers show
+        // through the tab labels (screenshot review, 30 Nov).
+        tabBarBackground: () => <View style={[StyleSheet.absoluteFill, { backgroundColor: TAB_BAR_BG }]} />,
       })}
     >
       <Tab.Screen name="Dashboard" component={OfficeDashboardScreen} />
@@ -68,8 +66,9 @@ export function OfficeTabNavigator() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    position: 'absolute',
-    borderTopWidth: 0,
+    backgroundColor: TAB_BAR_BG,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.06)',
     elevation: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },

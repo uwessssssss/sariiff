@@ -557,3 +557,10 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
   - The web dialog hides "Posted by" when kind = client (proof C11).
   - The client portal's `ClientTransactionDto` has no field for it (reflection check in xUnit `A_clients_statement_never_names_the_staff_who_posted`).
   - This corrects the 29 Nov ledger note: client statements do not show which cashier served them.
+
+### 30 Nov: screenshot review fixes
+- **Phone bottom menu** (office and client) is now solid and sits below the page, not over it. Before, it was see-through (`position: absolute`, 92% opacity, iOS blur), so the dashboard's Money in/out cards and a "Logout" behind it showed through the tab labels (Android shots 02 and 06).
+- **Web action colour:** Income, Cashiers & audit and Cashier seats used green buttons and links; they now use the office blue (`blue-600`/`700`) like the rest. Green stays for money-in amounts only.
+- **Phone Cashiers & audit:** text on blue buttons and chips is the theme's dark `textInverse`, as on every other blue button. It was white on light blue (≈2.7:1 contrast).
+- **Screenshot walks now include the new pages:** web office `staff` and admin "Cashier seats" (`design.mjs`); Android `37-more-cashiers` (`office-screens.yaml`), which also checks that its alerts list shows.
+- **Correction to my earlier review:** the phone More menu is not multicoloured on screen, and existing phone buttons already use dark text. Both "problems" were misread from the code, not seen.
