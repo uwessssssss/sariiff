@@ -1,7 +1,7 @@
 // Web tests for cashiers (29 Nov, owner: "LET EACH HAVE THERE OWN CREDENTIALS. SO MANAGER WILL HAVE AUDIT,
 // TO SEE WHO DID THAT" and "SUPER ADMIN SHOULD SEE THE NUMBER OF CASHIERS … I WANT TO CHARGE CASHIER USERS").
 //   node cashier-web.test.js <web>
-const { withBrowser, suite, app, mount, text, find, tag, tick, proof, server, toasts } = require("./kit");
+const { withBrowser, suite, app, mount, text, find, tag, tick, proof, server, toasts, world } = require("./kit");
 
 const box = (tree, id) => find(tree, (e) => tag(e) === "input" && e.props.id === id)[0];
 const type = (m, id, value) => { box(m.tree, id).props.onChange({ target: { value } }); m.render(); };
@@ -184,9 +184,12 @@ suite(async () => {
 
   await proof("C11", "No staff names for clients: a client's transaction never shows 'Posted by'; the bureau's own accounts do", async (expect) => { await withBrowser(async () => {
     const txn = { id: "t1", code: "TXN-1", reference: "R-1", amount: 2000, currency: 0, date: "2026-11-30", createdAt: "2026-11-30T09:00:00Z", description: "Deposit", balanceAfter: 2000, createdByName: "Grace Nakato" };
-    const client = mount(TransactionDetailsDialog, { txn, kind: "client", accountName: "Amina Wanjiru", onClose() {} });
-    expect(!/Posted by/.test(text(client.tree)) && !/Grace Nakato/.test(text(client.tree)), "a staff name shows on a client's transaction");
-    const cash = mount(TransactionDetailsDialog, { txn, kind: "cash", accountName: "Cash KES", onClose() {} });
-    expect(/Posted by\s*Grace Nakato/.test(text(cash.tree)), "Posted by is missing on the bureau's own account");
+    world.context = { user: { companyName: "Nairobi Bureau", staffRole: "Manager" }, isAuthenticated: true };   // the dialog reads the signed-in bureau
+    try {
+      const client = mount(TransactionDetailsDialog, { txn, kind: "client", accountName: "Amina Wanjiru", onClose() {} });
+      expect(!/Posted by/.test(text(client.tree)) && !/Grace Nakato/.test(text(client.tree)), "a staff name shows on a client's transaction");
+      const cash = mount(TransactionDetailsDialog, { txn, kind: "cash", accountName: "Cash KES", onClose() {} });
+      expect(/Posted by\s*Grace Nakato/.test(text(cash.tree)), "Posted by is missing on the bureau's own account");
+    } finally { world.context = undefined; }
   }); });
 });
