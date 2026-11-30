@@ -25,6 +25,10 @@ export const AUDIT_KINDS: { value: string; label: string }[] = [
   { value: "User", label: "Clients" },
   { value: "StaffMember", label: "Cashiers" },
   { value: "Company", label: "Bureau settings" },
+  { value: "MpesaAgent", label: "Mobile money" },
+  { value: "BankAccount", label: "Bank accounts" },
+  { value: "CashAccount", label: "Cash accounts" },
+  { value: "IncomeAccount", label: "Income accounts" },
 ];
 const kindLabel = (t: string) => AUDIT_KINDS.find((k) => k.value === t)?.label ?? t;
 const actionLabel = (a: string) => ({ Create: "Created", Update: "Changed", Delete: "Deleted or reversed", SignIn: "Signed in" } as Record<string, string>)[a] ?? a;

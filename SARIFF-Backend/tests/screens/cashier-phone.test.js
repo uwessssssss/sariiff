@@ -122,7 +122,7 @@ suite(async () => {
     const m = mount(app("screens/office/StaffScreen").StaffAuditList, {});
     await draw(m, 4);
     const t = text(m.tree);
-    expect(/Grace Nakato\s*Cashier/.test(t) && /Created · Transaction: TXN-1 · 9000/.test(t), `audit: ${t.slice(0, 300)}`);
+    expect(/Grace Nakato\s*Cashier/.test(t) && /Created · Posting: TXN-1 · 9000/.test(t), `audit: ${t.slice(0, 300)}`);
     await find(m.tree, (e) => e.props.accessibilityLabel === "Show Grace Nakato")[0].props.onPress();
     await draw(m, 3);
     const last = server.requests.filter((r) => path(r).endsWith("/api/staff/audit")).pop();

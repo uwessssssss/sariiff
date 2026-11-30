@@ -258,7 +258,7 @@ public class StaffService : IStaffService
 
         var rows = a1.Select(a => { var w = Who(a.UserId); return new StaffAuditEntryDto(a.CreatedAt, a.UserId, w.Name, w.Role, a.Action.ToString(), a.EntityType, a.EntityId,
                 Summary(a, a.EntityType == nameof(StaffMember) ? staff.FirstOrDefault(x => x.Id == a.EntityId)?.FullName : null), a.IpAddress); })
-            .Concat(l1.Select(l => { var w = Who(l.UserId); return new StaffAuditEntryDto(l.LoginAt, l.UserId, w.Name, w.Role, "SignIn", "SignIn", null, l.FailureReason == "Trusted device" ? "Signed in on a trusted device" : "Signed in", l.IpAddress); }))
+            .Concat(l1.Select(l => { var w = Who(l.UserId); return new StaffAuditEntryDto(l.LoginAt, l.UserId, w.Name, w.Role, "SignIn", "SignIn", null, l.FailureReason == "Trusted device" ? "On a trusted device" : "With SMS code", l.IpAddress); }))
             .OrderByDescending(r => r.At)
             .Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
@@ -292,9 +292,11 @@ public class StaffService : IStaffService
 
             // What a plain change means, in words.
             if (Flag("IsDeleted") == true) parts.Add("Removed");
-            if (Flag("IsActive") is { } on) parts.Add(a.EntityType == "ExchangeRate" ? (on ? "Rate in use" : "Replaced by a new rate") : on ? "Switched on" : "Switched off");
+            // Switched on/off only means something on a change: everything new starts switched on.
+            if (a.Action == AuditAction.Update && Flag("IsActive") is { } on) parts.Add(a.EntityType == "ExchangeRate" ? (on ? "Rate in use" : "Replaced by a new rate") : on ? "Switched on" : "Switched off");
             if (Flag("IsRateLocked") is { } locked) parts.Add(locked ? "Locked today's rate" : "Unlocked today's rate");
             if (Get("CashierSeats") is { } seats) parts.Add($"Cashier seats: {seats}");
+            if (Get("IdentityLinkedAt") is not null) parts.Add("Client linked their phone sign-in");
             if (doc.RootElement.TryGetProperty("PasswordHash", out _)) parts.Add("Password changed");
             if (Get("PhoneNumber") is { } phone && a.Action == AuditAction.Update) parts.Add($"Phone: {phone}");
 

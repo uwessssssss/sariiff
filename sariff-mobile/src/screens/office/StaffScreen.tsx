@@ -11,6 +11,12 @@ import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '..
 const when = (s?: string | null) =>
   s ? new Date(s).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Never';
 const ACTION: Record<string, string> = { Create: 'Created', Update: 'Changed', Delete: 'Deleted or reversed', SignIn: 'Signed in' };
+// The server's record names in words, the same as the web's audit.
+const KIND: Record<string, string> = {
+  Transaction: 'Posting', ExchangeTransaction: 'Exchange', ExchangeRate: 'Rate', Expense: 'Expense', User: 'Client',
+  StaffMember: 'Cashier', Company: 'Bureau settings', MpesaAgent: 'Mobile money', BankAccount: 'Bank account',
+  CashAccount: 'Cash account', IncomeAccount: 'Income account',
+};
 
 /** The manager's phone page: cashiers (each with their own login), seats, the rate lock, and who did what. */
 export default function StaffScreen() {
@@ -201,7 +207,7 @@ export function StaffAuditList() {
           {data.items.map((i, n) => (
             <View key={`${i.at}-${n}`} style={styles.auditRow}>
               <Text style={styles.label}>{i.who} <Text style={[styles.muted, i.whoRole === 'Cashier' && { color: '#B45309' }]}>{i.whoRole}</Text></Text>
-              <Text style={styles.auditWhat}>{ACTION[i.action] ?? i.action}{i.entityType !== 'SignIn' ? ` · ${i.entityType}` : ''}{i.details ? `: ${i.details}` : ''}</Text>
+              <Text style={styles.auditWhat}>{ACTION[i.action] ?? i.action}{i.entityType !== 'SignIn' ? ` · ${KIND[i.entityType] ?? i.entityType}` : ''}{i.details ? `: ${i.details}` : ''}</Text>
               <Text style={styles.muted}>{when(i.at)}</Text>
             </View>
           ))}

@@ -565,3 +565,9 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
 - **Screenshot walks now include the new pages:** web office `staff` and admin "Cashier seats" (`design.mjs`); Android `37-more-cashiers` (`office-screens.yaml`), which also checks that its alerts list shows.
 - **Correction to my earlier review:** the phone More menu is not multicoloured on screen, and existing phone buttons already use dark text. Both "problems" were misread from the code, not seen.
 - **Audit in words** (from the new Cashiers & audit screenshot): the Details column showed column names ("IsActive · UpdatedAt", "EffectiveTo · IsActive · UpdatedAt", "IsRateLocked · UpdatedAt"). It now reads "Grace Nakato · Switched off", "Replaced by a new rate", "Locked today's rate", "Cashier seats: 3", "Password changed" and "Changed WhatsApp number". Bookkeeping fields are never named. xUnit: `An_audit_change_is_told_in_words_not_column_names` (6 cases) and `A_posting_still_shows_its_code_description_and_amount`.
+- **Audit noise** (from the phone Cashiers & audit screenshot):
+  - Sign-ins now say how: "With SMS code" or "On a trusted device". Before, it read "Signed in: Signed in".
+  - Something newly created is no longer also said to be "Switched on" or "Rate in use"; that is only said on a change.
+  - The system's phone-link step reads "Client linked their phone sign-in", not "Changed Identity linked at".
+  - The phone shows record names in words (Posting, Client, Mobile money…), like the web. The web adds Mobile money, Bank accounts, Cash accounts and Income accounts to its "What" filter.
+  - xUnit: `Something_new_is_not_also_said_to_be_switched_on`, plus a 7th words case. Screen proof CP5 updated.

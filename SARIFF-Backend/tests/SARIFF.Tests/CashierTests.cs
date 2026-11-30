@@ -459,12 +459,22 @@ public class CashierTests
     [InlineData("Company", "{\"CashierSeats\":3,\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Cashier seats: 3")]
     [InlineData("ExchangeRate", "{\"EffectiveTo\":\"2026-11-30T10:16:00\",\"IsActive\":false,\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Replaced by a new rate")]
     [InlineData("Company", "{\"WhatsAppNumber\":\"+256700000000\",\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Changed WhatsApp number")]
+    [InlineData("User", "{\"IdentityLinkedAt\":\"2026-11-30T10:16:00\",\"UpdatedAt\":\"2026-11-30T10:16:00\"}", null, "Client linked their phone sign-in")]
     public void An_audit_change_is_told_in_words_not_column_names(string entity, string json, string? subject, string expected)
     {
         var line = StaffService.Summary(Changed(entity, json), subject);
         Assert.Equal(expected, line);
         Assert.DoesNotContain("UpdatedAt", line);
         Assert.DoesNotContain("EffectiveTo", line);
+    }
+
+    [Fact]
+    public void Something_new_is_not_also_said_to_be_switched_on()
+    {
+        var line = StaffService.Summary(Changed("User", "{\"Code\":\"TKB-CL-1\",\"FullName\":\"Test Amina\",\"IsActive\":true}", AuditAction.Create));
+        Assert.Equal("TKB-CL-1 · Test Amina", line);
+        var rate = StaffService.Summary(Changed("ExchangeRate", "{\"BuyRate\":3650,\"SellRate\":3700,\"IsActive\":true}", AuditAction.Create));
+        Assert.Equal("buy 3650 / sell 3700", rate);
     }
 
     [Fact]
