@@ -71,7 +71,10 @@ public record TransactionResponseDto(
     DateTime CreatedAt,
     // Reversal status flags
     bool IsReversed = false,   // Original that was reversed (has [REVERSED] prefix)
-    bool IsReversal = false    // The reversal entry itself (Reference starts with REV-)
+    bool IsReversal = false,   // The reversal entry itself (Reference starts with REV-)
+    // Who posted it: the manager (the bureau's own login) or a cashier, by name.
+    Guid? CreatedByUserId = null,
+    string? CreatedByName = null
 );
 
 public record TransactionSummaryDto(

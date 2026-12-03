@@ -14,6 +14,8 @@ import ProfileScreen from '../screens/shared/ProfileScreen';
 // Office sub-screens (accessed from More tab)
 import AccountsScreen from '../screens/office/AccountsScreen';
 import ExpensesScreen from '../screens/office/ExpensesScreen';
+import StaffScreen from '../screens/office/StaffScreen';
+import IncomeScreen from '../screens/office/IncomeScreen';
 import InvoicesScreen from '../screens/office/InvoicesScreen';
 import ReconciliationScreen from '../screens/office/ReconciliationScreen';
 import ReportsScreen from '../screens/office/ReportsScreen';
@@ -26,9 +28,11 @@ export type RootStackParamList = {
   Profile: undefined;
   Accounts: undefined;
   Expenses: undefined;
+  Income: undefined;
   Invoices: undefined;
   Reconciliation: undefined;
   Reports: undefined;
+  Staff: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -43,7 +47,11 @@ export function handlePushNavigation(data: any) {
     const type = String(data.type || '').toLowerCase();
     const root = navigationRef.getRootState();
     const active = root?.routes?.[root.index ?? 0]?.name;
-    if (active === 'OfficeTabs') {
+    const office = (root?.routeNames as string[] | undefined)?.includes('Staff');
+    if (type === 'manager_alert' && office) {
+      // A cashier did something the manager should see: open Cashiers & audit (its alerts list).
+      (navigationRef as any).navigate('Staff');
+    } else if (active === 'OfficeTabs') {
       (navigationRef as any).navigate('OfficeTabs', { screen: 'Transactions' });
     } else if (active === 'ClientTabs') {
       (navigationRef as any).navigate('ClientTabs', { screen: type === 'transaction' ? 'Statements' : 'Alerts' });
@@ -81,11 +89,15 @@ export function RootNavigator() {
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Expenses" component={ExpensesScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
+            <Stack.Screen name="Income" component={IncomeScreen}
+              options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Invoices" component={InvoicesScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Reconciliation" component={ReconciliationScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Reports" component={ReportsScreen}
+              options={{ animation: 'slide_from_right', presentation: 'card' }} />
+            <Stack.Screen name="Staff" component={StaffScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
           </>
         )}

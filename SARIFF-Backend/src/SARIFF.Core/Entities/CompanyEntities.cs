@@ -39,6 +39,12 @@ public class Company : BaseEntity
     // Transaction PIN — set by SuperAdmin, verified by office users
     public string? TransactionPinHash { get; set; }
     public bool IsTransactionPinEnabled { get; set; } = false;
+
+    // Cashiers: their own logins under this bureau. The bureau's own login is the manager.
+    /// <summary>Cashier seats the bureau pays for, set by the super admin. The manager can't switch on more.</summary>
+    public int CashierSeats { get; set; } = 0;
+    /// <summary>The manager can lock today's rate: cashiers then can't change it.</summary>
+    public bool IsRateLocked { get; set; } = false;
     // Wrong transaction-PIN tries, for the lockout (kept here, not in server memory,
     // so it holds across restarts and across more than one API instance).
     public int PinFailedAttempts { get; set; }
@@ -69,4 +75,49 @@ public class SubscriptionPayment : BaseEntity
     public DateTime PeriodStart { get; set; }
     public DateTime PeriodEnd { get; set; }
     public string? Notes { get; set; }
+}
+
+/// <summary>
+/// A cashier: a person with their own login under a bureau (bureau code + their phone +
+/// their password, and their own SMS code). Everything they do is stamped with this id,
+/// so the manager's audit shows who did it. Created and switched off by the manager.
+/// </summary>
+public class StaffMember : BaseEntity
+{
+    public Guid CompanyId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string PhoneNumber { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public bool IsActive { get; set; } = true;
+    public int FailedLoginAttempts { get; set; }
+    public DateTime? LockedUntil { get; set; }
+    public DateTime? LastLoginAt { get; set; }
+}
+
+/// <summary>
+/// Each time a cashier is switched on or off. Billing uses the most cashiers that were
+/// active at any one time in the month, so switching off before the billing date saves nothing.
+/// </summary>
+public class StaffSeatEvent : BaseEntity
+{
+    public Guid CompanyId { get; set; }
+    public Guid StaffMemberId { get; set; }
+    public bool Active { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Something a cashier did that the manager should hear about at once (a big rate move, a reversal,
+/// a voided exchange). Kept for the manager's alerts list and sent as a push to the manager's phone.
+/// No SMS: it would cost the bureau money on every alert.
+/// </summary>
+public class OfficeAlert : BaseEntity
+{
+    public Guid CompanyId { get; set; }
+    public string Kind { get; set; } = string.Empty;   // "Rate", "Reversal", "Void"
+    public string Title { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public Guid? StaffMemberId { get; set; }
+    public Guid? EntityId { get; set; }
+    public DateTime? ReadAt { get; set; }
 }

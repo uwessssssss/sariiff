@@ -410,3 +410,165 @@ What proving turned up:
 | AU5 | Was "[Likely], not proven on a device". Proven: without crypto.getRandomValues the old phone secret was 48 identical digits from Math.random plus the time |
 
 Limits, stated plainly: these tests run the screens' logic and text in Node, not pixels in a browser or on a handset. Layout, fonts, colours on a real device, the SMS autofill prompt and biometric prompts are outside them.
+
+## 18 Nov: reported by the owner
+
+Each proven in tests/screens/latest-web.test.js and latest-phone.test.js: CI runs them on the app before the change (4556a36), where each fails on the defect, and on the app now.
+
+| Id | Defect | Fix |
+|---|---|---|
+| M37 | Phone dashboard showed few transactions: it used the dashboard's 10 latest postings and drew at most 8, so on a busy day most of today's were missing (the web asks for 200 and lists all of today's) | Loads the latest 100 (the server's cap; the web asked for 200 and got 100 too), lists every one of today's, 20 at a time, heading with the count |
+| M38 | Phone transactions: reaching the list's end twice while page 2 loaded fetched and showed page 2 twice | One page load at a time; no row added twice |
+| W68 | Balance alerts had no web screen (the API and the phone had them) | Balance alerts tab in Edit client: list, pause, remove, add (below or above, any allowed currency); bureau-wide rules shown apart |
+| W67 / M36 | Edit client could not remove an email or ID: an emptied box was sent as "no change" (web and phone) | Sent as empty, which the server clears |
+| W69 | No screen could set a client inactive, though the server supports it (and signs the client out) | Active switch in Edit client, with what it does |
+| W70 | Edit client: Save pressable with nothing changed; an empty name or number was sent and refused by the server with no hint on the form | Save off until something changes; required fields marked; warning that a new number unlinks the phone login |
+
+Known limit (corrected 19 Nov: the server caps "recent" at 100, not 200 as written here first): the dashboard lists today's postings among the 100 latest, on the web and the phone. A bureau with more than 100 postings in a day sees the newest 100 there; the Transactions screen has them all.
+
+
+## 19 Nov: office dashboard slow to open after the SMS code
+
+Each proven in tests/screens/nov19-*.test.js, run in CI on the app before (108c9b0), where each fails, and now.
+
+| Id | Cause | Fix |
+|---|---|---|
+| W71 | Web: the dashboard load depended on the home currency, which is reset at every sign-in. It loaded with KES, then the home currency arrived and the whole dashboard (figures, 100 postings, rates) was thrown away and loaded again. Every sign-in at a Ugandan bureau paid for two loads | The figures do not depend on it; only the extra foreign rates wait for it, in their own request |
+| W72 | Web: the figures waited for the slowest of three requests (the latest postings, each with account names) | Each part is shown as it arrives |
+| W73 | ~~Web: fetch the dashboard's code while the SMS code is typed~~ **Withdrawn 19 Nov.** It broke sign-in: before sign-in the middleware answers a prefetch of /office/dashboard with a redirect to /login, Next caches that, and after the code the browser stayed on "Loading your dashboard…". Caught by Full tests (browser sign-in, documents, busy-bureau sign-in); green on 108c9b0, red on fa80a93. Reverted | Reverted; no prefetch before sign-in |
+| M39 | Phone: my 18 Nov change (M37) made the dashboard wait for the latest postings as well as the figures, and the sections faded in only after every request. A regression I introduced | Figures show and fade in as soon as they arrive; today's list fills in after |
+| W74 | Web: "Use today's rate" after typing a rate: found while changing the load; the reload now reads the reset flag correctly | Reset before the reload |
+
+Not changed, and probably part of what you feel on Render: each request crosses from East Africa to the server and back. The server answers the dashboard in about 25 ms in the CI measurement; the rest of the wait is the network and the device.
+
+## 19 Nov: mobile money commission, withholding tax and float (owner's question)
+
+Owner: "how will mobile money commission be treated in terms of debit and credit? How about floats? What else did I forget?"
+Finding before the change: the word "commission" appeared nowhere in the backend, and there was no income account type (Cash, Bank, Mpesa, Client, Expense only). Commission could only be booked as a negative expense.
+
+A new feature, not a defect fix, so there is no "before" to prove against. Its tests are acceptance tests on the current code.
+
+| Item | What it does | Tests |
+|---|---|---|
+| Income and withholding-tax account types (5, 6) | Fixed accounts (`IncomeAccounts`: commission, fees, other; withholding tax). They keep no stored balance, like Expense, so **no table and no migration**. Old rows and old apps are unaffected | xUnit CommissionTests |
+| Record commission (`POST /api/income/commission`) | Gross G, tax W into a wallet, bank or till: Dr destination G−W / Cr commission income G−W, and Dr withholding tax W / Cr commission income W. Income is recorded gross. Both postings commit or neither. Transaction PIN is enforced when switched on | xUnit; web I1, I2; phone I4, I5 |
+| Income and float summary (`GET /api/income/summary`) | Per currency, never added across: commission gross/tax/net and fees for the period (this month by default); tax still to claim (all time); e-float (active wallets) and cash on hand now | xUnit; web I3 |
+| Fee charged to a client | Generic posting: source Income (Fees), destination client → Dr client, Cr fee income | xUnit |
+| Customer cash-in / cash-out | Unchanged: swaps cash for e-float, earns nothing; the total float is unchanged | xUnit |
+| Reversal | Reversing the net posting and the tax posting takes the commission out of income and the wallet | xUnit |
+| Labels | Web and phone show "Income" and "Withholding tax" instead of "Unknown" | — |
+
+Known limits, stated plainly:
+- Cash basis: commission is recorded when the network pays it. Accruing it at month end (a commission receivable) is not built.
+- Reversing the net posting does not reverse the tax posting automatically; both must be reversed.
+- Claiming the tax back (offsetting it against income tax) has no screen yet; the amount to claim is shown.
+- Withholding-tax rates are not coded in; staff enter the amount from the network's statement.
+- The phone records commission (long-press a wallet) but does not show the summary table yet; the web does.
+
+**Checked on the real database (19 Nov, "are you sure?").** The xUnit tests use an in-memory database, so commission had never run on PostgreSQL. The accuracy run (Full tests) now records commission into MTN (UGX) and M-Pesa (KES), refuses an impossible tax, reverses a tax posting, and checks the MTN statement still chains: 188 passed, 0 failed. It also exposed an older defect: on a phone-width office dashboard, the "Reversed" badge sat inside the truncated account line and was cut off when the account names were long. The badge is now outside the truncated text (the design gate's cut-off check covers it).
+
+## 20 Nov: any income, not only commission (owner: "I just wanted a way to treat other incomes")
+
+I had built for mobile money commission; the owner wanted a general way to book other income. Corrected:
+
+| Item | What it does | Tests |
+|---|---|---|
+| Income kinds | Commission, Fee income, Interest received, Rent received, Other income (fixed ids, no migration). `GET /api/income/accounts` lists them | xUnit; accuracy |
+| `POST /api/income` | Any kind, into a till, bank or wallet (or charged to a client, for a fee). Gross recorded; tax withheld goes to "withholding tax recoverable"; both postings or neither; PIN when on. A client fee can't carry tax | xUnit; accuracy; web I6; phone I4, I5, I9 |
+| Summary by kind | Per currency: each kind's earned / tax withheld / received, totals, tax to claim (all time). Tax is attributed to the income it was withheld from | xUnit; accuracy; web I7 |
+| Transaction list filter | `GET /api/transaction?accountType=5` lists income postings only. The filter field existed but was ignored | xUnit; accuracy |
+| Web **Income** page | Menu item after Expenses: date range, a card per currency, the postings with Reverse, and "Record income" with the debits and credits shown before saving | web I6–I8; design review |
+| Phone | Long-press a till, bank or wallet → "Record income", choose the kind (a wallet starts on Commission) | phone I4, I5, I9 |
+
+Known limits: the kinds are fixed (adding your own names needs a table, so a migration you'd run); the web form can't charge a fee to a client (the server can; the transaction form or the API does it); reversing an income with tax needs its tax line reversed too.
+
+## 20 Nov (later): income accounts the bureau creates, statements, tax removed
+
+Owner: "Leave about tax please. I want to create type of income account. There should be statements of particular income."
+
+- **Tax removed everywhere**: no withholding-tax account type, field, posting or column (web, phone, API, tests). The fixed list of income kinds is gone too.
+- **Income accounts are now the bureau's own**: new table `IncomeAccounts` (name unique per bureau ignoring case, description, switched on/off). Migration `20261120120000_IncomeAccounts` was **written by hand** (no `dotnet ef` here); CI's `has-pending-model-changes` step confirms it matches the model exactly, and the upgrade job applies it to an existing database. The owner may delete it and regenerate it himself; the result is the same table.
+- An account with postings can't be deleted (switch it off; its statement stays). A switched-off account takes no new income, from the Income page or the general transaction form, but its postings can still be reversed.
+- **Statement per income account** (`GET /api/income/accounts/{id}/statement`): per currency, earned before the start date, each posting (date, code, description, where it was received) with a running total, reversals in minus with the original marked, earned to the end date. Web: Income → an account → Statement (print, reverse a line).
+- Mobile money page: the commission panel is now just **Float** (e-float, cash, total per currency).
+- Phone: long-press a till, bank or wallet → Record income → the bureau's switched-on accounts. No statement on the phone yet.
+
+Tests: xUnit IncomeTests (11); accuracy run on PostgreSQL (accounts, recording, refusals, reversal, statements, switch-off, delete refused, filter); web I1–I6; phone I7–I9; design review includes Income.
+
+## 20 Nov (last): the two gaps left open, built
+
+| Item | What it does | Tests |
+|---|---|---|
+| Phone **Income** screen (More → Income) | The bureau's income accounts with their totals and postings; New creates one by name; long-press switches one off/on. Tap an account for its **statement**: This month / Last month / All time, earned before, each line (date, code, where it was received) with a running total, reversals in minus and the original marked, earned to the end. **Record** from the statement: choose the till, bank or wallet, the amount; Dr that account, Cr the income account; the transaction PIN is asked when the bureau has one | phone I11–I14 |
+| Web: **charge a fee to a client** | Record income → "Charge a client (a fee)": search by name/code/phone, pick the client and the currency; Dr the client (their balance goes down), Cr the income account | web I10; accuracy (charged to client B and reversed on PostgreSQL) |
+
+## 21 Nov: remaining tests and the last two phone gaps
+
+| Item | What it does | Tests |
+|---|---|---|
+| Income with the transaction PIN on (server, real PostgreSQL) | PIN off at start; super admin sets it; income without the PIN refused; a wrong PIN accepted by nothing; nothing reaches the till; right PIN → recorded once; the next income asks again; a form error hands the approval back; PIN switched back off for the later suites | requirements.mjs |
+| Web Record income with the PIN on | Nothing sent until the PIN box confirms; then sent once | web I16 |
+| Phone Record income with the PIN on | The PIN is asked; a wrong PIN sends nothing; the right one sends once | phone I17 |
+| Phone statement: **Reverse** | On each line that isn't a reversal or already reversed: reason (and PIN when set); a till/bank/wallet line by the general reversal, a client fee through the client's statement | phone I18 |
+| Phone: **charge a fee to a client** | Statement → Record → "Charge a client (a fee)": search, pick, currency; Dr client (balance down), Cr the income account | phone I19 |
+| Requirements list | Income accounts and income summary added to the features that must answer with real data | requirements.mjs |
+
+## 29 Nov: cashiers — each person their own login (backend)
+
+Owner: "Most of the time the manager is not there … instead of sharing login credentials let each have their own credentials, so the manager will have audit to see who did that." "Super admin should see the number of cashiers … I want to charge cashier users."
+
+Finding before the change: a bureau had exactly one office login, and that login *was* the bureau ("UserId = CompanyId"). Every posting, reversal and audit line carried the bureau's id, never a person's.
+
+| Item | What it does | Tests |
+|---|---|---|
+| Cashier logins | Bureau code + the cashier's own phone + password + their own SMS code (or a device they trust). The bureau's own login is the manager, unchanged | xUnit CashierTests; Postgres code step; requirements.mjs |
+| Who did it | Every posting, change and sign-in carries the cashier's id; transactions now return `createdByName`; audit names the person | xUnit; requirements.mjs |
+| Manager only | Cashiers can't see/manage cashiers, open the audit, change bureau settings, delete a client or an account, or lock the rate (403) | requirements.mjs |
+| Rate | A cashier may set it (the manager is often away); a move of more than 2% texts the manager; the manager can lock it | xUnit; requirements.mjs |
+| Reversals and voids by a cashier | Allowed (reason, PIN when on); the manager gets an SMS with the code, amount and reason | xUnit |
+| Switch off / new password | Ends the cashier's sessions at once, forgets their trusted devices and PIN approvals | xUnit; requirements.mjs |
+| Seats and billing | Super admin sets the seats per bureau; the manager can't switch on more; billing figure = the most cashiers on at once in the month (seat history), so switching off before billing saves nothing | xUnit; requirements.mjs |
+| Sessions | The live-session check and sign-out now match the person's own session (they matched the bureau, which would have signed every cashier out on every request) | xUnit |
+
+Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked on Companies; StaffMembers; StaffSeatEvents); CI checks it matches the model; the upgrade job applies it (history = 5; existing bureaus start with 0 seats, rate unlocked).
+
+### 29 Nov: cashiers — web and phone
+- Web, manager: Office → "Cashiers & audit" (`components/office/staff/StaffAccount.tsx`). Shows seats in use, the month's peak (what is billed), and the rate lock. Cashiers can be added, edited, switched off/on or removed. The audit filters by person, kind and dates. Settings and Cashiers & audit are hidden from cashiers (`managerOnly` in NAV), and the sidebar says "Cashier: name". Proofs C1–C8 (`cashier-web.test.js`).
+- Web, super admin: "Cashier seats" tab (`CashierSeatsView.tsx`). Per bureau: seats paid, on now, all, the peak this month and last month. Seats are set per bureau. Proof C9.
+- Transaction details show "Posted by". Statement lines (`StatementLineDto.CreatedByName`) now carry it, loaded in bulk with the counterparties (xUnit `A_bank_statement_line_says_who_posted_it`). Decision: a client's own statement also shows which cashier served them, as on a receipt.
+- Phone: `staffRole` is stored from every sign-in path (3 in useAuth). Under More, "Cashiers & audit" is hidden from cashiers and their subtitle says "· Cashier". Account long-press has no Delete for a cashier, and the client sheet has no delete for a cashier; the server refuses both anyway. The manager gets `StaffScreen` (seats, switch off/on, rate lock, add/edit, and the audit with a person filter). Proofs CP1–CP5 (`cashier-phone.test.js`).
+
+### 30 Nov: manager alerts without SMS; no staff names for clients (owner's two asks)
+- **No SMS for alerts (cost).** `ManagerAlerts` no longer takes `ISmsService`; xUnit `Manager_alerts_cannot_send_sms_at_all` locks that in.
+  - A cashier's big rate move, reversal or void becomes an `OfficeAlert` row (new table, hand-written migration `20261130120000_OfficeAlerts`).
+  - It is also sent as a push to the manager's phones (`SendToUserAsync(companyId)`, data `type=manager_alert, screen=Staff`).
+  - Endpoints, manager-only: `GET /api/staff/alerts`, `GET /api/staff/alerts/unread-count`, `POST /api/staff/alerts/{id}/read`, `POST /api/staff/alerts/read-all`.
+  - Tests:
+    - xUnit: the three alert tests rewritten for push; `The_alerts_list_counts_unread_marks_read_and_stays_inside_the_bureau`.
+    - e2e (`requirements.mjs`): the rate move is in the alerts, no SMS in the log, a cashier gets 403, read-all brings unread to 0.
+    - upgrade.sh: OfficeAlerts is created empty; history = 6.
+- **Web:** an Alerts panel on Cashiers & audit (mark one or all read), plus an unread badge on the menu item (checked every 60 s and again after reading). Proof C10.
+- **Phone:**
+  - Alerts list on Cashiers & audit (proof CP6).
+  - "· N new" on the More row; a cashier's phone never asks for alerts (proof CP7).
+  - Tapping the push opens Cashiers & audit (`handlePushNavigation`).
+- **Staff names never reach clients.**
+  - Statement lines for a client account carry no `CreatedByName` (`StatementHelper`).
+  - The web dialog hides "Posted by" when kind = client (proof C11).
+  - The client portal's `ClientTransactionDto` has no field for it (reflection check in xUnit `A_clients_statement_never_names_the_staff_who_posted`).
+  - This corrects the 29 Nov ledger note: client statements do not show which cashier served them.
+
+### 30 Nov: screenshot review fixes
+- **Phone bottom menu** (office and client) is now solid and sits below the page, not over it. Before, it was see-through (`position: absolute`, 92% opacity, iOS blur), so the dashboard's Money in/out cards and a "Logout" behind it showed through the tab labels (Android shots 02 and 06).
+- **Web action colour:** Income, Cashiers & audit and Cashier seats used green buttons and links; they now use the office blue (`blue-600`/`700`) like the rest. Green stays for money-in amounts only.
+- **Phone Cashiers & audit:** text on blue buttons and chips is the theme's dark `textInverse`, as on every other blue button. It was white on light blue (≈2.7:1 contrast).
+- **Screenshot walks now include the new pages:** web office `staff` and admin "Cashier seats" (`design.mjs`); Android `37-more-cashiers` (`office-screens.yaml`), which also checks that its alerts list shows.
+- **Correction to my earlier review:** the phone More menu is not multicoloured on screen, and existing phone buttons already use dark text. Both "problems" were misread from the code, not seen.
+- **Audit in words** (from the new Cashiers & audit screenshot): the Details column showed column names ("IsActive · UpdatedAt", "EffectiveTo · IsActive · UpdatedAt", "IsRateLocked · UpdatedAt"). It now reads "Grace Nakato · Switched off", "Replaced by a new rate", "Locked today's rate", "Cashier seats: 3", "Password changed" and "Changed WhatsApp number". Bookkeeping fields are never named. xUnit: `An_audit_change_is_told_in_words_not_column_names` (6 cases) and `A_posting_still_shows_its_code_description_and_amount`.
+- **Audit noise** (from the phone Cashiers & audit screenshot):
+  - Sign-ins now say how: "With SMS code" or "On a trusted device". Before, it read "Signed in: Signed in".
+  - Something newly created is no longer also said to be "Switched on" or "Rate in use"; that is only said on a change.
+  - The system's phone-link step reads "Client linked their phone sign-in", not "Changed Identity linked at".
+  - The phone shows record names in words (Posting, Client, Mobile money…), like the web. The web adds Mobile money, Bank accounts, Cash accounts and Income accounts to its "What" filter.
+  - xUnit: `Something_new_is_not_also_said_to_be_switched_on`, plus a 7th words case. Screen proof CP5 updated.
+- **Audit amounts:** "amount 100000" now reads "KES 100,000.00", the same as everywhere else in Sarif. With no currency recorded it still gets commas ("1,250.50"). An exchange reads "in USD 100.00 · out UGX 365,000.00": the client gives, the bureau takes in, the same as the web's "+" line. xUnit `A_posting_still_shows_its_code_description_and_amount` (3 cases).

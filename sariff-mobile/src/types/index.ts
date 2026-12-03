@@ -59,7 +59,7 @@ export const balanceRowsFrom = (p: any, includeZeroKesUsd = false): CurrencyBala
   return rows.filter((r) => (includeZeroKesUsd && r.currency <= 1) || r.balance || r.totalIn || r.totalOut);
 };
 export const TransactionType = { Debit: 0, Credit: 1 };
-export const AccountType = { Cash: 0, Bank: 1, Mpesa: 2, Client: 3, Expense: 4 };
+export const AccountType = { Cash: 0, Bank: 1, Mpesa: 2, Client: 3, Expense: 4, Income: 5 };
 export const ClientType = { Permanent: 0, WalkIn: 1 };
 export const ReconciliationStatus = { Pending: 0, Matched: 1, Unmatched: 2 };
 export const ExchangeDirection = { UsdToKes: 0, KesToUsd: 1 };
@@ -112,6 +112,8 @@ export interface UserInfoDto {
   role: number;
   companyId?: string;
   companyName?: string;
+  /** Office sign-ins only: the manager, or one of the bureau's cashiers (each has their own login). */
+  staffRole?: "Manager" | "Cashier" | null;
 }
 
 // ==================== CLIENT ====================
@@ -416,6 +418,7 @@ export const getAccountTypeLabel = (t: number) => {
     case AccountType.Mpesa: return 'Mobile money';
     case AccountType.Client: return 'Client';
     case AccountType.Expense: return 'Expense';
+    case AccountType.Income: return 'Income';
     default: return 'Unknown';
   }
 };

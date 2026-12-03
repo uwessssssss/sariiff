@@ -40,6 +40,11 @@ name: Client phone login (two bureaus)
 - runFlow: broken.yaml
 - assertVisible: ".*600,000.*"
 # the deposit's time as a phone in Nairobi/Kampala must show it (East Africa Time)
+# (scroll: the tab bar is solid now, so Recent Activity starts below it rather than showing through it)
+- scrollUntilVisible:
+    element: "UGX . ${DEP_TIME}"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: "UGX . ${DEP_TIME}"
 - tapOn:
     point: "30%,96%"

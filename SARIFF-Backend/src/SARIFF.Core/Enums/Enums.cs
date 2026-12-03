@@ -62,7 +62,13 @@ public enum AccountType
     Bank = 1,
     Mpesa = 2,
     Client = 3,
-    Expense = 4 
+    Expense = 4,
+    /// <summary>
+    /// Income the bureau earns, other than from exchange (commission, fees, rent...).
+    /// The account id is one of the bureau's own IncomeAccounts. Like Expense, it keeps no
+    /// stored balance: its total is the sum of its postings.
+    /// </summary>
+    Income = 5
 }
 
 /// <summary>

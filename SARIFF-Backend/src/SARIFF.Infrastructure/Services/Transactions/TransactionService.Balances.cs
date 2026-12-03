@@ -57,6 +57,10 @@ public partial class TransactionService
             // (Any id used to be accepted: cash could leave a till against nothing.)
             AccountType.Expense => await _context.ExpenseCategories.AnyAsync(c => c.Id == accountId && c.CompanyId == companyId && !c.IsDeleted)
                 ? 0m : null,
+            // Income accounts keep no balance either; only the bureau's own (a switched-off one
+            // can still be reversed against; new income into it is refused by IncomeService).
+            AccountType.Income => await _context.IncomeAccounts.AnyAsync(c => c.Id == accountId && c.CompanyId == companyId && !c.IsDeleted)
+                ? 0m : null,
             _ => null
         };
     }
@@ -123,7 +127,8 @@ public partial class TransactionService
                 }
                 break;
             case AccountType.Expense:
-                // Expense categories don't track running balance - no update needed
+            case AccountType.Income:
+                // These don't track a running balance - no update needed
                 break;
         }
     }
@@ -152,6 +157,7 @@ public partial class TransactionService
         AccountType.Bank => "bank account",
         AccountType.Mpesa => "mobile money account",
         AccountType.Client => "client account",
+        AccountType.Income => "income account",
         _ => "account"
     };
 
@@ -165,6 +171,19 @@ public partial class TransactionService
     // Names for a whole page of transactions, fetched in one query per account type.
     // Mapping a list used to run up to two queries PER ROW (2,000 for a 1,000-row page).
     private readonly Dictionary<(AccountType, Guid), string> _accountNames = new();
+    private readonly Dictionary<Guid, string?> _creatorNames = new();
+
+    /// <summary>Who posted it: a cashier's name, or the manager (the bureau's owner name) for the bureau's own login.</summary>
+    private async Task<string?> CreatorNameAsync(Transaction t)
+    {
+        if (t.CreatedByUserId == Guid.Empty) return null;
+        if (_creatorNames.TryGetValue(t.CreatedByUserId, out var known)) return known;
+        var name = await _context.StaffMembers.IgnoreQueryFilters().Where(s => s.Id == t.CreatedByUserId).Select(s => s.FullName).FirstOrDefaultAsync()
+                   ?? await _context.Companies.IgnoreQueryFilters().Where(c => c.Id == t.CreatedByUserId).Select(c => c.OwnerName + " (manager)").FirstOrDefaultAsync()
+                   ?? await _context.Users.IgnoreQueryFilters().Where(u => u.Id == t.CreatedByUserId).Select(u => u.FullName).FirstOrDefaultAsync();
+        _creatorNames[t.CreatedByUserId] = name;
+        return name;
+    }
 
     public async Task<List<TransactionResponseDto>> ToResponsesAsync(IReadOnlyCollection<Transaction> transactions)
     {
@@ -196,6 +215,20 @@ public partial class TransactionService
         if (categoryIds.Count > 0)
             foreach (var c in await _context.ExpenseCategories.IgnoreQueryFilters().AsNoTracking().Where(c => categoryIds.Contains(c.Id)).Select(c => new { c.Id, c.Name }).ToListAsync())
                 _accountNames[(AccountType.Expense, c.Id)] = c.Name;
+        var incomeIds = Of(AccountType.Income);
+        if (incomeIds.Count > 0)
+            foreach (var c in await _context.IncomeAccounts.IgnoreQueryFilters().AsNoTracking().Where(c => incomeIds.Contains(c.Id)).Select(c => new { c.Id, c.Name }).ToListAsync())
+                _accountNames[(AccountType.Income, c.Id)] = c.Name;
+
+        // Who posted each one: one query per kind of person for the whole page.
+        var creators = txns.Select(t => t.CreatedByUserId).Where(id => id != Guid.Empty && !_creatorNames.ContainsKey(id)).Distinct().ToList();
+        if (creators.Count > 0)
+        {
+            foreach (var s in await _context.StaffMembers.IgnoreQueryFilters().AsNoTracking().Where(s => creators.Contains(s.Id)).Select(s => new { s.Id, s.FullName }).ToListAsync())
+                _creatorNames[s.Id] = s.FullName;
+            foreach (var c in await _context.Companies.IgnoreQueryFilters().AsNoTracking().Where(c => creators.Contains(c.Id)).Select(c => new { c.Id, c.OwnerName }).ToListAsync())
+                _creatorNames[c.Id] = c.OwnerName + " (manager)";
+        }
     }
 
     private async Task<string> GetAccountNameAsync(AccountType type, Guid accountId)
@@ -209,6 +242,7 @@ public partial class TransactionService
             AccountType.Client => await _context.Users.Where(u => u.Id == accountId).Select(u => u.FullName).FirstOrDefaultAsync() ?? "Client",
             // Expense postings point at their category: show its name, not "Unknown".
             AccountType.Expense => await _context.ExpenseCategories.Where(c => c.Id == accountId).Select(c => c.Name).FirstOrDefaultAsync() ?? "Expense",
+            AccountType.Income => await _context.IncomeAccounts.IgnoreQueryFilters().Where(c => c.Id == accountId).Select(c => c.Name).FirstOrDefaultAsync() ?? "Income",
             _ => "Unknown"
         };
     }
@@ -239,6 +273,8 @@ public partial class TransactionService
         t.ReconciliationStatus,
         t.CreatedAt,
         IsReversed: t.DeletedAt.HasValue && !t.IsDeleted,   // Original that was reversed
-        IsReversal: t.Reference.StartsWith("REV-")          // The reversal entry
+        IsReversal: t.Reference.StartsWith("REV-"),         // The reversal entry
+        CreatedByUserId: t.CreatedByUserId == Guid.Empty ? null : t.CreatedByUserId,
+        CreatedByName: await CreatorNameAsync(t)
     );
 }

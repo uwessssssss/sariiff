@@ -39,6 +39,7 @@ export function getAccountTypeLabel(type: AccountType): string {
     [AccountType.Mpesa]: "Mobile money",
     [AccountType.Client]: "Client",
     [AccountType.Expense]: "Expense",
+    [AccountType.Income]: "Income",
   };
   return labels[type] || "Unknown";
 }

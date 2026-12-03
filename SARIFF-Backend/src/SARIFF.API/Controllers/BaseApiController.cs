@@ -22,6 +22,8 @@ public abstract class BaseApiController : ControllerBase
     // "::ffff:1.2.3.4" (IPv4 seen through an IPv6 socket) is stored and shown as "1.2.3.4"
     protected string IpAddress => HttpContext.Connection.RemoteIpAddress is { } ra ? SARIFF.Infrastructure.Services.IpAccess.Normalize(ra.ToString()) : "unknown";
     protected string? UserAgent => HttpContext.Request.Headers["User-Agent"].FirstOrDefault();
+    /// <summary>A cashier (their own login under the bureau), not the manager.</summary>
+    protected bool IsCashier => User.FindFirst(AuthService.StaffRoleClaim)?.Value == AuthService.CashierRole;
 
     /// <summary>
     /// Cap page size to prevent abuse (e.g. pageSize=1000000)

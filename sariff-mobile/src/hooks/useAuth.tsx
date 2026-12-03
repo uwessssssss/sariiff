@@ -155,6 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: "", // Not in TokenResponseDto — loaded from profile API later
         code: data.code || dto.code,
         fullName: data.ownerName || data.name || "",
+        staffRole: data.staffRole ?? null,
         role: typeof data.role === "number" ? data.role : 2, // 0=SA, 1=Office, 2=Client
         companyId: data.companyId || undefined,
         companyName: data.companyId ? data.name || undefined : undefined,
@@ -217,6 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: "", // Not in TokenResponseDto — loaded from profile API later
           code: data.code || state.pendingLogin.code,
           fullName: data.ownerName || data.name || "",
+        staffRole: data.staffRole ?? null,
           role: typeof data.role === "number" ? data.role : 1,
           companyId: data.companyId || undefined,
           companyName: data.name || undefined, // SA/CO: name = company/org name
@@ -290,6 +292,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: "",
       code: data.code || "",
       fullName: data.ownerName || data.name || "",
+        staffRole: data.staffRole ?? null,
       role: typeof data.role === "number" ? data.role : 2,
       companyId: data.companyId || undefined,
       companyName: undefined,

@@ -31,6 +31,7 @@ export interface TokenResponseDto {
   code: string;
   companyId?: string;
   ownerName?: string;
+  staffRole?: "Manager" | "Cashier" | null; // office only: the bureau's own login is the manager
   userId?: string;
   email?: string;
   whatsAppNumber?: string;
@@ -50,6 +51,7 @@ export interface UserInfoDto {
   companyId?: string;
   companyName?: string;
   ownerName?: string;
+  staffRole?: "Manager" | "Cashier" | null;
   userCode?: string;
   mustChangePassword: boolean;
 }

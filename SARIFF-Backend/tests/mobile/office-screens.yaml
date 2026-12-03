@@ -201,6 +201,16 @@ name: Office every screen and pop-up
 - tapOn:
     point: "90%,96%"
 - waitForAnimationToEnd
+# Cashiers & audit (manager only): seats, rate lock, alerts, cashiers, who did what
+- scrollUntilVisible:
+    element: "Cashiers & audit"
+- tapOn: "Cashiers & audit"
+- waitForAnimationToEnd
+- assertVisible: "Alerts.*"
+- takeScreenshot: 37-more-cashiers
+- runFlow: broken.yaml
+- back
+- waitForAnimationToEnd
 - tapOn: "Profile & Settings"
 - waitForAnimationToEnd
 - takeScreenshot: 29-more-profile

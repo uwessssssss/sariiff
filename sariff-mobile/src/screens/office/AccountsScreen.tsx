@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Toast from 'react-native-toast-message';
 import * as api from '../../services/api';
+import { useAuth } from '../../hooks/useAuth';
 import { BankAccountDto, MpesaAgentDto, CashAccountDto, Currency, formatCurrency, formatDate, getAccountTypeLabel, currencyCode, CURRENCY_COLOR, providerLabel, MOBILE_MONEY_PROVIDERS, currencyChips, allowedCurrenciesFor, walletCurrency } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
 import { Button, Input, EmptyState, LoadingScreen, SectionHeader, ModalSheet, FormSection, ChipGroup, ActionBtn } from '../../components/ui';
@@ -17,6 +18,8 @@ type AccTab = 'cash' | 'bank' | 'mpesa';
 
 export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
+  // Only the manager deletes an account (the server refuses a cashier too).
+  const isCashier = useAuth().user?.staffRole === 'Cashier';
   const navigation = useNavigation();
   const [tab, setTab] = useState<AccTab>('cash');
   const [cash, setCash] = useState<CashAccountDto[]>([]);
@@ -115,6 +118,51 @@ export default function AccountsScreen() {
     setFormLoading(false);
   };
 
+  // ---- Income into the bureau's own income accounts: Dr this till/bank/wallet, Cr the income account.
+  type IncomeTarget = { type: number; id: string; name: string; currency: number };
+  const [incomeFor, setIncomeFor] = useState<IncomeTarget | null>(null);
+  const [incomeKinds, setIncomeKinds] = useState<{ id: string; name: string }[]>([]);
+  const [incomeKind, setIncomeKind] = useState('');
+  const [comGross, setComGross] = useState('');
+  const [comRef, setComRef] = useState('');
+  const [comPin, setComPin] = useState<string | null>(null);   // null = no PIN asked
+  const [comBusy, setComBusy] = useState(false);
+  const openIncome = async (t: IncomeTarget, preferCommission: boolean) => {
+    setIncomeFor(t); setComGross(''); setComRef(''); setComPin(null);
+    // Always fresh: an account may have been added or switched off on the web.
+    const r = await api.getIncomeAccounts().catch(() => null);
+    const kinds = (r?.success && Array.isArray(r.data)) ? r.data.filter(k => k.isActive !== false) : [];
+    setIncomeKinds(kinds);
+    const commission = kinds.find(k => /commission/i.test(k.name));
+    setIncomeKind((preferCommission ? commission : undefined)?.id ?? kinds[0]?.id ?? '');
+  };
+  const kindName = incomeKinds.find(k => k.id === incomeKind)?.name ?? 'Income';
+  const comG = parseAmount(comGross);
+  const comProblem = comGross.trim() === '' ? null : !(comG > 0) ? 'Enter the amount as a number above zero.' : null;
+  const comReady = !!incomeKind && comG > 0;
+  const handleRecordIncome = async () => {
+    const t = incomeFor;
+    if (!t || !comReady) return;
+    setComBusy(true);
+    try {
+      if (comPin === null) {
+        const st = await api.getTransactionPinStatus();
+        if (st.success && st.data?.isEnabled && st.data?.hasPin) { setComPin(''); return; }   // ask for it, then press again
+      } else {
+        const ok = await api.verifyTransactionPinBackend(comPin);
+        if (!ok.success || ok.data === false) { Toast.show({ type: 'error', text1: 'Wrong PIN', text2: ok.message }); return; }
+      }
+      const res = await api.recordIncome({ incomeAccountId: incomeKind, destAccountType: t.type, destAccountId: t.id, currency: t.currency, amount: comG, reference: comRef.trim() || undefined });
+      if (res.success) {
+        Toast.show({ type: 'success', text1: `${kindName} recorded`, text2: `${formatCurrency(comG, t.currency)} into ${t.name}` });
+        setIncomeFor(null);
+        load();
+      } else Toast.show({ type: 'error', text1: 'Not recorded', text2: res.message });
+    } catch (e: any) {
+      Toast.show({ type: 'error', text1: 'Not recorded', text2: e?.message });
+    } finally { setComBusy(false); }
+  };
+
   const handleCreateMpesa = async () => {
     if (!agentName || !agentPhone || !agentNumber) { Toast.show({ type: 'error', text1: 'Fill required fields' }); return; }
     if (anyBadAmount(mpesaOpenBal)) { Toast.show({ type: 'error', text1: 'Amount not understood', text2: 'Type digits only, e.g. 1500 or 1,500.50' }); return; }
@@ -210,7 +258,8 @@ export default function AccountsScreen() {
         {tab === 'cash' && cash.map(a => (
           <TouchableOpacity key={a.id} style={[styles.accCard, shadows.sm]} onPress={() => viewStatement('cash', a.currency, `Cash ${currencyCode(a.currency)}`)}
             onLongPress={() => Alert.alert(`Cash ${currencyCode(a.currency)}`, 'Choose action', [
-              { text: 'Delete', style: 'destructive', onPress: () => handleDelete('cash', a.id, `Cash ${currencyCode(a.currency)}`) },
+              { text: 'Record income', onPress: () => openIncome({ type: 0, id: a.id, name: `Cash ${currencyCode(a.currency)}`, currency: a.currency }, false) },
+              ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('cash', a.id, `Cash ${currencyCode(a.currency)}`) }]),
               { text: 'Cancel', style: 'cancel' },
             ])}>
             <View style={[styles.accIcon, { backgroundColor: 'rgba(255,255,255,0.06)' }]}>
@@ -230,8 +279,9 @@ export default function AccountsScreen() {
           banks.map(a => (
             <TouchableOpacity key={a.id} style={[styles.accCard, shadows.sm]} onPress={() => viewStatement('bank', a.id, a.bankName)}
               onLongPress={() => Alert.alert(a.bankName, 'Choose action', [
+                { text: 'Record income', onPress: () => openIncome({ type: 1, id: a.id, name: a.bankName, currency: (a as any).currency ?? base }, false) },
                 { text: 'Edit', onPress: () => openEditBank(a) },
-                { text: 'Delete', style: 'destructive', onPress: () => handleDelete('bank', a.id, a.bankName) },
+                ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('bank', a.id, a.bankName) }]),
                 { text: 'Cancel', style: 'cancel' },
               ])}>
               <View style={[styles.accIcon, { backgroundColor: 'rgba(91,156,255,0.12)' }]}><Ionicons name="business" size={20} color="#4F46E5" /></View>
@@ -250,8 +300,9 @@ export default function AccountsScreen() {
           mpesa.map(a => (
             <TouchableOpacity key={a.id} style={[styles.accCard, shadows.sm]} onPress={() => viewStatement('mpesa', a.id, a.agentName)}
               onLongPress={() => Alert.alert(a.agentName, 'Choose action', [
+                { text: 'Record income', onPress: () => openIncome({ type: 2, id: a.id, name: a.agentName, currency: (a as any).currency ?? base }, true) },
                 { text: 'Edit', onPress: () => openEditMpesa(a) },
-                { text: 'Delete', style: 'destructive', onPress: () => handleDelete('mpesa', a.id, a.agentName) },
+                ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('mpesa', a.id, a.agentName) }]),
                 { text: 'Cancel', style: 'cancel' },
               ])}>
               <View style={[styles.accIcon, { backgroundColor: 'rgba(57,217,176,0.12)' }]}><Ionicons name="phone-portrait" size={20} color="#16A34A" /></View>
@@ -406,6 +457,28 @@ export default function AccountsScreen() {
           <Input label="" value={cashOpenBal} onChangeText={setCashOpenBal} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
         </FormSection>
         <ActionBtn title="Create Cash Account" onPress={handleCreateCash} loading={formLoading} icon="checkmark-circle-outline" gradient={['#D97706', '#F59E0B']} />
+      </ModalSheet>
+
+      {/* Record income: commission, fees, interest, rent, other */}
+      <ModalSheet visible={!!incomeFor} onClose={() => setIncomeFor(null)} title="Record income" icon="cash-outline" iconColor="#059669" iconBg="rgba(57,217,176,0.12)">
+        {incomeFor && (<>
+          <Text style={styles.accMeta}>Into {incomeFor.name} ({currencyCode(incomeFor.currency)}). Choose the income account.</Text>
+          {incomeKinds.length === 0 && <Text style={[styles.accMeta, { color: colors.danger }]}>No income accounts yet. Create one on the web (Income → New income account).</Text>}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
+            {incomeKinds.map(k => (
+              <TouchableOpacity key={k.id} onPress={() => setIncomeKind(k.id)} accessibilityRole="radio" accessibilityState={{ selected: k.id === incomeKind }}
+                style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: k.id === incomeKind ? '#059669' : 'rgba(148,163,184,0.4)', backgroundColor: k.id === incomeKind ? 'rgba(5,150,105,0.15)' : 'transparent' }}>
+                <Text style={{ color: k.id === incomeKind ? '#10B981' : colors.textSecondary, fontWeight: '600' }}>{k.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Input label={`Amount (${currencyCode(incomeFor.currency)})`} value={comGross} onChangeText={setComGross} keyboardType="numeric" icon="cash-outline" placeholder="10,000" />
+          <Input label="Reference (optional)" value={comRef} onChangeText={setComRef} icon="document-text-outline" placeholder="" />
+          {comPin !== null && <Input label="Transaction PIN" value={comPin} onChangeText={setComPin} keyboardType="numeric" secureTextEntry icon="lock-closed-outline" placeholder="••••" />}
+          {comProblem ? <Text style={[styles.accMeta, { color: colors.danger }]}>{comProblem}</Text>
+            : comReady ? <Text style={styles.accMeta}>Dr {incomeFor.name} {formatCurrency(comG, incomeFor.currency)} · Cr {kindName} {formatCurrency(comG, incomeFor.currency)}</Text> : null}
+          <ActionBtn title={comPin !== null ? 'Confirm with PIN' : 'Record income'} onPress={handleRecordIncome} loading={comBusy} disabled={!comReady} icon="checkmark-circle-outline" gradient={['#059669', '#10B981']} />
+        </>)}
       </ModalSheet>
     </View>
   );

@@ -47,6 +47,7 @@ public class DashboardController : BaseApiController
     /// OfficeUser updates their own company settings (name, email, address, etc.)
     /// </summary>
     [HttpPut("settings")]
+    [Authorize(Policy = "ManagerOnly")]   // the bureau's settings: the manager only
     public async Task<IActionResult> UpdateSettings([FromBody] UpdateCompanyDto dto)
     {
         if (!CompanyId.HasValue) return Unauthorized();

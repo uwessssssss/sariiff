@@ -157,6 +157,58 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   if (exp?.data?.id)
     await op("Delete the rent expense (reversal)", () => api("DELETE", `/api/expense/${exp.data.id}`, T),
       [{ label: "till", read: () => bal.cash(TILL), delta: 20000 }]);
+  // ---------- income accounts the bureau names itself, on the real database (20 Nov; no tax)
+  const made = async (name) => (await api("POST", "/api/income/accounts", T, { name }))?.data?.id
+    ?? list(await get("/api/income/accounts")).find((a) => a.name === name)?.id;   // a rerun on the same database
+  const COMMISSION = await made("Commission"), RENT = await made("Rent received");
+  check("Income accounts created by the bureau", !!COMMISSION && !!RENT);
+  const dup = await api("POST", "/api/income/accounts", T, { name: "commission" });
+  check("A second \"commission\" is refused (names are unique)", dup?.success === false, JSON.stringify(dup));
+  const income = async (cur) => (list((await get("/api/income/summary"))?.byCurrency).find((r) => r.currency === cur)) || { totalIncome: 0, byAccount: [] };
+  const line = (r, id) => (r.byAccount || []).find((l) => l.id === id) || { amount: 0 };
+  const ugx0 = await income(UGX);
+  const com = await op("Commission UGX 45,000 into MTN",
+    () => api("POST", "/api/income", T, { incomeAccountId: COMMISSION, destAccountType: Acc.Mpesa, destAccountId: MTN, currency: UGX, amount: 45000, description: "October" }),
+    [{ label: "MTN wallet", read: () => bal.wallet(MTN), delta: 45000 }]);
+  await op("Rent UGX 360,000 into the bank",
+    () => api("POST", "/api/income", T, { incomeAccountId: RENT, destAccountType: Acc.Bank, destAccountId: BANK, currency: UGX, amount: 360000, description: "Shop 3, November" }),
+    [{ label: "bank", read: () => bal.bank(BANK), delta: 360000 }]);
+  await op("Commission KES 2,700 into the M-Pesa (KES) wallet",
+    () => api("POST", "/api/income", T, { incomeAccountId: COMMISSION, destAccountType: Acc.Mpesa, destAccountId: MPESA, currency: Cur.KES, amount: 2700 }),
+    [{ label: "M-Pesa wallet", read: () => bal.wallet(MPESA), delta: 2700 }]);
+  await refused("Income of zero", () => api("POST", "/api/income", T, { incomeAccountId: RENT, destAccountType: Acc.Cash, destAccountId: TILL, currency: UGX, amount: 0 }), [() => bal.cash(TILL)]);
+  const ugx1 = await income(UGX);
+  check("Summary: commission +45,000, rent +360,000, total +405,000 (UGX only)",
+    eq(round2(line(ugx1, COMMISSION).amount - line(ugx0, COMMISSION).amount), 45000) && eq(round2(line(ugx1, RENT).amount - line(ugx0, RENT).amount), 360000)
+      && eq(round2(ugx1.totalIncome - ugx0.totalIncome), 405000), JSON.stringify(ugx1));
+  check("E-float in the summary = the wallets' balances", eq(ugx1.eFloat, round2(list(await get("/api/mpesa")).filter((w) => w.isActive && (w.currency ?? UGX) === UGX).reduce((t, w) => t + w.balance, 0))), JSON.stringify(ugx1));
+  if (com?.data?.id) {
+    await op("Reverse the commission into MTN",
+      () => api("DELETE", `/api/transaction/${com.data.id}`, T, { reason: "Wrong month" }),
+      [{ label: "MTN wallet", read: () => bal.wallet(MTN), delta: -45000 }]);
+  }
+  const st = (await get(`/api/income/accounts/${COMMISSION}/statement`));
+  const stU = list(st?.byCurrency).find((c) => c.currency === UGX), stK = list(st?.byCurrency).find((c) => c.currency === Cur.KES);
+  check("Commission statement, UGX: +45,000 then −45,000, closing 0; the original marked reversed",
+    !!stU && stU.lines.length === 2 && eq(stU.lines[0].amount, 45000) && stU.lines[0].isReversed && eq(stU.lines[1].amount, -45000) && eq(stU.closing, 0), JSON.stringify(stU));
+  check("Commission statement, KES kept apart: closing 2,700", !!stK && eq(stK.closing, 2700), JSON.stringify(stK));
+  check("Running totals add up line by line", !!stU && stU.lines.every((l, i) => eq(l.runningTotal, round2(stU.opening + stU.lines.slice(0, i + 1).reduce((t, x) => t + x.amount, 0)))));
+  const off = await api("PUT", `/api/income/accounts/${RENT}`, T, { isActive: false });
+  check("Rent switched off", off?.success === true, JSON.stringify(off));
+  await refused("Income into a switched-off account", () => api("POST", "/api/income", T, { incomeAccountId: RENT, destAccountType: Acc.Cash, destAccountId: TILL, currency: UGX, amount: 1000 }), [() => bal.cash(TILL)]);
+  const del = await api("DELETE", `/api/income/accounts/${RENT}`, T);
+  check("An income account with postings can't be deleted", del?.success === false, JSON.stringify(del));
+  await api("PUT", `/api/income/accounts/${RENT}`, T, { isActive: true });
+  const fee = await op("Statement fee UGX 1,000 charged to client B (Dr client, Cr income)",
+    () => api("POST", "/api/income", T, { incomeAccountId: COMMISSION, destAccountType: Acc.Client, destAccountId: B, currency: UGX, amount: 1000, description: "Statement fee" }),
+    [{ label: "client B", read: () => bal.client(B, UGX), delta: -1000 }]);
+  if (fee?.data?.id) {
+    await op("…and reversed: client B back where she was",
+      () => api("DELETE", `/api/client/${B}/transaction/${fee.data.id}`, T, { reason: "Fee waived" }),
+      [{ label: "client B", read: () => bal.client(B, UGX), delta: 1000 }]);
+  }
+  const incomeOnly = list(await get("/api/transaction?page=1&pageSize=500&accountType=5"));
+  check("The transaction list filtered to income shows only income postings", incomeOnly.length >= 4 && incomeOnly.every((t) => t.sourceAccountType === 5 || t.destAccountType === 5), `${incomeOnly.length} rows`);
   await refused("Expense larger than the account holds",
     () => api("POST", "/api/expense", T, { categoryId: cat.data?.id, description: "Too big", vendorPayee: null, amount: 999999999, currency: UGX, paymentMethod: 0, paymentAccountType: Acc.Cash, paymentAccountId: TILL, reference: null, expenseDate: new Date().toISOString() }),
     [() => bal.cash(TILL)]);

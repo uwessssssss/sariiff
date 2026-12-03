@@ -305,7 +305,7 @@ function watch(page, who) {
   const browser = await chromium.launch();
   const desk = { viewport: { width: 1366, height: 860 }, timezoneId: "Africa/Nairobi", locale: "en-KE" };
   const phone = { ...devices["iPhone 13"], timezoneId: "Africa/Nairobi", locale: "en-KE" };
-  const office = ["dashboard", "clients", "cash", "banks", "mpesa", "expenses", "exchange", "reconciliation", "invoices", "reports", "settings"];
+  const office = ["dashboard", "clients", "cash", "banks", "mpesa", "expenses", "income", "exchange", "reconciliation", "invoices", "reports", "settings", "staff"];
 
   for (const [size, ctxOpts] of [["desktop", desk], ["phone", phone]]) {
     // ----- login page (signed out)
@@ -329,7 +329,7 @@ function watch(page, who) {
       const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage(); watch(page, `${size} admin`);
       if (await signIn(page, { code: "SA-2026-001", phone: "+254700000000", password: "Test@123" })) {
         await page.goto(`${WEB}/admin/dashboard`); await settle(page);
-        for (const tab of ["Overview", "Bureaus", "Security", "Financial", "Analytics", "Audit log", "System"]) {
+        for (const tab of ["Overview", "Bureaus", "Security", "Financial", "Analytics", "Audit log", "Cashier seats", "System"]) {
           const b = page.getByRole("button", { name: new RegExp(`^${tab}$`, "i") }).first();
           if (await b.count()) { await b.click().catch(() => {}); } else {
             const menu = page.getByRole("button", { name: /menu/i }).first(); if (await menu.count()) { await menu.click().catch(() => {}); await sleep(300); await page.locator("aside:visible").getByText(tab, { exact: true }).first().click().catch(() => {}); await sleep(400); }

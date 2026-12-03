@@ -117,6 +117,10 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("SuperAdminOnly", policy => policy.RequireRole("SuperAdmin"));
     options.AddPolicy("OfficeUserOnly", policy => policy.RequireRole("OfficeUser"));
+    // The bureau's manager (its own login), not one of its cashiers. Tokens issued before
+    // cashiers existed carry no staff role: they are the manager's.
+    options.AddPolicy("ManagerOnly", policy => policy.RequireRole("OfficeUser")
+        .RequireAssertion(ctx => ctx.User.FindFirst(SARIFF.Infrastructure.Services.AuthService.StaffRoleClaim)?.Value != SARIFF.Infrastructure.Services.AuthService.CashierRole));
     options.AddPolicy("ClientOnly", policy => policy.RequireRole("Client"));
     options.AddPolicy("AdminOrOffice", policy => policy.RequireRole("SuperAdmin", "OfficeUser"));
     // Phone login: the limited identity token, or a client token picked through it.

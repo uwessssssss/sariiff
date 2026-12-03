@@ -57,6 +57,8 @@ export interface DialogTxn {
   counterCurrency?: number | null;
   isReversed?: boolean;
   isReversal?: boolean;
+  /** Who posted it: a cashier by name, or "<owner> (manager)". */
+  createdByName?: string | null;
   relatedAccount?: {
     accountType: number;
     accountName: string;
@@ -72,7 +74,7 @@ export interface DialogTxn {
 
 // ---------- shared rules & formatting ----------
 
-const ACCOUNT_TYPE_LABEL: Record<number, string> = { 0: "Cash", 1: "Bank account", 2: "Mobile money", 3: "Client", 4: "Expense" };
+const ACCOUNT_TYPE_LABEL: Record<number, string> = { 0: "Cash", 1: "Bank account", 2: "Mobile money", 3: "Client", 4: "Expense", 5: "Income" };
 const KIND_LABEL: Record<LedgerKind, string> = { client: "Client account", bank: "Bank account", mpesa: "Mobile money", cash: "Cash" };
 const KIND_TYPE: Record<LedgerKind, number> = { cash: 0, bank: 1, mpesa: 2, client: 3 };
 const CURRENCY_NAME: Record<string, string> = { KES: "Kenyan shilling", USD: "US dollar", UGX: "Ugandan shilling", EUR: "Euro" };
@@ -264,6 +266,7 @@ export function TransactionDetailsDialog({
       )}
 
       <Field label="Description">{txn.description}</Field>
+      {txn.createdByName && kind !== "client" && <Field label="Posted by">{txn.createdByName}</Field>}
       {txn.notes && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
           <p className="text-xs font-medium text-amber-800">Notes</p>

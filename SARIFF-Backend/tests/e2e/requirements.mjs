@@ -51,7 +51,7 @@ const { check, done } = reporter("REQUIREMENTS");
     ["Portal: dashboard", CL, "/api/portal/dashboard"], ["Portal: profile", CL, "/api/portal/profile"], ["Portal: transactions", CL, "/api/portal/transactions"], ...(ptx ? [["Portal: transaction", CL, `/api/portal/transactions/${ptx.id}`], ["Portal: receipt", CL, `/api/portal/transactions/${ptx.id}/receipt`]] : []),
     ["Portal: statement", CL, "/api/portal/statement"], ["Portal: statement text", CL, "/api/portal/statement/text"], ["Portal: CSV export", CL, "/api/portal/transactions/export"],
     ["Portal: alerts", CL, "/api/portal/alerts"], ["Portal: unread alerts", CL, "/api/portal/alerts/unread-count"], ["Portal: analytics", CL, "/api/portal/analytics"],
-    ["Trusted devices", UG, "/api/trusted-devices"], ["Balance alerts", UG, "/api/balance-alerts"], ["Transaction PIN status", UG, "/api/transaction-pin/status"], ["Phone login switch", null, "/api/identity/enabled"],
+    ["Trusted devices", UG, "/api/trusted-devices"], ["Balance alerts", UG, "/api/balance-alerts"], ["Transaction PIN status", UG, "/api/transaction-pin/status"], ["Income accounts", UG, "/api/income/accounts"], ["Income summary", UG, "/api/income/summary"], ["Phone login switch", null, "/api/identity/enabled"],
   ];
   let working = 0;
   for (const [name, tok, path] of features) {
@@ -93,6 +93,109 @@ const { check, done } = reporter("REQUIREMENTS");
   if (ptx) {
     const rc = await fetch(BASE + `/api/portal/transactions/${ptx.id}/receipt`, { headers: { Authorization: `Bearer ${CL}` } });
     check("Receipt downloads for a transaction", rc.status === 200 && (await rc.arrayBuffer()).byteLength > 200, `${rc.status}`);
+  }
+
+  // ---------- recording income with the transaction PIN switched on (21 Nov): the server gate, on PostgreSQL
+  const pinStatus = (await api("GET", "/api/transaction-pin/status", UG)).data;
+  if (!check("The Ugandan bureau starts with the PIN off (so this test can switch it on and back off)", pinStatus && !pinStatus.isEnabled, JSON.stringify(pinStatus))) return done();
+  const till = list((await api("GET", "/api/cash", UG)).data).find((c) => c.currency === Cur.UGX);
+  const acct = (await api("POST", "/api/income/accounts", UG, { name: "PIN test income" })).data?.id
+    ?? list((await api("GET", "/api/income/accounts", UG)).data).find((a) => a.name === "PIN test income")?.id;
+  const income = (n) => api("POST", "/api/income", UG, { incomeAccountId: acct, destAccountType: 0, destAccountId: till?.id, currency: Cur.UGX, amount: n, description: "PIN test" });
+  const tillBal = async () => (await api("GET", `/api/cash/${till?.id}`, UG)).data?.balance;
+  const set = await api("POST", "/api/transaction-pin/set", SA, { pin: "4821", companyId: S.ugOffice.companyId });
+  try {
+    check("Super admin sets the bureau's PIN (it switches on)", set.success === true && (await api("GET", "/api/transaction-pin/status", UG)).data?.isEnabled === true, JSON.stringify(set));
+    const b0 = await tillBal();
+    const noPin = await income(1000);
+    check("PIN on: income without the PIN is refused", noPin.success === false && /PIN/i.test(noPin.message || ""), `${noPin.status} ${noPin.message}`);
+    const wrong = await api("POST", "/api/transaction-pin/verify", UG, { pin: "0000" });
+    check("A wrong PIN is not accepted", wrong.data === false, JSON.stringify(wrong));
+    const stillNo = await income(1000);
+    check("…and income is still refused after a wrong PIN", stillNo.success === false, `${stillNo.status} ${stillNo.message}`);
+    check("Nothing reached the till", (await tillBal()) === b0, `before ${b0}, after ${await tillBal()}`);
+    const right = await api("POST", "/api/transaction-pin/verify", UG, { pin: "4821" });
+    check("The right PIN is accepted", right.data === true, JSON.stringify(right));
+    const ok = await income(1000);
+    check("PIN on: income after the right PIN is recorded", ok.success === true, `${ok.status} ${ok.message}`);
+    check("The till got UGX 1,000", (await tillBal()) === b0 + 1000, `before ${b0}, after ${await tillBal()}`);
+    const again = await income(1000);
+    check("One PIN approves one posting: the next income asks again", again.success === false && /PIN/i.test(again.message || ""), `${again.status} ${again.message}`);
+    const bad = await api("POST", "/api/transaction-pin/verify", UG, { pin: "4821" });
+    const formError = await api("POST", "/api/income", UG, { incomeAccountId: acct, destAccountType: 0, destAccountId: till?.id, currency: Cur.UGX, amount: 0 });
+    const retry = await income(500);
+    check("A form error hands the PIN approval back (no second PIN for the corrected entry)", bad.data === true && formError.success === false && retry.success === true, `${formError.message} / ${retry.message}`);
+    if (ok.data?.id) await api("DELETE", `/api/transaction/${ok.data.id}`, UG, { reason: "PIN test" }).catch(() => {});
+  } finally {
+    const off = await api("POST", `/api/transaction-pin/toggle?companyId=${S.ugOffice.companyId}`, SA);
+    check("PIN switched back off for the suites after this one", off.success === true && (await api("GET", "/api/transaction-pin/status", UG)).data?.isEnabled === false, JSON.stringify(off));
+  }
+
+  // ---------- cashiers: their own logins, the manager's audit, seats for billing (29 Nov), on PostgreSQL
+  const { readFileSync: readLog } = await import("node:fs");
+  const CO = S.ugOffice.companyId;
+  const cashierPhone = `+25677${String(Date.now()).slice(-7)}`;
+  const noSeat = await api("POST", "/api/staff", UG, { fullName: "Grace Nakato", phoneNumber: cashierPhone, password: "Cashier#2026" });
+  check("No cashier seats yet: the manager can't add a cashier", noSeat.success === false && /no cashier seats/i.test(noSeat.message || ""), `${noSeat.status} ${noSeat.message}`);
+  const seats = await api("PUT", `/api/admin/companies/${CO}/cashier-seats`, SA, { seats: 1 });
+  check("Super admin gives the bureau 1 cashier seat", seats.success === true && seats.data?.seats === 1, JSON.stringify(seats));
+  const officeSeats = await api("PUT", `/api/admin/companies/${CO}/cashier-seats`, UG, { seats: 50 });
+  check("A bureau can't give itself seats", officeSeats.status === 403, `${officeSeats.status}`);
+  const hired = await api("POST", "/api/staff", UG, { fullName: "Grace Nakato", phoneNumber: cashierPhone, password: "Cashier#2026" });
+  check("The manager adds a cashier", hired.success === true && !!hired.data?.id, `${hired.status} ${hired.message}`);
+  const extra = await api("POST", "/api/staff", UG, { fullName: "Second Cashier", phoneNumber: `+25678${String(Date.now()).slice(-7)}`, password: "Cashier#2026" });
+  check("A second cashier needs a second seat", extra.success === false && /in use/i.test(extra.message || ""), extra.message);
+  const CA = await login({ code: S.ugOffice.code, phone: cashierPhone, password: "Cashier#2026" });
+  check("The cashier signs in: bureau code, her own phone, her password and her own SMS code", !!CA);
+  if (CA) {
+    const me = (await api("GET", "/api/staff/me", CA)).data;
+    check("She is the cashier, named", me?.role === "Cashier" && me?.name === "Grace Nakato", JSON.stringify(me));
+    const managerMe = (await api("GET", "/api/staff/me", UG)).data;
+    check("The bureau's own login is the manager", managerMe?.role === "Manager", JSON.stringify(managerMe));
+    for (const [what, method, path] of [["see the cashiers", "GET", "/api/staff"], ["open the audit", "GET", "/api/staff/audit"],
+      ["change the bureau's settings", "PUT", "/api/dashboard/settings"], ["delete a client", "DELETE", `/api/client/${S.client.id}`],
+      ["lock the rate", "PUT", "/api/staff/rate-lock"]]) {
+      const r = await api(method, path, CA, method === "GET" || method === "DELETE" ? undefined : {});
+      check(`A cashier can't ${what}`, r.status === 403, `${r.status} ${r.message || ""}`);
+    }
+    const clientStill = (await api("GET", `/api/client/${S.client.id}`, UG)).data;
+    check("…and the client is still there", !!clientStill?.id);
+    const work = await api("POST", "/api/income", CA, { incomeAccountId: acct, destAccountType: 0, destAccountId: till?.id, currency: Cur.UGX, amount: 700, description: "Cashier test" });
+    check("The cashier does the day's work (records income)", work.success === true, work.message);
+    const audit = (await api("GET", `/api/staff/audit?userId=${hired.data.id}&pageSize=100`, UG)).data;
+    const mine = (audit?.items || []).filter((i) => i.who === "Grace Nakato");
+    check("The manager's audit shows what she did, under her name", mine.some((i) => i.entityType === "Transaction") && mine.some((i) => i.action === "SignIn"), JSON.stringify((audit?.items || []).slice(0, 4)));
+    check("…and nothing of hers is put under the manager", (audit?.items || []).every((i) => i.userId === hired.data.id), "");
+    const txn = list((await api("GET", "/api/transaction?page=1&pageSize=5&accountType=5", UG)).data).find((t) => /Cashier test/.test(t.description || ""));
+    const rec = txn ? (await api("GET", `/api/transaction/${txn.id}`, UG)).data : null;
+    check("The posting itself says who posted it: her id and name", rec?.createdByUserId === hired.data.id && rec?.createdByName === "Grace Nakato", JSON.stringify({ id: rec?.createdByUserId, name: rec?.createdByName }));
+
+    // The rate: she may set it; a big move alerts the manager (push + list, no SMS); a locked rate stops her.
+    const logMark = readLog(LOG, "utf8").length;
+    const moved = await api("POST", "/api/exchange/rate", CA, { buyRate: 3830, sellRate: 3880, foreignCurrency: Cur.USD });
+    check("A cashier sets today's rate", moved.success === true, moved.message);
+    await new Promise((r) => setTimeout(r, 500));
+    const alertList = (await api("GET", "/api/staff/alerts", UG)).data;
+    const rateAlert = (alertList?.items || []).find((x) => x.kind === "Rate");
+    check("A move of more than 2% lands in the manager's alerts (push + list)", /Grace Nakato changed the USD rate from 3650\/3700 to 3830\/3880/.test(rateAlert?.body || "") && alertList.unread >= 1, JSON.stringify(alertList?.items?.slice(0, 2)));
+    check("…and no SMS is sent for it (cost)", !/Message to [^\n]*changed the USD rate/.test(readLog(LOG, "utf8").slice(logMark)), "an SMS alert was sent");
+    const cashierPeek = await api("GET", "/api/staff/alerts", CA);
+    check("A cashier can't read the manager's alerts", cashierPeek.status === 403, String(cashierPeek.status));
+    const readAll = await api("POST", "/api/staff/alerts/read-all", UG);
+    const unreadAfter = (await api("GET", "/api/staff/alerts/unread-count", UG)).data;
+    check("The manager marks the alerts read", readAll.success === true && unreadAfter === 0, JSON.stringify({ readAll, unreadAfter }));
+    const lock = await api("PUT", "/api/staff/rate-lock", UG, { locked: true });
+    const refused = await api("POST", "/api/exchange/rate", CA, { buyRate: 3900, sellRate: 3950, foreignCurrency: Cur.USD });
+    check("The manager locks the rate: the cashier is refused", lock.success === true && refused.success === false && /locked/i.test(refused.message || ""), refused.message);
+    await api("PUT", "/api/staff/rate-lock", UG, { locked: false });
+    await api("POST", "/api/exchange/rate", UG, { buyRate: 3650, sellRate: 3700, foreignCurrency: Cur.USD });   // back for the suites after this
+
+    // Switched off: out on the next request, and billing still counts her this month.
+    const offStaff = await api("PUT", `/api/staff/${hired.data.id}`, UG, { isActive: false });
+    const after = await api("GET", "/api/staff/me", CA);
+    check("Switched off by the manager: her next request is refused", offStaff.success === true && after.status === 401, `${offStaff.message} / ${after.status}`);
+    const usage = list((await api("GET", "/api/admin/cashier-seats", SA)).data).find((u) => u.companyId === CO);
+    check("Super admin sees the seats: 1 paid, 0 on now, 1 at most this month (what to bill)", usage?.seats === 1 && usage?.active === 0 && usage?.peakThisMonth === 1, JSON.stringify(usage));
   }
   done();
 })().catch((e) => { check("requirements check crashed", false, e.stack); done(); });

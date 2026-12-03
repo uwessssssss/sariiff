@@ -1,9 +1,10 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../hooks/useAuth';
+import { getStaffAlertsUnread } from '../../services/api';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 interface MenuItem {
@@ -13,14 +14,18 @@ interface MenuItem {
   icon: keyof typeof Ionicons.glyphMap;
   gradient: string[];
   screen: string;
+  /** Hidden from cashiers: only the manager runs cashiers and reads the audit. */
+  managerOnly?: boolean;
 }
 
-const menuItems: MenuItem[] = [
+const allMenuItems: MenuItem[] = [
   { id: 'accounts', label: 'Accounts', subtitle: 'Cash, bank, mobile money balances', icon: 'wallet-outline', gradient: ['#10B981', '#0D9488'], screen: 'Accounts' },
   { id: 'expenses', label: 'Expenses', subtitle: 'Track business expenses', icon: 'receipt-outline', gradient: ['#EF4444', '#DC2626'], screen: 'Expenses' },
+  { id: 'income', label: 'Income', subtitle: 'Income accounts and their statements', icon: 'trending-up-outline', gradient: ['#059669', '#10B981'], screen: 'Income' },
   { id: 'invoices', label: 'Invoices', subtitle: 'Manage client invoices', icon: 'document-text-outline', gradient: ['#3B82F6', '#4F46E5'], screen: 'Invoices' },
   { id: 'reconciliation', label: 'Reconciliation', subtitle: 'Match and verify transactions', icon: 'checkmark-done-outline', gradient: ['#F59E0B', '#D97706'], screen: 'Reconciliation' },
   { id: 'reports', label: 'Reports', subtitle: 'Daily reports & exchange summaries', icon: 'bar-chart-outline', gradient: ['#8B5CF6', '#7C3AED'], screen: 'Reports' },
+  { id: 'staff', label: 'Cashiers & audit', subtitle: 'Cashier logins, rate lock, who did what', icon: 'people-outline', gradient: ['#0D9488', '#0F766E'], screen: 'Staff', managerOnly: true },
   { id: 'profile', label: 'Profile & Settings', subtitle: 'Your account settings', icon: 'person-outline', gradient: ['#64748B', '#475569'], screen: 'Profile' },
 ];
 
@@ -28,7 +33,21 @@ export default function MoreScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { user, logout } = useAuth();
+  const isCashier = user?.staffRole === 'Cashier';
+  const menuItems = allMenuItems.filter((m) => !(isCashier && m.managerOnly));
   const anims = useRef(menuItems.map(() => new Animated.Value(0))).current;
+  // The manager's unread alerts from cashiers, on the Cashiers & audit row. Counted again on return here.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (isCashier) return;
+    let live = true;
+    const count = async () => {
+      try { const r = await getStaffAlertsUnread(); if (live && r.success) setUnread(r.data ?? 0); } catch {}
+    };
+    count();
+    const off = navigation.addListener?.('focus', count);
+    return () => { live = false; if (typeof off === 'function') off(); };
+  }, [isCashier, navigation]);
 
   useEffect(() => {
     anims.forEach((a, i) => {
@@ -41,7 +60,7 @@ export default function MoreScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>More</Text>
-        <Text style={styles.subtitle}>{user?.fullName || 'Office User'}</Text>
+        <Text style={styles.subtitle}>{user?.fullName || 'Office User'}{isCashier ? ' · Cashier' : ''}</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 120 }}>
@@ -60,7 +79,7 @@ export default function MoreScreen() {
                 <Ionicons name={item.icon} size={22} color={colors.primary} />
               </View>
               <View style={styles.menuText}>
-                <Text style={styles.menuLabel}>{item.label}</Text>
+                <Text style={styles.menuLabel}>{item.label}{item.id === 'staff' && unread > 0 ? `  · ${unread} new` : ''}</Text>
                 <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />

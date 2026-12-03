@@ -309,6 +309,7 @@ export async function refreshToken(
           companyId: data.companyId,
           companyName: data.name,
           ownerName: data.ownerName,
+          staffRole: data.staffRole ?? prev?.staffRole ?? null,
           userCode: data.code,
           mustChangePassword: prev?.mustChangePassword ?? false,
         } as UserInfoDto,

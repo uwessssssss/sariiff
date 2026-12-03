@@ -58,6 +58,8 @@ export interface AuthUser {
   companyId?: string;
   companyName?: string;
   ownerName?: string;
+  /** Office only: "Cashier" for a cashier's own login; the bureau's own login is the manager. */
+  staffRole?: "Manager" | "Cashier" | null;
   userCode?: string;
 }
 
@@ -154,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           companyId: stored.user.companyId,
           companyName: stored.user.companyName,
           ownerName: stored.user.ownerName,
+          staffRole: stored.user.staffRole ?? null,
           userCode: stored.user.userCode,
         });
       }
@@ -194,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           companyId: tokens.companyId,
           companyName: tokens.name,
           ownerName: tokens.ownerName,
+          staffRole: tokens.staffRole ?? null,
           userCode: tokens.code || userCode,
           mustChangePassword: false,
         };
@@ -215,6 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           companyId: userInfo.companyId,
           companyName: userInfo.companyName,
           ownerName: userInfo.ownerName,
+          staffRole: userInfo.staffRole,
           userCode: userInfo.userCode,
         };
 

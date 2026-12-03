@@ -31,7 +31,8 @@ public record TokenResponseDto(
     string Name,           // Company name (for OfficeUser) or User name (for others)
     string Code,
     Guid? CompanyId,
-    string? OwnerName      // NEW: Owner name for OfficeUser greeting
+    string? OwnerName,     // NEW: Owner name for OfficeUser greeting
+    string? StaffRole = null   // OfficeUser only: "Manager" (the bureau's own login) or "Cashier"
 );
 
 // Keep legacy DTOs for backward compatibility

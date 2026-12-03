@@ -121,7 +121,10 @@ public class TenantMiddleware
                 var now = DateTime.UtcNow;
                 alive = await db.UserSessions.AsNoTracking().AnyAsync(x =>
                     !x.IsRevoked && x.ExpiresAt > now && x.UserRole == role &&
-                    (role == UserRole.OfficeUser ? x.CompanyId == principal : x.UserId == principal));
+                    // The person's own session. (An office session used to be matched on its bureau,
+                    // when the bureau was the only office login; the manager's sessions still carry
+                    // the bureau's id as their UserId, and each cashier's carry their own.)
+                    x.UserId == principal);
                 SessionAliveCache.Set(principal, roleName, alive);
             }
             if (!alive)

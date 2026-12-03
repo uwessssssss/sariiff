@@ -34,5 +34,7 @@ public static class Sessions
         db.TrustedDevices.RemoveRange(devices);
         if (open.Count > 0 || devices.Count > 0) await db.SaveChangesAsync();
         SessionAliveCache.Invalidate(companyId, UserRole.OfficeUser.ToString());
+        foreach (var who in open.Where(x => x.UserId.HasValue).Select(x => x.UserId!.Value).Distinct())
+            SessionAliveCache.Invalidate(who, UserRole.OfficeUser.ToString());   // the bureau's cashiers too
     }
 }

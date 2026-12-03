@@ -375,3 +375,29 @@ public interface IClientIdentityService
     /// <summary>Remove trusted devices after a password change at any linked bureau.</summary>
     Task ForgetDevicesForClientAsync(Guid clientId);
 }
+
+/// <summary>The bureau's own income accounts, income received into them, statements and the summary.</summary>
+public interface IIncomeService
+{
+    Task<ApiResponse<List<IncomeAccountResponseDto>>> GetAccountsAsync(Guid companyId);
+    Task<ApiResponse<IncomeAccountResponseDto>> CreateAccountAsync(Guid companyId, CreateIncomeAccountDto dto);
+    Task<ApiResponse<IncomeAccountResponseDto>> UpdateAccountAsync(Guid companyId, Guid id, UpdateIncomeAccountDto dto);
+    Task<ApiResponse<bool>> DeleteAccountAsync(Guid companyId, Guid id);
+    Task<ApiResponse<TransactionResponseDto>> RecordAsync(Guid companyId, Guid userId, RecordIncomeDto dto);
+    Task<ApiResponse<IncomeSummaryDto>> SummaryAsync(Guid companyId, DateTime? from, DateTime? to);
+    Task<ApiResponse<IncomeStatementDto>> StatementAsync(Guid companyId, Guid accountId, DateTime? from, DateTime? to);
+}
+
+/// <summary>Cashiers: their own logins under a bureau, seats the super admin sets, and the manager's audit.</summary>
+public interface IStaffService
+{
+    Task<ApiResponse<StaffOverviewDto>> OverviewAsync(Guid companyId);
+    Task<ApiResponse<StaffMemberDto>> CreateAsync(Guid companyId, CreateStaffDto dto);
+    Task<ApiResponse<StaffMemberDto>> UpdateAsync(Guid companyId, Guid staffId, UpdateStaffDto dto);
+    Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid staffId);
+    Task<ApiResponse<StaffAuditPageDto>> AuditAsync(Guid companyId, Guid? userId, DateTime? from, DateTime? to, string? entityType, int page, int pageSize);
+    Task<ApiResponse<List<CashierSeatUsageDto>>> SeatUsageAsync();
+    Task<ApiResponse<CashierSeatUsageDto>> SetSeatsAsync(Guid companyId, int seats);
+    /// <summary>The most cashiers active at any one time between from and to (UTC).</summary>
+    Task<int> PeakActiveAsync(Guid companyId, DateTime fromUtc, DateTime toUtc);
+}

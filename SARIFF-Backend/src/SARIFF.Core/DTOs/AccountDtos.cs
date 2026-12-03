@@ -141,3 +141,52 @@ public record CashStatsDto(
     decimal NetMovementUSD,
     List<CurrencyAccountTotalsDto>? ByCurrency = null   // every cash currency, incl. UGX/EUR
 );
+
+// ==================== INCOME ====================
+
+/// <summary>A kind of income the bureau created, with what it has earned per currency (all time).</summary>
+public record IncomeAccountResponseDto(Guid Id, string Name, string? Description, bool IsActive, int Postings, List<CurrencyAmountDto> Totals);
+public record CreateIncomeAccountDto(string Name, string? Description = null);
+public record UpdateIncomeAccountDto(string? Name = null, string? Description = null, bool? IsActive = null);
+
+/// <summary>
+/// Income received: Dr the till / bank / wallet (or the client, for a fee: their balance goes down),
+/// Cr the income account.
+/// </summary>
+public record RecordIncomeDto(
+    Guid IncomeAccountId,
+    AccountType DestAccountType,
+    Guid DestAccountId,
+    Currency Currency,
+    decimal Amount,
+    DateTime? Date = null,
+    string? Description = null,
+    string? Reference = null,
+    string? Notes = null
+);
+
+/// <summary>One income account in one currency for the period.</summary>
+public record IncomeLineDto(Guid Id, string Name, decimal Amount, int Postings);
+
+/// <summary>Income and float position for one currency (never added across currencies).</summary>
+public record IncomeCurrencyDto(
+    Currency Currency,
+    decimal TotalIncome,              // in the period
+    List<IncomeLineDto> ByAccount,    // every income account with something in the period
+    decimal EFloat,                   // now: active mobile money wallets
+    decimal CashOnHand                // now: cash tills (the whole bureau's cash)
+);
+
+public record IncomeSummaryDto(DateTime FromUtc, DateTime ToUtcExclusive, List<IncomeCurrencyDto> ByCurrency);
+
+/// <summary>One line of an income account's statement. Amount is + for income, − for a reversal.</summary>
+public record IncomeStatementLineDto(
+    Guid TransactionId, string Code, DateTime Date, string Description, string? Reference,
+    string ReceivedInto, decimal Amount, decimal RunningTotal, bool IsReversal, bool IsReversed,
+    AccountType ReceivedIntoType, Guid ReceivedIntoId);   // a client line is reversed from the client's statement
+
+/// <summary>An income account's statement in one currency: earned before, each posting, earned to the end date.</summary>
+public record IncomeStatementCurrencyDto(Currency Currency, decimal Opening, decimal InPeriod, decimal Closing, List<IncomeStatementLineDto> Lines);
+
+public record IncomeStatementDto(Guid AccountId, string AccountName, string? Description, bool IsActive,
+    DateTime? FromUtc, DateTime ToUtcExclusive, List<IncomeStatementCurrencyDto> ByCurrency);

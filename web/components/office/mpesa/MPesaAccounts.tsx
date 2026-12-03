@@ -13,6 +13,7 @@ import { AgentsTable } from "./sections/AgentsTable";
 import { AddAgentPanel } from "./sections/AddAgentPanel";
 import { EditAgentPanel } from "./sections/EditAgentPanel";
 import { DeleteAgentPanel } from "./sections/DeleteAgentPanel";
+import { FloatPanel } from "./sections/FloatPanel";
 
 export function MPesaAccounts() {
   const vm = useMPesaAccounts();
@@ -75,6 +76,9 @@ export function MPesaAccounts() {
           ))}
         </div>
       )}
+
+      {/* E-float vs cash, per currency */}
+      <FloatPanel />
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-3">
