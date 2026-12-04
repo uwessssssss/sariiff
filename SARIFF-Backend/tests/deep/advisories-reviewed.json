@@ -1,3 +1,4 @@
 {
-  "sariff-mobile:image-size": "Used only by Metro, the bundler, to read the app's own image files while building; no user-supplied image ever reaches it, and it is not in the installed app. The fix exists only in image-size 2.x, which changed its API; Metro requires ^1.0.2, so forcing 2.x breaks the Android build. Revisit when Expo ships a Metro that uses image-size 2."
+  "sariff-mobile:image-size": "Used only by Metro, the bundler, to read the app's own image files while building; no user-supplied image ever reaches it, and it is not in the installed app. The fix exists only in image-size 2.x, which changed its API; Metro requires ^1.0.2, so forcing 2.x breaks the Android build. Revisit when Expo ships a Metro that uses image-size 2.",
+  "sariff-mobile:tar": "Used only by Expo's command-line tool (@expo/cli) on the build machine, to unpack Expo's own project template; it is not in the installed app and never sees an archive from a user. The Dec 2026 advisories (sync-stream extraction never finishing; nested-symlink containment bypass) are fixed only in tar 8.0, a new major version; @expo/cli 54 requires ^7.5.2. Revisit when Expo SDK 55 moves to tar 8."
 }

@@ -572,3 +572,14 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
   - The phone shows record names in words (Posting, Client, Mobile money…), like the web. The web adds Mobile money, Bank accounts, Cash accounts and Income accounts to its "What" filter.
   - xUnit: `Something_new_is_not_also_said_to_be_switched_on`, plus a 7th words case. Screen proof CP5 updated.
 - **Audit amounts:** "amount 100000" now reads "KES 100,000.00", the same as everywhere else in Sarif. With no currency recorded it still gets commas ("1,250.50"). An exchange reads "in USD 100.00 · out UGX 365,000.00": the client gives, the bureau takes in, the same as the web's "+" line. xUnit `A_posting_still_shows_its_code_description_and_amount` (3 cases).
+
+### 3 Dec: dependency advisories after the merge to main
+- The code passed. Full tests on main (ae8ca46) failed only at the dependency gate (`tests/deep/advisories.mjs`): four high/critical advisories published after our last green run.
+  - **ws** (web 8.22.2; mobile 6.2.6, 7.5.13, 8.22.2): memory DoS through unbounded automatic pong responses. Fixed in 6.2.7, 7.5.14 and 8.23.0. Each major is forced through `overrides` (mobile: `ws@^6`/`ws@^7`/`ws@^8`; web: `ws`).
+  - **cross-spawn** 7.0.6: Windows batch-file command injection. Fixed in 7.1.1 and forced in both apps. In the web it is only behind eslint.
+  - **tar** 7.5.22 (mobile, only via @expo/cli): fixed only in 8.0, a new major, which Expo CLI 54 doesn't accept. Reviewed in `advisories-reviewed.json`: build machine only, Expo's own template archive, not in the app.
+- Lock files are regenerated on GitHub by the repo's Fix web / Fix mobile dependencies workflows; npm is not reachable from my session.
+
+### 4 Dec: before the first Neon / Render / Vercel / EAS deploy
+- **SMS sender:** `SmsService` no longer defaults the sender to "SARIFF". Africa's Talking refuses every message from a sender ID the account hasn't had approved, so with no approved ID every login code would have failed. Unset, blank or "none" now means AT's shared short code; set `AfricasTalking__SenderId` once AT approves yours. xUnit: `SmsSenderTests.Only_a_configured_sender_is_used` (7 cases).
+- **Phone test build:** `eas.json` preview profile sets `API_BASE_URL=https://sariff-api-test.onrender.com`. The preview APK talks to the Neon/Render test stack; production builds keep app.json's address. `app.config.js` is evaluated on Expo's build server, so a variable set only on the laptop would not reach the build.
