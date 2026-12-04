@@ -582,3 +582,4 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
 
 ### 4 Dec: before the first Neon / Render / Vercel / EAS deploy
 - **SMS sender:** `SmsService` no longer defaults the sender to "SARIFF". Africa's Talking refuses every message from a sender ID the account hasn't had approved, so with no approved ID every login code would have failed. Unset, blank or "none" now means AT's shared short code; set `AfricasTalking__SenderId` once AT approves yours. xUnit: `SmsSenderTests.Only_a_configured_sender_is_used` (7 cases).
+- **Phone test build:** `eas.json` preview profile sets `API_BASE_URL=https://sariff-api-test.onrender.com`. The preview APK talks to the Neon/Render test stack; production builds keep app.json's address. `app.config.js` is evaluated on Expo's build server, so a variable set only on the laptop would not reach the build.
