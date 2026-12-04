@@ -19,7 +19,16 @@ public class SmsService : ISmsService
     private readonly ILogger<SmsService> _logger;
     private readonly string _username;
     private readonly string _apiKey;
-    private readonly string _senderId;
+    private readonly string? _senderId;
+
+    /// <summary>
+    /// The "from" name for live SMS. Only a sender ID approved on the Africa's Talking account may be
+    /// used, or every message fails; so nothing set (or "none") means AT's shared short code, not a
+    /// made-up "SARIFF". Set AfricasTalking__SenderId once AT approves yours (Dec 2026, before the
+    /// first Neon/Render/Vercel deploy).
+    /// </summary>
+    public static string? SenderFor(string? configured) =>
+        string.IsNullOrWhiteSpace(configured) || configured.Trim().Equals("none", StringComparison.OrdinalIgnoreCase) ? null : configured.Trim();
     private readonly bool _enabled;
 
     public SmsService(IConfiguration configuration, ILogger<SmsService> logger)
@@ -31,7 +40,7 @@ public class SmsService : ISmsService
         var smsConfig = configuration.GetSection("AfricasTalking");
         _username = smsConfig["Username"] ?? "sandbox";
         _apiKey = smsConfig["ApiKey"] ?? "";
-        _senderId = smsConfig["SenderId"] ?? "SARIFF";
+        _senderId = SenderFor(smsConfig["SenderId"]);
         _enabled = smsConfig.GetValue<bool>("Enabled", false);
 
         // Production on the sandbox account (or with SMS off) means no OTP ever reaches a

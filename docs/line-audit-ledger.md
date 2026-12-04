@@ -579,3 +579,6 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
   - **cross-spawn** 7.0.6: Windows batch-file command injection. Fixed in 7.1.1 and forced in both apps. In the web it is only behind eslint.
   - **tar** 7.5.22 (mobile, only via @expo/cli): fixed only in 8.0, a new major, which Expo CLI 54 doesn't accept. Reviewed in `advisories-reviewed.json`: build machine only, Expo's own template archive, not in the app.
 - Lock files are regenerated on GitHub by the repo's Fix web / Fix mobile dependencies workflows; npm is not reachable from my session.
+
+### 4 Dec: before the first Neon / Render / Vercel / EAS deploy
+- **SMS sender:** `SmsService` no longer defaults the sender to "SARIFF". Africa's Talking refuses every message from a sender ID the account hasn't had approved, so with no approved ID every login code would have failed. Unset, blank or "none" now means AT's shared short code; set `AfricasTalking__SenderId` once AT approves yours. xUnit: `SmsSenderTests.Only_a_configured_sender_is_used` (7 cases).
