@@ -8,6 +8,7 @@ import { clientCurrencyLines } from "../helpers";
 import { toast } from "sonner";
 import { type ClientManagementVM } from "../useClientManagement";
 import { BalanceAlertsPanel } from "./BalanceAlertsPanel";
+import { confirmAction } from "@/lib/confirm";
 
 const inputClass =
   "rounded-lg w-full px-4 py-3 bg-white border border-slate-200 text-slate-900 font-medium placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all";
@@ -174,7 +175,7 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
                       <button
                         type="button"
                         onClick={async () => {
-                          if (!window.confirm(`Unlink phone login for ${selectedClient.fullName}? They can still sign in with code and password.`)) return;
+                          if (!(await confirmAction({ title: `Unlink phone login for ${selectedClient.fullName}?`, message: "They can still sign in with their code and password.", confirmLabel: "Unlink" }))) return;
                           const r = await unlinkClientPhoneLogin(selectedClient.id);
                           if (!r.success) { toast.error(r.message || "Couldn't unlink"); return; }
                           toast.success("Phone login unlinked");

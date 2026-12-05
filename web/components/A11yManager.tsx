@@ -91,6 +91,31 @@ export function boxOf(layer: HTMLElement): HTMLElement | null {
   return box;
 }
 
+/**
+ * The coloured banner at the top of a pop-up box (blue, navy, green, gradient), marked
+ * data-dialog-header so globals.css draws every pop-up with the same plain white header
+ * (owner, 6 Dec 2026). A header that opts out with data-keep-header (the statement's navy
+ * summary band, which carries the balances) is left as it is.
+ */
+export function headerOf(box: HTMLElement): HTMLElement | null {
+  const b = box.getBoundingClientRect();
+  const painted = (el: HTMLElement) => {
+    const c = getComputedStyle(el);
+    const bg = c.backgroundColor;
+    const plain = !bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent" || bg === "rgb(255, 255, 255)";
+    return !plain || (c.backgroundImage && c.backgroundImage !== "none");
+  };
+  // the box itself, or one wrapper (a form) deep
+  const levels: HTMLElement[] = [box, ...(Array.from(box.children) as HTMLElement[]).filter((k) => k.tagName === "FORM" || k.children.length > 1).slice(0, 1)];
+  for (const parent of levels) {
+    const first = Array.from(parent.children).find((k) => !(k as HTMLElement).classList.contains("absolute")) as HTMLElement | undefined;
+    if (!first || first.closest("[data-keep-header]") || first.hasAttribute("data-keep-header")) continue;
+    const r = first.getBoundingClientRect();
+    if (Math.abs(r.top - b.top) <= 4 && r.width >= b.width - 4 && r.height < 200 && painted(first) && first.querySelector("h1,h2,h3,h4,p,span")) return first;
+  }
+  return null;
+}
+
 function nameDialog(panel: HTMLElement) {
   if (!panel.getAttribute("role")) panel.setAttribute("role", "dialog");
   if (!panel.hasAttribute("aria-modal")) panel.setAttribute("aria-modal", "true");
@@ -211,7 +236,8 @@ export function A11yManager() {
         known.add(layer);
         const panel = panelOf(layer);
         nameDialog(panel);
-        boxOf(layer)?.setAttribute("data-dialog-box", "");
+        const box = boxOf(layer);
+        if (box) { box.setAttribute("data-dialog-box", ""); if (!box.querySelector("[data-dialog-header]")) headerOf(box)?.setAttribute("data-dialog-header", ""); }
         fitPanel(layer, panel);
         opener.set(layer, lastFocus);
         // focus into the pop-up unless something inside already has it
@@ -270,7 +296,7 @@ export function A11yManager() {
       document.querySelectorAll<HTMLElement>("div.fixed.inset-0").forEach((layer) => {
         if (boxed.has(layer)) return;
         const box = boxOf(layer);
-        if (box) { box.setAttribute("data-dialog-box", ""); boxed.add(layer); }
+        if (box) { box.setAttribute("data-dialog-box", ""); headerOf(box)?.setAttribute("data-dialog-header", ""); boxed.add(layer); }
       });
     };
     const observer = new MutationObserver(() => {

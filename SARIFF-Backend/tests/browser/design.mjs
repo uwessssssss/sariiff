@@ -15,7 +15,11 @@ const AXE = readFileSync(require.resolve(process.env.AXE_MODULE || "axe-core/axe
 const WEB = process.argv[2], LOG = process.argv[3], S = JSON.parse(readFileSync(process.argv[4], "utf8")), OUT = process.argv[5];
 mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const report = { screens: [], modals: [], xss: [], errors: [], clickProblems: [], menus: {} };
+const report = { screens: [], modals: [], xss: [], errors: [], clickProblems: [], menus: {}, confirms: [], noConfirm: [], nativeBoxes: [] };
+// Buttons that destroy or undo something. The normal walk never presses them; the confirm
+// walk does, photographs the "Are you sure?" pop-up, then answers Cancel (owner, 6 Dec 2026).
+const DESTROY = /^(delete|remove|void|reverse|switch off|deactivate|suspend|unlink|sign out everywhere|reject)\b/i;
+let destroying = false;
 let shotNo = 0;
 const slug = (s) => s.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 60);
 
@@ -181,7 +185,7 @@ async function closeDialog(page, before = 0) {
   return "stuck";
 }
 
-async function modalChecks(page, name, view, before = 0) {
+async function modalChecks(page, name, view, before = 0, nested = false) {
   const shot = `${String(++shotNo).padStart(3, "0")}-modal-${slug(name)}.jpg`;
   await sleep(400);
   await page.screenshot({ path: `${OUT}/${shot}`, type: "jpeg", quality: 72 }).catch(() => {});
@@ -212,6 +216,19 @@ async function modalChecks(page, name, view, before = 0) {
     await page.keyboard.press("Tab");
     const inside = await page.evaluate((id) => { const d = document.getElementById(id); return !!d && d.contains(document.activeElement); }, info.id);
     if (!inside) { escaped = true; break; }
+  }
+  // A delete / void / reverse button inside this pop-up: open its question, photograph it, cancel.
+  if (!nested) {
+    const inner = await page.evaluate(({ id, re }) => {
+      const d = document.getElementById(id); if (!d) return null;
+      const R = new RegExp(re, "i");
+      const b = [...d.querySelectorAll("button")].find((x) => x.offsetParent !== null && !x.disabled && R.test((x.innerText || x.getAttribute("aria-label") || x.title || "").trim()));
+      if (!b) return null;
+      document.querySelectorAll("[data-audit-destroy]").forEach((x) => x.removeAttribute("data-audit-destroy"));
+      b.setAttribute("data-audit-destroy", "1");
+      return (b.innerText || b.getAttribute("aria-label") || b.title).trim().replace(/\s+/g, " ").slice(0, 40);
+    }, { id: info.id, re: DESTROY.source });
+    if (inner) await destroyAndLook(page, `${name} › ${inner}`, view);
   }
   const closedBy = await closeDialog(page, before);
   report.modals.push({ view, name, shot, ...info, tabEscapes: escaped, closedBy, axe: a11y });
@@ -250,6 +267,68 @@ async function discoverModals(page, view, reopen) {
       const closed = await modalChecks(page, `${view} › ${next.label}`, view, before);
       if (closed === "stuck") { await reopen(); }
     } else if (page.url() !== urlBefore) { await reopen(); }
+  }
+}
+
+/**
+ * Press the button marked data-audit-destroy and look at what asks first. A pop-up that
+ * opens (or a pop-up that turns into a question) is photographed and cancelled; a request
+ * sent with no question first is recorded as "deleted without asking".
+ */
+async function destroyAndLook(page, name, view) {
+  const before = await openDialogCount(page);
+  const sent = [];
+  const onReq = (rq) => { if (rq.method() !== "GET" && /\/api\//.test(rq.url()) && !/\/auth\//.test(rq.url())) sent.push(`${rq.method()} ${new URL(rq.url()).pathname}`); };
+  page.on("request", onReq);
+  destroying = true;
+  const natives = report.nativeBoxes.length;
+  await page.locator('[data-audit-destroy="1"]').first().click({ timeout: 3000 }).catch(() => {});
+  await sleep(900);
+  destroying = false;
+  page.off("request", onReq);
+  if (report.nativeBoxes.length > natives) { console.log(`  ⚠ ${name}: answered by the BROWSER'S OWN BOX`); return; }
+  if ((await openDialogCount(page)) > before) {
+    report.confirms.push(name);
+    console.log(`  ⚑ ${name}: asks first`);
+    await modalChecks(page, `${name} (confirm)`, view, before, true);
+    return;
+  }
+  if (sent.length) {
+    report.noConfirm.push(`${name}: ${sent.join(", ")}`);
+    console.log(`  ✗ ${name}: ACTED WITHOUT ASKING (${sent.join(", ")})`);
+    return;
+  }
+  // the same pop-up changed into a question (e.g. a delete panel inside Edit)
+  const shot = `${String(++shotNo).padStart(3, "0")}-modal-${slug(name + " confirm")}.jpg`;
+  await page.screenshot({ path: `${OUT}/${shot}`, type: "jpeg", quality: 72 }).catch(() => {});
+  report.confirms.push(name);
+  console.log(`  ⚑ ${name}: asks first (inside the same pop-up)`);
+}
+
+async function discoverConfirms(page, view, reopen) {
+  const seen = new Set();
+  for (let pass = 0; pass < 12; pass++) {
+    const label = await page.evaluate((re) => {
+      const R = new RegExp(re, "i");
+      const inDialog = (b) => b.closest('[role="dialog"],[role="alertdialog"],div.fixed.inset-0');
+      document.querySelectorAll("[data-audit-destroy]").forEach((x) => x.removeAttribute("data-audit-destroy"));
+      const all = [...document.querySelectorAll("button, [role=button]")]
+        .filter((b) => (b.offsetParent !== null) && !b.disabled && !inDialog(b) && !b.closest("nav,aside"))
+        .map((b) => ({ b, label: (b.innerText || b.getAttribute("aria-label") || b.title || "").trim().replace(/\s+/g, " ").slice(0, 40) }))
+        .filter((x) => x.label && R.test(x.label));
+      return all.map((x) => x.label);
+    }, DESTROY.source);
+    // one of each kind: "Delete", "Remove Grace", "Switch off" …, keyed by the first word
+    const next = label.find((l) => !seen.has(l.split(" ")[0].toLowerCase()));
+    if (!next) break;
+    seen.add(next.split(" ")[0].toLowerCase());
+    await page.evaluate((l) => {
+      const b = [...document.querySelectorAll("button, [role=button]")].find((x) => x.offsetParent !== null && (x.innerText || x.getAttribute("aria-label") || x.title || "").trim().replace(/\s+/g, " ").slice(0, 40) === l && !x.closest('[role="dialog"],div.fixed.inset-0'));
+      b?.setAttribute("data-audit-destroy", "1");
+    }, next);
+    const urlBefore = page.url();
+    await destroyAndLook(page, `${view} › ${next}`, view);
+    if (page.url() !== urlBefore || (await openDialogCount(page)) > 0) await reopen();
   }
 }
 
@@ -294,10 +373,16 @@ async function screen(page, view, url, opts = {}) {
   ].filter(Boolean).join(", ");
   console.log(`▣ ${view}: ${notes}`);
   if (opts.modals) await discoverModals(page, view, async () => { await page.goto(url || page.url()); await settle(page); });
+  if (opts.modals) await discoverConfirms(page, view, async () => { await page.goto(url || page.url()); await settle(page); });
 }
 
 function watch(page, who) {
-  page.on("dialog", async (d) => { report.xss.push(`${who}: a browser ${d.type()} box opened: "${d.message()}" at ${page.url()}`); await d.dismiss().catch(() => {}); });
+  page.on("dialog", async (d) => {
+    // a destructive button answered by the browser's own grey box: a design gap, not an XSS
+    if (destroying) report.nativeBoxes.push(`${who}: "${d.message().slice(0, 120)}" at ${page.url()}`);
+    else report.xss.push(`${who}: a browser ${d.type()} box opened: "${d.message()}" at ${page.url()}`);
+    await d.dismiss().catch(() => {});
+  });
   page.on("pageerror", (e) => report.errors.push(`${who} ${page.url()}: ${e.message}`));
 }
 
@@ -369,6 +454,9 @@ function watch(page, who) {
   }
   console.log("\n================ DESIGN REVIEW SUMMARY ================");
   console.log(`screens: ${report.screens.length}, pop-ups found and opened: ${report.modals.length}`);
+  console.log(`delete/remove/void questions photographed: ${report.confirms.length}; answered by the browser's own box: ${report.nativeBoxes.length}; acted without asking: ${report.noConfirm.length}`);
+  for (const n of report.nativeBoxes) console.log(`  BROWSER BOX: ${n}`);
+  for (const n of report.noConfirm) console.log(`  NO QUESTION: ${n}`);
   console.log("\nAccessibility rules failing (WCAG 2.1 AA), worst first:");
   for (const [id, r] of Object.entries(byRule).sort((a, b) => ["critical", "serious", "moderate", "minor"].indexOf(a[1].impact) - ["critical", "serious", "moderate", "minor"].indexOf(b[1].impact) || b[1].nodes - a[1].nodes))
     console.log(`  [${r.impact}] ${id}: ${r.help} — ${r.screens} screen(s)/pop-up(s), ${r.nodes} element(s). e.g. ${r.example}`);

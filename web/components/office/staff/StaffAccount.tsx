@@ -7,6 +7,7 @@ import {
   createStaff, deleteStaff, getStaff, getStaffAlerts, getStaffAudit, getStaffMe, markAllStaffAlertsRead, markStaffAlertRead, setRateLock, updateStaff,
   type OfficeAlertPageDto, type StaffAuditPageDto, type StaffMemberDto, type StaffOverviewDto,
 } from "@/lib/api";
+import { confirmAction } from "@/lib/confirm";
 
 const fmtWhen = (s?: string | null) =>
   s ? new Date(s).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never";
@@ -63,11 +64,13 @@ export function StaffAccount() {
   const free = data ? Math.max(0, data.seats - data.active) : 0;
 
   const toggle = async (c: StaffMemberDto) => {
+    if (c.isActive && !(await confirmAction({ title: `Switch off ${c.fullName}?`, message: "They're signed out at once and can't sign in until you switch them on again. Their seat is freed.", confirmLabel: "Switch off" }))) return;
     const r = await updateStaff(c.id, { isActive: !c.isActive });
     if (r.success) { toast.success(`${c.fullName} switched ${c.isActive ? "off: signed out now" : "on"}`); refresh(); }
     else toast.error(r.message || "Not changed");
   };
   const remove = async (c: StaffMemberDto) => {
+    if (!(await confirmAction({ title: `Remove ${c.fullName}?`, message: "Their login is deleted. Their name stays on everything they did, in the audit and on postings.", confirmLabel: "Remove cashier" }))) return;
     const r = await deleteStaff(c.id);
     if (r.success) { toast.success(`${c.fullName} removed. Their name stays on what they did.`); refresh(); }
     else toast.error(r.message || "Not removed");

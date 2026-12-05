@@ -7,6 +7,7 @@ import { money } from "../helpers";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { type InvoiceManagementVM } from "../useInvoiceManagement";
+import { confirmAction } from "@/lib/confirm";
 
 export function NoInvoicesFoundSection({ vm }: { vm: InvoiceManagementVM }) {
   const { fetchInvoices, filteredInvoices, loading, setSelectedInvoice, setShowCreateModal, setShowTemplateSelector, setShowViewModal } = vm;
@@ -292,9 +293,11 @@ export function NoInvoicesFoundSection({ vm }: { vm: InvoiceManagementVM }) {
                             whileTap={{ scale: 0.9 }}
                             onClick={async () => {
                               if (
-                                confirm(
-                                  `Are you sure you want to delete ${invoice.invoiceNumber}?`,
-                                )
+                                await confirmAction({
+                                  title: `Delete invoice ${invoice.invoiceNumber}?`,
+                                  message: "It can't be brought back.",
+                                  confirmLabel: "Delete invoice",
+                                })
                               ) {
                                 const result = await apiDeleteInvoice(
                                   invoice.id,

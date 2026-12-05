@@ -6,6 +6,7 @@ import jsPDF from "jspdf";
 import { localDate } from "@/lib/dates";
 import { toast } from "sonner";
 import { type useReconciliationState } from "./useReconciliationState";
+import { confirmAction } from "@/lib/confirm";
 
 /** Reconciliation: actions (part 2 of 3 of useReconciliation). */
 export function useReconciliationActions(prev: ReturnType<typeof useReconciliationState>) {
@@ -222,10 +223,12 @@ export function useReconciliationActions(prev: ReturnType<typeof useReconciliati
     // One button (or the "a" key) marked every pending transaction matched without comparing
     // anything. Say exactly that and ask first.
     if (
-      typeof window !== "undefined" &&
-      !window.confirm(
-        `Mark all ${pendingTransactions.length} pending transactions as matched without comparing them to a statement?`,
-      )
+      !(await confirmAction({
+        title: `Mark all ${pendingTransactions.length} pending transactions as matched?`,
+        message: "They won't be compared to a statement first.",
+        confirmLabel: "Mark all matched",
+        tone: "primary",
+      }))
     )
       return;
 

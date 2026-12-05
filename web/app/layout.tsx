@@ -7,6 +7,7 @@ import { ThemeProvider } from "../components/ThemeProvider";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { A11yManager } from "@/components/A11yManager";
+import { ConfirmHost } from "@/components/ConfirmHost";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -57,6 +58,8 @@ export default async function RootLayout({
             <div className="min-h-screen relative">
               {/* keyboard + screen-reader behaviour for every pop-up and field */}
               <A11yManager />
+              {/* Sarif's own "Are you sure?" pop-up (lib/confirm.ts), instead of the browser's box */}
+              <ConfirmHost />
               {/* Toast Notifications */}
               <Toaster
                 position="top-right"
