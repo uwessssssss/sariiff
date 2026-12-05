@@ -225,7 +225,7 @@ export function useReconciliationActions(prev: ReturnType<typeof useReconciliati
     if (
       !(await confirmAction({
         title: `Mark all ${pendingTransactions.length} pending transactions as matched?`,
-        message: "They won't be compared to a statement first.",
+        message: "They're marked matched without comparing them to a statement first.",
         confirmLabel: "Mark all matched",
         tone: "primary",
       }))
