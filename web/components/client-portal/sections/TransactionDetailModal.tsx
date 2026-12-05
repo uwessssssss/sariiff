@@ -44,9 +44,11 @@ export function TransactionDetailModal({ vm }: { vm: ClientUserDashboardVM }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="fixed inset-0 z-50 bg-slate-900/40"
+              // The backdrop holds the pop-up (not side by side), so the shared pop-up handling
+              // (Escape, Tab kept inside, square box, shadow) applies here too (6 Dec 2026).
+              className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4"
               onClick={() => setSelectedTransaction(null)}
-            />
+            >
             <motion.div
               key="txn-dialog"
               role="dialog"
@@ -57,7 +59,8 @@ export function TransactionDetailModal({ vm }: { vm: ClientUserDashboardVM }) {
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.15 }}
               onKeyDown={(e: any) => e.key === "Escape" && setSelectedTransaction(null)}
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-2xl bg-white sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-slate-200"
+              onClick={(e: any) => e.stopPropagation()}
+              className="max-h-[90vh] w-full overflow-y-auto bg-white sm:max-w-md"
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
@@ -137,6 +140,7 @@ export function TransactionDetailModal({ vm }: { vm: ClientUserDashboardVM }) {
                   Copy details
                 </button>
               </div>
+            </motion.div>
             </motion.div>
           </>
         );

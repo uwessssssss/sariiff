@@ -315,7 +315,7 @@ async function discoverConfirms(page, view, reopen) {
       const all = [...document.querySelectorAll("button, [role=button]")]
         .filter((b) => (b.offsetParent !== null) && !b.disabled && !inDialog(b) && !b.closest("nav,aside"))
         .map((b) => ({ b, label: (b.innerText || b.getAttribute("aria-label") || b.title || "").trim().replace(/\s+/g, " ").slice(0, 40) }))
-        .filter((x) => x.label && R.test(x.label));
+        .filter((x) => x.label && R.test(x.label) && x.label.length <= 30 && !x.label.includes(":"));   // a button, not a clickable transaction row
       return all.map((x) => x.label);
     }, DESTROY.source);
     // one of each kind: "Delete", "Remove Grace", "Switch off" …, keyed by the first word

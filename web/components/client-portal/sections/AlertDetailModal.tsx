@@ -15,15 +15,20 @@ export function AlertDetailModal({ vm }: { vm: ClientUserDashboardVM }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+              // The backdrop holds the pop-up, so the shared pop-up handling applies (6 Dec 2026).
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
               onClick={() => setSelectedAlert(null)}
-            />
+            >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white shadow-2xl z-50 max-h-[90vh] overflow-y-auto"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Alert details"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg bg-white shadow-2xl max-h-[90vh] overflow-y-auto"
             >
               {(() => {
                 const AlertIcon = getAlertIcon(selectedAlert.type);
@@ -132,6 +137,7 @@ export function AlertDetailModal({ vm }: { vm: ClientUserDashboardVM }) {
                   </>
                 );
               })()}
+            </motion.div>
             </motion.div>
           </>
         )}
