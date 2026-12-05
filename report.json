@@ -1,0 +1,6094 @@
+{
+  "screens": [
+    {
+      "view": "desktop · Login",
+      "shot": "001-desktop-login.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          247
+        ],
+        [
+          "18px",
+          76
+        ],
+        [
+          "16px",
+          55
+        ],
+        [
+          "30px",
+          7
+        ],
+        [
+          "20px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          181
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          76
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          60
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          29
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          22
+        ],
+        [
+          "rgb(255, 255, 255)",
+          12
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          10
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 546,
+          "contentLeft": 796,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Login – phone number",
+      "shot": "002-desktop-login-phone-number.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "18px",
+          76
+        ],
+        [
+          "16px",
+          69
+        ],
+        [
+          "14px",
+          49
+        ],
+        [
+          "30px",
+          7
+        ],
+        [
+          "20px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.869 0.022 252.894)",
+          76
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          75
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          19
+        ],
+        [
+          "rgb(255, 255, 255)",
+          14
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          12
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          10
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 546,
+          "contentLeft": 796,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office dashboard",
+      "shot": "003-desktop-office-dashboard.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          2538
+        ],
+        [
+          "12px",
+          998
+        ],
+        [
+          "16px",
+          67
+        ],
+        [
+          "18px",
+          26
+        ],
+        [
+          "24px",
+          18
+        ],
+        [
+          "30px",
+          8
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          1197
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          716
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          613
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          265
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          190
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          177
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          119
+        ],
+        [
+          "rgb(51, 65, 85)",
+          105
+        ],
+        [
+          "oklch(0.473 0.137 46.201)",
+          96
+        ],
+        [
+          "rgb(15, 23, 42)",
+          59
+        ],
+        [
+          "rgb(255, 255, 255)",
+          45
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          28
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office clients",
+      "shot": "005-desktop-office-clients.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          330
+        ],
+        [
+          "12px",
+          310
+        ],
+        [
+          "16px",
+          54
+        ],
+        [
+          "24px",
+          10
+        ]
+      ],
+      "textColours": [
+        [
+          "rgb(255, 255, 255)",
+          126
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          121
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          120
+        ],
+        [
+          "rgb(51, 65, 85)",
+          65
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          58
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          47
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          34
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          32
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          25
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          23
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          9
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office cash",
+      "shot": "011-desktop-office-cash.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1490
+        ],
+        [
+          "12px",
+          824
+        ],
+        [
+          "16px",
+          337
+        ],
+        [
+          "18px",
+          34
+        ],
+        [
+          "24px",
+          30
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          877
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          540
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          305
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          235
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          205
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          116
+        ],
+        [
+          "rgb(51, 65, 85)",
+          116
+        ],
+        [
+          "rgb(255, 255, 255)",
+          112
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          95
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          45
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "rgb(15, 23, 42)",
+          20
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office banks",
+      "shot": "017-desktop-office-banks.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          283
+        ],
+        [
+          "12px",
+          192
+        ],
+        [
+          "16px",
+          80
+        ],
+        [
+          "24px",
+          13
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.869 0.022 252.894)",
+          115
+        ],
+        [
+          "rgb(51, 65, 85)",
+          99
+        ],
+        [
+          "rgb(255, 255, 255)",
+          68
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          66
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          56
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          48
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          31
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          24
+        ],
+        [
+          "rgb(15, 23, 42)",
+          12
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          11
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          10
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office mpesa",
+      "shot": "023-desktop-office-mpesa.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          628
+        ],
+        [
+          "12px",
+          513
+        ],
+        [
+          "24px",
+          51
+        ],
+        [
+          "16px",
+          45
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          403
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          182
+        ],
+        [
+          "rgb(255, 255, 255)",
+          117
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          116
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          115
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          87
+        ],
+        [
+          "rgb(51, 65, 85)",
+          65
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          33
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          32
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.596 0.145 163.225)",
+          22
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          19
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office expenses",
+      "shot": "029-desktop-office-expenses.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          237
+        ],
+        [
+          "12px",
+          127
+        ],
+        [
+          "18px",
+          18
+        ],
+        [
+          "30px",
+          10
+        ],
+        [
+          "24px",
+          8
+        ],
+        [
+          "16px",
+          5
+        ],
+        [
+          "20px",
+          2
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.869 0.022 252.894)",
+          120
+        ],
+        [
+          "rgb(255, 255, 255)",
+          53
+        ],
+        [
+          "oklch(0.551 0.027 264.364)",
+          50
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          41
+        ],
+        [
+          "oklch(0.21 0.034 264.665)",
+          39
+        ],
+        [
+          "oklch(0.97 0.014 254.604)",
+          31
+        ],
+        [
+          "rgb(51, 65, 85)",
+          30
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          10
+        ],
+        [
+          "oklch(0.373 0.034 259.733)",
+          7
+        ],
+        [
+          "oklch(0.446 0.03 256.802)",
+          1
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office income",
+      "shot": "033-desktop-office-income.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          506
+        ],
+        [
+          "12px",
+          103
+        ],
+        [
+          "16px",
+          41
+        ],
+        [
+          "20px",
+          20
+        ],
+        [
+          "24px",
+          6
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          134
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          126
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          122
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          122
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          84
+        ],
+        [
+          "rgb(255, 255, 255)",
+          36
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          27
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office exchange",
+      "shot": "037-desktop-office-exchange.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          636
+        ],
+        [
+          "12px",
+          269
+        ],
+        [
+          "24px",
+          51
+        ],
+        [
+          "18px",
+          21
+        ],
+        [
+          "16px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.21 0.034 264.665)",
+          228
+        ],
+        [
+          "oklch(0.446 0.03 256.802)",
+          185
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          120
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          74
+        ],
+        [
+          "oklch(0.97 0.014 254.604)",
+          67
+        ],
+        [
+          "rgb(255, 255, 255)",
+          63
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          49
+        ],
+        [
+          "rgb(51, 65, 85)",
+          48
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          44
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          44
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          18
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office reconciliation",
+      "shot": "044-desktop-office-reconciliation.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          237
+        ],
+        [
+          "16px",
+          194
+        ],
+        [
+          "12px",
+          49
+        ],
+        [
+          "20px",
+          46
+        ],
+        [
+          "24px",
+          22
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          136
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          114
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          80
+        ],
+        [
+          "rgb(255, 255, 255)",
+          79
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          53
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          37
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          16
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          8
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office invoices",
+      "shot": "046-desktop-office-invoices.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          245
+        ],
+        [
+          "12px",
+          173
+        ],
+        [
+          "16px",
+          51
+        ],
+        [
+          "18px",
+          13
+        ],
+        [
+          "24px",
+          8
+        ],
+        [
+          "30px",
+          1
+        ],
+        [
+          "20px",
+          1
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.869 0.022 252.894)",
+          136
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          130
+        ],
+        [
+          "rgb(51, 65, 85)",
+          50
+        ],
+        [
+          "rgb(255, 255, 255)",
+          45
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          45
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          38
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          33
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          9
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office reports",
+      "shot": "050-desktop-office-reports.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          2790
+        ],
+        [
+          "12px",
+          1617
+        ],
+        [
+          "18px",
+          95
+        ],
+        [
+          "30px",
+          48
+        ],
+        [
+          "24px",
+          19
+        ],
+        [
+          "16px",
+          11
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          1633
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          724
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          523
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          481
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          470
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          285
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          131
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          121
+        ],
+        [
+          "rgb(15, 23, 42)",
+          103
+        ],
+        [
+          "rgb(51, 65, 85)",
+          40
+        ],
+        [
+          "rgb(255, 255, 255)",
+          30
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office settings",
+      "shot": "051-desktop-office-settings.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          838
+        ],
+        [
+          "12px",
+          379
+        ],
+        [
+          "16px",
+          146
+        ],
+        [
+          "18px",
+          128
+        ],
+        [
+          "24px",
+          10
+        ],
+        [
+          "30px",
+          1
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          536
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          239
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          232
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          120
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          116
+        ],
+        [
+          "rgb(255, 255, 255)",
+          114
+        ],
+        [
+          "rgb(51, 65, 85)",
+          65
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          37
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          11
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          6
+        ],
+        [
+          "oklch(0.596 0.145 163.225)",
+          1
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Office staff",
+      "shot": "056-desktop-office-staff.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          5402
+        ],
+        [
+          "12px",
+          559
+        ],
+        [
+          "24px",
+          46
+        ],
+        [
+          "16px",
+          38
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.372 0.044 257.287)",
+          2483
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          2452
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          622
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          260
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          112
+        ],
+        [
+          "rgb(255, 255, 255)",
+          44
+        ],
+        [
+          "oklch(0.473 0.137 46.201)",
+          28
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          13
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Overview",
+      "shot": "060-desktop-admin-overview.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          721
+        ],
+        [
+          "16px",
+          95
+        ],
+        [
+          "12px",
+          62
+        ],
+        [
+          "24px",
+          17
+        ],
+        [
+          "18px",
+          2
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          498
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          219
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          61
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          34
+        ],
+        [
+          "rgb(255, 255, 255)",
+          26
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          19
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          11
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          4
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Bureaus",
+      "shot": "062-desktop-admin-bureaus.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          364
+        ],
+        [
+          "12px",
+          153
+        ],
+        [
+          "24px",
+          7
+        ],
+        [
+          "16px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          264
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          131
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          62
+        ],
+        [
+          "rgb(255, 255, 255)",
+          35
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          9
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          3
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Security",
+      "shot": "070-desktop-admin-security.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          693
+        ],
+        [
+          "16px",
+          93
+        ],
+        [
+          "12px",
+          49
+        ],
+        [
+          "24px",
+          13
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          352
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          196
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          180
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          61
+        ],
+        [
+          "rgb(255, 255, 255)",
+          26
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          6
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          2
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Financial",
+      "shot": "072-desktop-admin-financial.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          473
+        ],
+        [
+          "16px",
+          60
+        ],
+        [
+          "12px",
+          40
+        ],
+        [
+          "24px",
+          33
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          293
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          157
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          60
+        ],
+        [
+          "rgb(255, 255, 255)",
+          41
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          15
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          10
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          5
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Analytics",
+      "shot": "073-desktop-admin-analytics.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          333
+        ],
+        [
+          "16px",
+          60
+        ],
+        [
+          "24px",
+          29
+        ],
+        [
+          "12px",
+          25
+        ],
+        [
+          "20px",
+          7
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          251
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          86
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          60
+        ],
+        [
+          "rgb(255, 255, 255)",
+          27
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          5
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Audit log",
+      "shot": "074-desktop-admin-audit-log.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          7055
+        ],
+        [
+          "12px",
+          358
+        ],
+        [
+          "16px",
+          20
+        ],
+        [
+          "24px",
+          9
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          6691
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          488
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          126
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          60
+        ],
+        [
+          "rgb(255, 255, 255)",
+          27
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          15
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          10
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin Cashier seats",
+      "shot": "075-desktop-admin-cashier-seats.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          463
+        ],
+        [
+          "12px",
+          128
+        ],
+        [
+          "24px",
+          13
+        ],
+        [
+          "16px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          186
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          184
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          103
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          56
+        ],
+        [
+          "rgb(255, 255, 255)",
+          43
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          12
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Admin System",
+      "shot": "076-desktop-admin-system.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1603
+        ],
+        [
+          "12px",
+          612
+        ],
+        [
+          "16px",
+          54
+        ],
+        [
+          "24px",
+          13
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          1427
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          629
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          80
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          63
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          25
+        ],
+        [
+          "rgb(255, 255, 255)",
+          24
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          21
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          13
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 245,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Client Dashboard",
+      "shot": "077-desktop-client-dashboard.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1397
+        ],
+        [
+          "12px",
+          197
+        ],
+        [
+          "16px",
+          43
+        ],
+        [
+          "18px",
+          26
+        ],
+        [
+          "24px",
+          10
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          1012
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          402
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          72
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          46
+        ],
+        [
+          "rgb(255, 255, 255)",
+          45
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          32
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          30
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          20
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          14
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 344,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Client Statements",
+      "shot": "078-desktop-client-statements.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          833
+        ],
+        [
+          "12px",
+          270
+        ],
+        [
+          "24px",
+          10
+        ],
+        [
+          "16px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          630
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          298
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          81
+        ],
+        [
+          "rgb(255, 255, 255)",
+          40
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          31
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          30
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          8
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 344,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Client Alerts",
+      "shot": "079-desktop-client-alerts.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "16px",
+          687
+        ],
+        [
+          "14px",
+          148
+        ],
+        [
+          "18px",
+          80
+        ],
+        [
+          "12px",
+          31
+        ],
+        [
+          "24px",
+          22
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          748
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          102
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          35
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          30
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          29
+        ],
+        [
+          "rgb(255, 255, 255)",
+          24
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 344,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Client Analytics",
+      "shot": "080-desktop-client-analytics.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          195
+        ],
+        [
+          "16px",
+          136
+        ],
+        [
+          "12px",
+          98
+        ],
+        [
+          "18px",
+          69
+        ],
+        [
+          "24px",
+          34
+        ],
+        [
+          "20px",
+          20
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          241
+        ],
+        [
+          "rgb(255, 255, 255)",
+          133
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          37
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          32
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          30
+        ],
+        [
+          "oklch(0.491 0.27 292.581)",
+          21
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          19
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          18
+        ],
+        [
+          "oklch(0.525 0.223 3.958)",
+          15
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 344,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "desktop · Client Profile",
+      "shot": "081-desktop-client-profile.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "12px",
+          180
+        ],
+        [
+          "16px",
+          158
+        ],
+        [
+          "14px",
+          142
+        ],
+        [
+          "20px",
+          54
+        ],
+        [
+          "24px",
+          43
+        ],
+        [
+          "30px",
+          10
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          227
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          107
+        ],
+        [
+          "rgb(255, 255, 255)",
+          70
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          53
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          34
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          30
+        ],
+        [
+          "oklch(0.525 0.223 3.958)",
+          20
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          18
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          15
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          7
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": {
+          "width": 192,
+          "contentLeft": 344,
+          "overlap": false
+        }
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Login",
+      "shot": "083-phone-login.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          237
+        ],
+        [
+          "16px",
+          55
+        ],
+        [
+          "30px",
+          7
+        ],
+        [
+          "20px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          181
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          60
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          29
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          27
+        ],
+        [
+          "rgb(255, 255, 255)",
+          7
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Login – phone number",
+      "shot": "084-phone-login-phone-number.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "16px",
+          69
+        ],
+        [
+          "14px",
+          39
+        ],
+        [
+          "30px",
+          7
+        ],
+        [
+          "20px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          75
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          24
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          12
+        ],
+        [
+          "rgb(255, 255, 255)",
+          9
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office dashboard",
+      "shot": "085-phone-office-dashboard.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1635
+        ],
+        [
+          "12px",
+          1076
+        ],
+        [
+          "16px",
+          90
+        ],
+        [
+          "24px",
+          18
+        ],
+        [
+          "30px",
+          8
+        ],
+        [
+          "18px",
+          3
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          1202
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          935
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          190
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          177
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          104
+        ],
+        [
+          "oklch(0.473 0.137 46.201)",
+          96
+        ],
+        [
+          "rgb(51, 65, 85)",
+          44
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          28
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          20
+        ],
+        [
+          "rgb(255, 255, 255)",
+          18
+        ],
+        [
+          "rgb(15, 23, 42)",
+          9
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          7
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "button \"Open daily report\" 121×20"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office clients",
+      "shot": "088-phone-office-clients.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "12px",
+          285
+        ],
+        [
+          "14px",
+          193
+        ],
+        [
+          "16px",
+          37
+        ],
+        [
+          "24px",
+          10
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          120
+        ],
+        [
+          "rgb(255, 255, 255)",
+          105
+        ],
+        [
+          "rgb(51, 65, 85)",
+          65
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          58
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          47
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          39
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          32
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          23
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          9
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          9
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          9
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          8
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office cash",
+      "shot": "094-phone-office-cash.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1353
+        ],
+        [
+          "12px",
+          799
+        ],
+        [
+          "16px",
+          337
+        ],
+        [
+          "18px",
+          34
+        ],
+        [
+          "24px",
+          30
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          882
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          540
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          305
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          235
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          205
+        ],
+        [
+          "rgb(51, 65, 85)",
+          116
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          95
+        ],
+        [
+          "rgb(255, 255, 255)",
+          86
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          45
+        ],
+        [
+          "rgb(15, 23, 42)",
+          20
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          18
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office banks",
+      "shot": "101-phone-office-banks.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "12px",
+          167
+        ],
+        [
+          "14px",
+          146
+        ],
+        [
+          "16px",
+          60
+        ],
+        [
+          "24px",
+          13
+        ]
+      ],
+      "textColours": [
+        [
+          "rgb(51, 65, 85)",
+          99
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          66
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          61
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          48
+        ],
+        [
+          "rgb(255, 255, 255)",
+          41
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          31
+        ],
+        [
+          "rgb(15, 23, 42)",
+          12
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          11
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          10
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          4
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          3
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office mpesa",
+      "shot": "107-phone-office-mpesa.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          491
+        ],
+        [
+          "12px",
+          488
+        ],
+        [
+          "24px",
+          51
+        ],
+        [
+          "16px",
+          32
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          403
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          187
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          115
+        ],
+        [
+          "rgb(255, 255, 255)",
+          91
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          87
+        ],
+        [
+          "rgb(51, 65, 85)",
+          65
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          33
+        ],
+        [
+          "oklch(0.596 0.145 163.225)",
+          22
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          19
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          19
+        ],
+        [
+          "rgb(15, 23, 42)",
+          12
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          9
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office expenses",
+      "shot": "113-phone-office-expenses.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "12px",
+          102
+        ],
+        [
+          "14px",
+          100
+        ],
+        [
+          "18px",
+          18
+        ],
+        [
+          "30px",
+          10
+        ],
+        [
+          "24px",
+          8
+        ],
+        [
+          "16px",
+          5
+        ],
+        [
+          "20px",
+          2
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.551 0.027 264.364)",
+          50
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          41
+        ],
+        [
+          "oklch(0.21 0.034 264.665)",
+          39
+        ],
+        [
+          "rgb(255, 255, 255)",
+          31
+        ],
+        [
+          "oklch(0.97 0.014 254.604)",
+          31
+        ],
+        [
+          "rgb(51, 65, 85)",
+          30
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          15
+        ],
+        [
+          "oklch(0.373 0.034 259.733)",
+          7
+        ],
+        [
+          "oklch(0.446 0.03 256.802)",
+          1
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office income",
+      "shot": "118-phone-office-income.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          369
+        ],
+        [
+          "12px",
+          78
+        ],
+        [
+          "16px",
+          41
+        ],
+        [
+          "20px",
+          20
+        ],
+        [
+          "24px",
+          6
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          139
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          126
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          122
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          84
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          27
+        ],
+        [
+          "rgb(255, 255, 255)",
+          16
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office exchange",
+      "shot": "123-phone-office-exchange.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          499
+        ],
+        [
+          "12px",
+          244
+        ],
+        [
+          "24px",
+          51
+        ],
+        [
+          "18px",
+          21
+        ],
+        [
+          "16px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.21 0.034 264.665)",
+          228
+        ],
+        [
+          "oklch(0.446 0.03 256.802)",
+          185
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          74
+        ],
+        [
+          "oklch(0.97 0.014 254.604)",
+          67
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          49
+        ],
+        [
+          "rgb(51, 65, 85)",
+          48
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          44
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          44
+        ],
+        [
+          "rgb(255, 255, 255)",
+          41
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          18
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          13
+        ],
+        [
+          "oklch(0.596 0.145 163.225)",
+          9
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office reconciliation",
+      "shot": "131-phone-office-reconciliation.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "16px",
+          165
+        ],
+        [
+          "14px",
+          64
+        ],
+        [
+          "20px",
+          46
+        ],
+        [
+          "12px",
+          24
+        ],
+        [
+          "24px",
+          22
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          120
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          85
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          53
+        ],
+        [
+          "rgb(255, 255, 255)",
+          22
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          17
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          16
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          8
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office invoices",
+      "shot": "134-phone-office-invoices.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "12px",
+          148
+        ],
+        [
+          "14px",
+          108
+        ],
+        [
+          "16px",
+          51
+        ],
+        [
+          "18px",
+          13
+        ],
+        [
+          "24px",
+          8
+        ],
+        [
+          "30px",
+          1
+        ],
+        [
+          "20px",
+          1
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          130
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          50
+        ],
+        [
+          "rgb(51, 65, 85)",
+          50
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          38
+        ],
+        [
+          "rgb(255, 255, 255)",
+          23
+        ],
+        [
+          "oklch(0.869 0.022 252.894)",
+          16
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          9
+        ],
+        [
+          "oklch(0.704 0.04 256.788)",
+          8
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "button \"Mark Sent\" 80×20",
+        "button \"Cancel\" 60×20"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office reports",
+      "shot": "139-phone-office-reports.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          2653
+        ],
+        [
+          "12px",
+          1592
+        ],
+        [
+          "18px",
+          95
+        ],
+        [
+          "30px",
+          48
+        ],
+        [
+          "24px",
+          19
+        ],
+        [
+          "16px",
+          11
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          1638
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          724
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          523
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          481
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          470
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          285
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          131
+        ],
+        [
+          "rgb(15, 23, 42)",
+          103
+        ],
+        [
+          "rgb(51, 65, 85)",
+          40
+        ],
+        [
+          "rgb(255, 255, 255)",
+          9
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          8
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office settings",
+      "shot": "141-phone-office-settings.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          701
+        ],
+        [
+          "12px",
+          354
+        ],
+        [
+          "16px",
+          146
+        ],
+        [
+          "18px",
+          128
+        ],
+        [
+          "24px",
+          10
+        ],
+        [
+          "30px",
+          1
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          536
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          239
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          237
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          116
+        ],
+        [
+          "rgb(255, 255, 255)",
+          92
+        ],
+        [
+          "rgb(51, 65, 85)",
+          65
+        ],
+        [
+          "oklch(0.279 0.041 260.031)",
+          37
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          11
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          6
+        ],
+        [
+          "oklch(0.596 0.145 163.225)",
+          1
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "input \"Auto Reconciliation\" 1×1",
+        "input \"Email Notifications\" 1×1"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Office staff",
+      "shot": "147-phone-office-staff.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          5195
+        ],
+        [
+          "12px",
+          534
+        ],
+        [
+          "24px",
+          46
+        ],
+        [
+          "16px",
+          38
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          2449
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          2421
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          622
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          260
+        ],
+        [
+          "oklch(0.473 0.137 46.201)",
+          28
+        ],
+        [
+          "rgb(255, 255, 255)",
+          14
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          13
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "button \"Lock the rate\" 113×20"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Overview",
+      "shot": "152-phone-admin-overview.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          647
+        ],
+        [
+          "16px",
+          101
+        ],
+        [
+          "12px",
+          37
+        ],
+        [
+          "24px",
+          17
+        ],
+        [
+          "18px",
+          2
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          506
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          230
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          34
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          19
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          11
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          4
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "button \"All bureaus\" 77×20"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Bureaus",
+      "shot": "154-phone-admin-bureaus.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          289
+        ],
+        [
+          "12px",
+          128
+        ],
+        [
+          "16px",
+          11
+        ],
+        [
+          "24px",
+          7
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          271
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          142
+        ],
+        [
+          "rgb(255, 255, 255)",
+          10
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          9
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          3
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Security",
+      "shot": "162-phone-admin-security.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          619
+        ],
+        [
+          "16px",
+          99
+        ],
+        [
+          "12px",
+          24
+        ],
+        [
+          "24px",
+          13
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          360
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          207
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          180
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          6
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          2
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Financial",
+      "shot": "164-phone-admin-financial.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          400
+        ],
+        [
+          "16px",
+          66
+        ],
+        [
+          "24px",
+          33
+        ],
+        [
+          "12px",
+          15
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          302
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          168
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          15
+        ],
+        [
+          "rgb(255, 255, 255)",
+          14
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          10
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          5
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Analytics",
+      "shot": "165-phone-admin-analytics.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          260
+        ],
+        [
+          "16px",
+          66
+        ],
+        [
+          "24px",
+          29
+        ],
+        [
+          "20px",
+          7
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          260
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          97
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          5
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Audit log",
+      "shot": "166-phone-admin-audit-log.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          7309
+        ],
+        [
+          "12px",
+          321
+        ],
+        [
+          "16px",
+          26
+        ],
+        [
+          "24px",
+          9
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          7050
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          518
+        ],
+        [
+          "oklch(0.577 0.245 27.325)",
+          72
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          15
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          10
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin Cashier seats",
+      "shot": "167-phone-admin-cashier-seats.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          394
+        ],
+        [
+          "12px",
+          103
+        ],
+        [
+          "24px",
+          13
+        ],
+        [
+          "16px",
+          11
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.554 0.046 257.417)",
+          199
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          195
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          103
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          12
+        ],
+        [
+          "rgb(255, 255, 255)",
+          12
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Admin System",
+      "shot": "168-phone-admin-system.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1528
+        ],
+        [
+          "12px",
+          605
+        ],
+        [
+          "16px",
+          60
+        ],
+        [
+          "24px",
+          13
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.208 0.042 265.755)",
+          1439
+        ],
+        [
+          "oklch(0.554 0.046 257.417)",
+          653
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          80
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          21
+        ],
+        [
+          "oklch(0.446 0.043 257.281)",
+          13
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "input \"\" 14×16"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Client Dashboard",
+      "shot": "169-phone-client-dashboard.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          1290
+        ],
+        [
+          "12px",
+          166
+        ],
+        [
+          "16px",
+          43
+        ],
+        [
+          "18px",
+          26
+        ],
+        [
+          "24px",
+          10
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          1006
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          401
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          46
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          26
+        ],
+        [
+          "oklch(0.505 0.213 27.518)",
+          24
+        ],
+        [
+          "rgb(255, 255, 255)",
+          18
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          14
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [
+        "button \"See all\" 46×20",
+        "button \"See all\" 46×20"
+      ],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Client Statements",
+      "shot": "170-phone-client-statements.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          868
+        ],
+        [
+          "12px",
+          164
+        ],
+        [
+          "24px",
+          10
+        ],
+        [
+          "16px",
+          5
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          553
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          394
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          88
+        ],
+        [
+          "rgb(255, 255, 255)",
+          12
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Client Alerts",
+      "shot": "171-phone-client-alerts.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "16px",
+          687
+        ],
+        [
+          "14px",
+          95
+        ],
+        [
+          "18px",
+          80
+        ],
+        [
+          "24px",
+          22
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          748
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          107
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          29
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Client Analytics",
+      "shot": "172-phone-client-analytics.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "14px",
+          142
+        ],
+        [
+          "16px",
+          136
+        ],
+        [
+          "18px",
+          69
+        ],
+        [
+          "12px",
+          67
+        ],
+        [
+          "24px",
+          34
+        ],
+        [
+          "20px",
+          20
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          241
+        ],
+        [
+          "rgb(255, 255, 255)",
+          106
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          42
+        ],
+        [
+          "oklch(0.491 0.27 292.581)",
+          21
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          19
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          18
+        ],
+        [
+          "oklch(0.525 0.223 3.958)",
+          15
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    },
+    {
+      "view": "phone · Client Profile",
+      "shot": "173-phone-client-profile.jpg",
+      "axe": [],
+      "fontSizes": [
+        [
+          "16px",
+          158
+        ],
+        [
+          "12px",
+          149
+        ],
+        [
+          "14px",
+          89
+        ],
+        [
+          "20px",
+          54
+        ],
+        [
+          "24px",
+          43
+        ],
+        [
+          "30px",
+          10
+        ]
+      ],
+      "textColours": [
+        [
+          "oklch(0.446 0.043 257.281)",
+          227
+        ],
+        [
+          "oklch(0.208 0.042 265.755)",
+          112
+        ],
+        [
+          "oklch(0.508 0.118 165.612)",
+          53
+        ],
+        [
+          "rgb(255, 255, 255)",
+          45
+        ],
+        [
+          "oklch(0.525 0.223 3.958)",
+          20
+        ],
+        [
+          "oklch(0.488 0.243 264.376)",
+          18
+        ],
+        [
+          "oklch(0.546 0.245 262.881)",
+          15
+        ],
+        [
+          "oklch(0.555 0.163 48.998)",
+          7
+        ],
+        [
+          "oklch(0.372 0.044 257.287)",
+          6
+        ]
+      ],
+      "offScale": [],
+      "layout": {
+        "pageScrollsSideways": 0,
+        "overflow": [],
+        "clipped": [],
+        "sidebar": null
+      },
+      "smallTargets": [],
+      "sideScroll": null
+    }
+  ],
+  "modals": [
+    {
+      "view": "desktop · Office dashboard",
+      "name": "desktop · Office dashboard › New transaction",
+      "shot": "004-modal-desktop-office-dashboard-new-transaction.jpg",
+      "id": "sarif-audit-dialog-87e49",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office clients",
+      "name": "desktop · Office clients › Add client",
+      "shot": "006-modal-desktop-office-clients-add-client.jpg",
+      "id": "sarif-audit-dialog-wo3kt",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add New Client",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office clients",
+      "name": "desktop · Office clients › Statement › Reverse TXN-20261206-0007 (confirm)",
+      "shot": "008-modal-desktop-office-clients-statement-reverse-txn-20261206-0007-c.jpg",
+      "id": "sarif-audit-dialog-3czvf",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reverse transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office clients",
+      "name": "desktop · Office clients › Statement",
+      "shot": "007-modal-desktop-office-clients-statement.jpg",
+      "id": "sarif-audit-dialog-a2ee0",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Brian Okello",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office clients",
+      "name": "desktop · Office clients › Edit › Delete client (confirm)",
+      "shot": "010-modal-desktop-office-clients-edit-delete-client-confirm.jpg",
+      "id": "sarif-audit-dialog-s7mde",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Client",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": [
+            ".bg-red-800 ::   Element has insufficient color contrast of 1.23 (foreground color: #334155, background color: #9f0712, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "view": "desktop · Office clients",
+      "name": "desktop · Office clients › Edit",
+      "shot": "009-modal-desktop-office-clients-edit.jpg",
+      "id": "sarif-audit-dialog-g6o8i",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Brian Okello",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office cash",
+      "name": "desktop · Office cash › Add account",
+      "shot": "012-modal-desktop-office-cash-add-account.jpg",
+      "id": "sarif-audit-dialog-rj58f",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add Cash Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office cash",
+      "name": "desktop · Office cash › Statement",
+      "shot": "013-modal-desktop-office-cash-statement.jpg",
+      "id": "sarif-audit-dialog-6cqwv",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Cash USD",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office cash",
+      "name": "desktop · Office cash › Edit",
+      "shot": "014-modal-desktop-office-cash-edit.jpg",
+      "id": "sarif-audit-dialog-1basd",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Cash Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office cash",
+      "name": "desktop · Office cash › View",
+      "shot": "015-modal-desktop-office-cash-view.jpg",
+      "id": "sarif-audit-dialog-45d6o",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Transaction Details",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office cash",
+      "name": "desktop · Office cash › Delete (confirm)",
+      "shot": "016-modal-desktop-office-cash-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-qsy75",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Cash Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office banks",
+      "name": "desktop · Office banks › Add bank account",
+      "shot": "018-modal-desktop-office-banks-add-bank-account.jpg",
+      "id": "sarif-audit-dialog-6aksv",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add New Bank Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office banks",
+      "name": "desktop · Office banks › Statement › Reverse FLOAT-TXN (confirm)",
+      "shot": "020-modal-desktop-office-banks-statement-reverse-float-txn-confirm.jpg",
+      "id": "sarif-audit-dialog-w6ywb",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reverse transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office banks",
+      "name": "desktop · Office banks › Statement",
+      "shot": "019-modal-desktop-office-banks-statement.jpg",
+      "id": "sarif-audit-dialog-mnvjw",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Stanbic Bank – 9030012345678",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office banks",
+      "name": "desktop · Office banks › Edit",
+      "shot": "021-modal-desktop-office-banks-edit.jpg",
+      "id": "sarif-audit-dialog-k9hdc",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Bank Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": [
+            ".px-2\\.5 ::   Element has insufficient color contrast of 1.17 (foreground color: #334155, background color: #193cb8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "view": "desktop · Office banks",
+      "name": "desktop · Office banks › Delete (confirm)",
+      "shot": "022-modal-desktop-office-banks-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-j1kpe",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office mpesa",
+      "name": "desktop · Office mpesa › Add agent",
+      "shot": "024-modal-desktop-office-mpesa-add-agent.jpg",
+      "id": "sarif-audit-dialog-kve62",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add mobile money agent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office mpesa",
+      "name": "desktop · Office mpesa › Statement › Reverse TXN-20261206-0011 (confirm)",
+      "shot": "026-modal-desktop-office-mpesa-statement-reverse-txn-20261206-0011-con.jpg",
+      "id": "sarif-audit-dialog-5wfsu",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reverse transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office mpesa",
+      "name": "desktop · Office mpesa › Statement",
+      "shot": "025-modal-desktop-office-mpesa-statement.jpg",
+      "id": "sarif-audit-dialog-oe81w",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Mpesa Agent – E2E-MP-1",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office mpesa",
+      "name": "desktop · Office mpesa › Edit",
+      "shot": "027-modal-desktop-office-mpesa-edit.jpg",
+      "id": "sarif-audit-dialog-wgybw",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit mobile money agent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": [
+            ".bg-blue-800 ::   Element has insufficient color contrast of 1.17 (foreground color: #334155, background color: #193cb8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "view": "desktop · Office mpesa",
+      "name": "desktop · Office mpesa › Delete (confirm)",
+      "shot": "028-modal-desktop-office-mpesa-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-aje66",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete mobile money agent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office expenses",
+      "name": "desktop · Office expenses › Record Expense",
+      "shot": "030-modal-desktop-office-expenses-record-expense.jpg",
+      "id": "sarif-audit-dialog-brtdz",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Record New Expense",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office expenses",
+      "name": "desktop · Office expenses › View › Delete (confirm)",
+      "shot": "032-modal-desktop-office-expenses-view-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-gev4w",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Expense?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office expenses",
+      "name": "desktop · Office expenses › View",
+      "shot": "031-modal-desktop-office-expenses-view.jpg",
+      "id": "sarif-audit-dialog-he1ex",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Office Rent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office income",
+      "name": "desktop · Office income › New income account",
+      "shot": "034-modal-desktop-office-income-new-income-account.jpg",
+      "id": "sarif-audit-dialog-voduq",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New income account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office income",
+      "name": "desktop · Office income › Record income",
+      "shot": "035-modal-desktop-office-income-record-income.jpg",
+      "id": "sarif-audit-dialog-g9sy3",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Record income",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office income",
+      "name": "desktop · Office income › Reverse (confirm)",
+      "shot": "036-modal-desktop-office-income-reverse-confirm.jpg",
+      "id": "sarif-audit-dialog-vppcg",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reverse TXN-2026-000015?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office exchange",
+      "name": "desktop · Office exchange › New exchange",
+      "shot": "038-modal-desktop-office-exchange-new-exchange.jpg",
+      "id": "sarif-audit-dialog-9rvlc",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Exchange",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office exchange",
+      "name": "desktop · Office exchange › Fund Float Add UGX or foreign currency",
+      "shot": "039-modal-desktop-office-exchange-fund-float-add-ugx-or-foreign-curren.jpg",
+      "id": "sarif-audit-dialog-iglz7",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Fund Float",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office exchange",
+      "name": "desktop · Office exchange › Withdraw Transfer out",
+      "shot": "040-modal-desktop-office-exchange-withdraw-transfer-out.jpg",
+      "id": "sarif-audit-dialog-n3j4r",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Withdraw from Float",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office exchange",
+      "name": "desktop · Office exchange › Settle Profit UGX 1,508.2",
+      "shot": "041-modal-desktop-office-exchange-settle-profit-ugx-1-508-2.jpg",
+      "id": "sarif-audit-dialog-hcvm1",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Settle Profit",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office exchange",
+      "name": "desktop · Office exchange › View details",
+      "shot": "042-modal-desktop-office-exchange-view-details.jpg",
+      "id": "sarif-audit-dialog-5raew",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "EXC-2026-0006",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office reconciliation",
+      "name": "desktop · Office reconciliation › History",
+      "shot": "045-modal-desktop-office-reconciliation-history.jpg",
+      "id": "sarif-audit-dialog-enw4t",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reconciliation History",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office invoices",
+      "name": "desktop · Office invoices › Invoice details",
+      "shot": "047-modal-desktop-office-invoices-invoice-details.jpg",
+      "id": "sarif-audit-dialog-jhu8q",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Company Information",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office invoices",
+      "name": "desktop · Office invoices › Create Invoice",
+      "shot": "048-modal-desktop-office-invoices-create-invoice.jpg",
+      "id": "sarif-audit-dialog-qlskw",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Create New Invoice",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office invoices",
+      "name": "desktop · Office invoices › Delete (confirm)",
+      "shot": "049-modal-desktop-office-invoices-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-3befa",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete invoice INV-2026-0001?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office settings",
+      "name": "desktop · Office settings › Add Category",
+      "shot": "052-modal-desktop-office-settings-add-category.jpg",
+      "id": "sarif-audit-dialog-agvmp",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Expense Category",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office settings",
+      "name": "desktop · Office settings › Edit Category",
+      "shot": "053-modal-desktop-office-settings-edit-category.jpg",
+      "id": "sarif-audit-dialog-l8bpt",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Category",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office settings",
+      "name": "desktop · Office settings › Set Password",
+      "shot": "054-modal-desktop-office-settings-set-password.jpg",
+      "id": "sarif-audit-dialog-7zz2z",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Set Client Password",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office settings",
+      "name": "desktop · Office settings › Delete Category (confirm)",
+      "shot": "055-modal-desktop-office-settings-delete-category-confirm.jpg",
+      "id": "sarif-audit-dialog-iqysm",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Category",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office staff",
+      "name": "desktop · Office staff › Add cashier",
+      "shot": "057-modal-desktop-office-staff-add-cashier.jpg",
+      "id": "sarif-audit-dialog-toszg",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add cashier",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office staff",
+      "name": "desktop · Office staff › Edit",
+      "shot": "058-modal-desktop-office-staff-edit.jpg",
+      "id": "sarif-audit-dialog-v56a4",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Grace Nakato",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Office staff",
+      "name": "desktop · Office staff › Remove (confirm)",
+      "shot": "059-modal-desktop-office-staff-remove-confirm.jpg",
+      "id": "sarif-audit-dialog-ufrun",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Remove Grace Nakato?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Overview",
+      "name": "desktop · Admin Overview › Add IP",
+      "shot": "061-modal-desktop-admin-overview-add-ip.jpg",
+      "id": "sarif-audit-dialog-6wq8o",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Allow an address",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Bureaus",
+      "name": "desktop · Admin Bureaus › Add bureau",
+      "shot": "063-modal-desktop-admin-bureaus-add-bureau.jpg",
+      "id": "sarif-audit-dialog-3k9qe",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add a bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Bureaus",
+      "name": "desktop · Admin Bureaus › View Test Security Bureau",
+      "shot": "064-modal-desktop-admin-bureaus-view-test-security-bureau.jpg",
+      "id": "sarif-audit-dialog-fcjxv",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Security Bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Bureaus",
+      "name": "desktop · Admin Bureaus › View Test Kampala Bureau",
+      "shot": "065-modal-desktop-admin-bureaus-view-test-kampala-bureau.jpg",
+      "id": "sarif-audit-dialog-k9ele",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Kampala Bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Bureaus",
+      "name": "desktop · Admin Bureaus › View Alpha Forex Bureau",
+      "shot": "067-modal-desktop-admin-bureaus-view-alpha-forex-bureau.jpg",
+      "id": "sarif-audit-dialog-v2ek9",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Alpha Forex Bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Bureaus",
+      "name": "desktop · Admin Bureaus › Suspend Test Kampala Bureau (confirm)",
+      "shot": "069-modal-desktop-admin-bureaus-suspend-test-kampala-bureau-confirm.jpg",
+      "id": "sarif-audit-dialog-xnvnc",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Suspend bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Admin Security",
+      "name": "desktop · Admin Security › Add IP",
+      "shot": "071-modal-desktop-admin-security-add-ip.jpg",
+      "id": "sarif-audit-dialog-cq9jz",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Allow an address",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "desktop · Client Profile",
+      "name": "desktop · Client Profile › Change Password Update your login password",
+      "shot": "082-modal-desktop-client-profile-change-password-update-your-login-pas.jpg",
+      "id": "sarif-audit-dialog-f6k1u",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Change Password",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office dashboard",
+      "name": "phone · Office dashboard › New",
+      "shot": "086-modal-phone-office-dashboard-new.jpg",
+      "id": "sarif-audit-dialog-rxybt",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office dashboard",
+      "name": "phone · Office dashboard › New transaction",
+      "shot": "087-modal-phone-office-dashboard-new-transaction.jpg",
+      "id": "sarif-audit-dialog-qgkvq",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office clients",
+      "name": "phone · Office clients › New",
+      "shot": "089-modal-phone-office-clients-new.jpg",
+      "id": "sarif-audit-dialog-5ku13",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office clients",
+      "name": "phone · Office clients › Add client",
+      "shot": "090-modal-phone-office-clients-add-client.jpg",
+      "id": "sarif-audit-dialog-kal2w",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add New Client",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office clients",
+      "name": "phone · Office clients › Statement",
+      "shot": "091-modal-phone-office-clients-statement.jpg",
+      "id": "sarif-audit-dialog-mu7ky",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Brian Okello",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office clients",
+      "name": "phone · Office clients › Edit › Delete client (confirm)",
+      "shot": "093-modal-phone-office-clients-edit-delete-client-confirm.jpg",
+      "id": "sarif-audit-dialog-v2ys0",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Client",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": [
+            ".bg-red-800 ::   Element has insufficient color contrast of 1.23 (foreground color: #334155, background color: #9f0712, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "view": "phone · Office clients",
+      "name": "phone · Office clients › Edit",
+      "shot": "092-modal-phone-office-clients-edit.jpg",
+      "id": "sarif-audit-dialog-1xeyx",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Brian Okello",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office cash",
+      "name": "phone · Office cash › New",
+      "shot": "095-modal-phone-office-cash-new.jpg",
+      "id": "sarif-audit-dialog-heglk",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office cash",
+      "name": "phone · Office cash › Add account",
+      "shot": "096-modal-phone-office-cash-add-account.jpg",
+      "id": "sarif-audit-dialog-dq7ll",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add Cash Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office cash",
+      "name": "phone · Office cash › Statement",
+      "shot": "097-modal-phone-office-cash-statement.jpg",
+      "id": "sarif-audit-dialog-3jvly",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Cash USD",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office cash",
+      "name": "phone · Office cash › Edit",
+      "shot": "098-modal-phone-office-cash-edit.jpg",
+      "id": "sarif-audit-dialog-m7y5h",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Cash Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office cash",
+      "name": "phone · Office cash › View",
+      "shot": "099-modal-phone-office-cash-view.jpg",
+      "id": "sarif-audit-dialog-dv52q",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Transaction Details",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office cash",
+      "name": "phone · Office cash › Delete (confirm)",
+      "shot": "100-modal-phone-office-cash-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-5cg93",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Cash Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office banks",
+      "name": "phone · Office banks › New",
+      "shot": "102-modal-phone-office-banks-new.jpg",
+      "id": "sarif-audit-dialog-evrg4",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office banks",
+      "name": "phone · Office banks › Add bank account",
+      "shot": "103-modal-phone-office-banks-add-bank-account.jpg",
+      "id": "sarif-audit-dialog-y3d2q",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add New Bank Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office banks",
+      "name": "phone · Office banks › Statement",
+      "shot": "104-modal-phone-office-banks-statement.jpg",
+      "id": "sarif-audit-dialog-tu5ma",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Stanbic Bank – 9030012345678",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office banks",
+      "name": "phone · Office banks › Edit",
+      "shot": "105-modal-phone-office-banks-edit.jpg",
+      "id": "sarif-audit-dialog-oi8g4",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Bank Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": [
+            ".px-2\\.5 ::   Element has insufficient color contrast of 1.17 (foreground color: #334155, background color: #193cb8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "view": "phone · Office banks",
+      "name": "phone · Office banks › Delete (confirm)",
+      "shot": "106-modal-phone-office-banks-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-tf4no",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office mpesa",
+      "name": "phone · Office mpesa › New",
+      "shot": "108-modal-phone-office-mpesa-new.jpg",
+      "id": "sarif-audit-dialog-8a3ac",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office mpesa",
+      "name": "phone · Office mpesa › Add agent",
+      "shot": "109-modal-phone-office-mpesa-add-agent.jpg",
+      "id": "sarif-audit-dialog-zzi8w",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add mobile money agent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office mpesa",
+      "name": "phone · Office mpesa › Statement",
+      "shot": "110-modal-phone-office-mpesa-statement.jpg",
+      "id": "sarif-audit-dialog-66ia8",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Mpesa Agent – E2E-MP-1",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office mpesa",
+      "name": "phone · Office mpesa › Edit",
+      "shot": "111-modal-phone-office-mpesa-edit.jpg",
+      "id": "sarif-audit-dialog-d4pup",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit mobile money agent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": [
+            ".bg-blue-800 ::   Element has insufficient color contrast of 1.17 (foreground color: #334155, background color: #193cb8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "view": "phone · Office mpesa",
+      "name": "phone · Office mpesa › Delete (confirm)",
+      "shot": "112-modal-phone-office-mpesa-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-15btl",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete mobile money agent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office expenses",
+      "name": "phone · Office expenses › New",
+      "shot": "114-modal-phone-office-expenses-new.jpg",
+      "id": "sarif-audit-dialog-thk33",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office expenses",
+      "name": "phone · Office expenses › Record Expense",
+      "shot": "115-modal-phone-office-expenses-record-expense.jpg",
+      "id": "sarif-audit-dialog-3l1dr",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Record New Expense",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office expenses",
+      "name": "phone · Office expenses › View › Delete (confirm)",
+      "shot": "117-modal-phone-office-expenses-view-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-o3ps8",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Expense?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office expenses",
+      "name": "phone · Office expenses › View",
+      "shot": "116-modal-phone-office-expenses-view.jpg",
+      "id": "sarif-audit-dialog-8b8hp",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Office Rent",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office income",
+      "name": "phone · Office income › New",
+      "shot": "119-modal-phone-office-income-new.jpg",
+      "id": "sarif-audit-dialog-9is7h",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office income",
+      "name": "phone · Office income › New income account",
+      "shot": "120-modal-phone-office-income-new-income-account.jpg",
+      "id": "sarif-audit-dialog-112ey",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New income account",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office income",
+      "name": "phone · Office income › Record income",
+      "shot": "121-modal-phone-office-income-record-income.jpg",
+      "id": "sarif-audit-dialog-6obwq",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Record income",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office income",
+      "name": "phone · Office income › Reverse (confirm)",
+      "shot": "122-modal-phone-office-income-reverse-confirm.jpg",
+      "id": "sarif-audit-dialog-r7ygf",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reverse TXN-2026-000015?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office exchange",
+      "name": "phone · Office exchange › New",
+      "shot": "124-modal-phone-office-exchange-new.jpg",
+      "id": "sarif-audit-dialog-ydvmy",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office exchange",
+      "name": "phone · Office exchange › New exchange",
+      "shot": "125-modal-phone-office-exchange-new-exchange.jpg",
+      "id": "sarif-audit-dialog-77207",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Exchange",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office exchange",
+      "name": "phone · Office exchange › Fund Float Add UGX or foreign currency",
+      "shot": "126-modal-phone-office-exchange-fund-float-add-ugx-or-foreign-currency.jpg",
+      "id": "sarif-audit-dialog-l38da",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Fund Float",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office exchange",
+      "name": "phone · Office exchange › Withdraw Transfer out",
+      "shot": "127-modal-phone-office-exchange-withdraw-transfer-out.jpg",
+      "id": "sarif-audit-dialog-ftm3m",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Withdraw from Float",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office exchange",
+      "name": "phone · Office exchange › Settle Profit UGX 1,508.2",
+      "shot": "128-modal-phone-office-exchange-settle-profit-ugx-1-508-2.jpg",
+      "id": "sarif-audit-dialog-xk4wo",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Settle Profit",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office exchange",
+      "name": "phone · Office exchange › View details",
+      "shot": "129-modal-phone-office-exchange-view-details.jpg",
+      "id": "sarif-audit-dialog-872ap",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "EXC-2026-0006",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office reconciliation",
+      "name": "phone · Office reconciliation › New",
+      "shot": "132-modal-phone-office-reconciliation-new.jpg",
+      "id": "sarif-audit-dialog-90ep3",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office reconciliation",
+      "name": "phone · Office reconciliation › History",
+      "shot": "133-modal-phone-office-reconciliation-history.jpg",
+      "id": "sarif-audit-dialog-rol7d",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Reconciliation History",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office invoices",
+      "name": "phone · Office invoices › New",
+      "shot": "135-modal-phone-office-invoices-new.jpg",
+      "id": "sarif-audit-dialog-yje2j",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office invoices",
+      "name": "phone · Office invoices › Invoice details",
+      "shot": "136-modal-phone-office-invoices-invoice-details.jpg",
+      "id": "sarif-audit-dialog-75mt3",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Company Information",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office invoices",
+      "name": "phone · Office invoices › Create Invoice",
+      "shot": "137-modal-phone-office-invoices-create-invoice.jpg",
+      "id": "sarif-audit-dialog-ga3ru",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Create New Invoice",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office invoices",
+      "name": "phone · Office invoices › Delete (confirm)",
+      "shot": "138-modal-phone-office-invoices-delete-confirm.jpg",
+      "id": "sarif-audit-dialog-8gpbj",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete invoice INV-2026-0001?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office reports",
+      "name": "phone · Office reports › New",
+      "shot": "140-modal-phone-office-reports-new.jpg",
+      "id": "sarif-audit-dialog-uiwlp",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office settings",
+      "name": "phone · Office settings › New",
+      "shot": "142-modal-phone-office-settings-new.jpg",
+      "id": "sarif-audit-dialog-zqk0m",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office settings",
+      "name": "phone · Office settings › Add Category",
+      "shot": "143-modal-phone-office-settings-add-category.jpg",
+      "id": "sarif-audit-dialog-i2h33",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Expense Category",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office settings",
+      "name": "phone · Office settings › Edit Category",
+      "shot": "144-modal-phone-office-settings-edit-category.jpg",
+      "id": "sarif-audit-dialog-jzyjx",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Category",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office settings",
+      "name": "phone · Office settings › Set Password",
+      "shot": "145-modal-phone-office-settings-set-password.jpg",
+      "id": "sarif-audit-dialog-o7xm6",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Set Client Password",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office settings",
+      "name": "phone · Office settings › Delete Category (confirm)",
+      "shot": "146-modal-phone-office-settings-delete-category-confirm.jpg",
+      "id": "sarif-audit-dialog-anvw8",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Delete Category",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office staff",
+      "name": "phone · Office staff › New",
+      "shot": "148-modal-phone-office-staff-new.jpg",
+      "id": "sarif-audit-dialog-ha06c",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "New Transaction",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office staff",
+      "name": "phone · Office staff › Add cashier",
+      "shot": "149-modal-phone-office-staff-add-cashier.jpg",
+      "id": "sarif-audit-dialog-z5kp0",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add cashier",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office staff",
+      "name": "phone · Office staff › Edit",
+      "shot": "150-modal-phone-office-staff-edit.jpg",
+      "id": "sarif-audit-dialog-bd0jv",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Edit Grace Nakato",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Office staff",
+      "name": "phone · Office staff › Remove (confirm)",
+      "shot": "151-modal-phone-office-staff-remove-confirm.jpg",
+      "id": "sarif-audit-dialog-1b523",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Remove Grace Nakato?",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Overview",
+      "name": "phone · Admin Overview › Add IP",
+      "shot": "153-modal-phone-admin-overview-add-ip.jpg",
+      "id": "sarif-audit-dialog-9ncyp",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Allow an address",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Bureaus",
+      "name": "phone · Admin Bureaus › Add bureau",
+      "shot": "155-modal-phone-admin-bureaus-add-bureau.jpg",
+      "id": "sarif-audit-dialog-u0wv8",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Add a bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Bureaus",
+      "name": "phone · Admin Bureaus › View Test Security Bureau",
+      "shot": "156-modal-phone-admin-bureaus-view-test-security-bureau.jpg",
+      "id": "sarif-audit-dialog-ommic",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Security Bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Bureaus",
+      "name": "phone · Admin Bureaus › View Test Kampala Bureau",
+      "shot": "157-modal-phone-admin-bureaus-view-test-kampala-bureau.jpg",
+      "id": "sarif-audit-dialog-ixvd3",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Test Kampala Bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Bureaus",
+      "name": "phone · Admin Bureaus › View Alpha Forex Bureau",
+      "shot": "159-modal-phone-admin-bureaus-view-alpha-forex-bureau.jpg",
+      "id": "sarif-audit-dialog-ak8ka",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Alpha Forex Bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Bureaus",
+      "name": "phone · Admin Bureaus › Suspend Test Kampala Bureau (confirm)",
+      "shot": "161-modal-phone-admin-bureaus-suspend-test-kampala-bureau-confirm.jpg",
+      "id": "sarif-audit-dialog-5mc7x",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Suspend bureau",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Admin Security",
+      "name": "phone · Admin Security › Add IP",
+      "shot": "163-modal-phone-admin-security-add-ip.jpg",
+      "id": "sarif-audit-dialog-zv0fv",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Allow an address",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    },
+    {
+      "view": "phone · Client Profile",
+      "name": "phone · Client Profile › Change Password Update your login password",
+      "shot": "174-modal-phone-client-profile-change-password-update-your-login-passw.jpg",
+      "id": "sarif-audit-dialog-l79ok",
+      "hasRole": true,
+      "ariaModal": true,
+      "labelled": true,
+      "title": "Change Password",
+      "focusInside": true,
+      "tooTall": false,
+      "tooWide": false,
+      "tabEscapes": false,
+      "closedBy": "escape",
+      "axe": []
+    }
+  ],
+  "xss": [],
+  "errors": [],
+  "clickProblems": [],
+  "menus": {
+    "Office": {
+      "opened": true,
+      "focusIn": true,
+      "escapeCloses": true
+    },
+    "Admin": {
+      "opened": true,
+      "focusIn": true,
+      "escapeCloses": true
+    },
+    "Client": {
+      "opened": true,
+      "focusIn": true,
+      "escapeCloses": true
+    }
+  },
+  "confirms": [
+    "desktop · Office clients › Statement › Reverse TXN-20261206-0007",
+    "desktop · Office clients › Edit › Delete client",
+    "desktop · Office cash › Delete",
+    "desktop · Office banks › Statement › Reverse FLOAT-TXN",
+    "desktop · Office banks › Delete",
+    "desktop · Office mpesa › Statement › Reverse TXN-20261206-0011",
+    "desktop · Office mpesa › Delete",
+    "desktop · Office expenses › View › Delete",
+    "desktop · Office income › Reverse",
+    "desktop · Office exchange › View details › Void",
+    "desktop · Office invoices › Delete",
+    "desktop · Office settings › Delete Category",
+    "desktop · Office staff › Remove",
+    "desktop · Admin Bureaus › View Test Kampala Bureau › Remove",
+    "desktop · Admin Bureaus › View Alpha Forex Bureau › Suspend",
+    "desktop · Admin Bureaus › Suspend Test Kampala Bureau",
+    "phone · Office clients › Edit › Delete client",
+    "phone · Office cash › Delete",
+    "phone · Office banks › Delete",
+    "phone · Office mpesa › Delete",
+    "phone · Office expenses › View › Delete",
+    "phone · Office income › Reverse",
+    "phone · Office exchange › View details › Void",
+    "phone · Office invoices › Delete",
+    "phone · Office settings › Delete Category",
+    "phone · Office staff › Remove",
+    "phone · Admin Bureaus › View Test Kampala Bureau › Remove",
+    "phone · Admin Bureaus › View Alpha Forex Bureau › Suspend",
+    "phone · Admin Bureaus › Suspend Test Kampala Bureau"
+  ],
+  "noConfirm": [],
+  "nativeBoxes": [],
+  "gate": [
+    {
+      "label": "no serious/critical WCAG 2.1 AA failures (color-contrast)",
+      "ok": false
+    },
+    {
+      "label": "every pop-up is announced as a dialog (0 not)",
+      "ok": true
+    },
+    {
+      "label": "every pop-up takes focus (0 don't)",
+      "ok": true
+    },
+    {
+      "label": "Tab stays inside every pop-up (0 leak)",
+      "ok": true
+    },
+    {
+      "label": "Escape closes every pop-up (0 don't)",
+      "ok": true
+    },
+    {
+      "label": "no pop-up taller than the screen without scrolling (0)",
+      "ok": true
+    },
+    {
+      "label": "no pop-up wider than the screen (0)",
+      "ok": true
+    },
+    {
+      "label": "pop-ups found on phone as well as desktop (61 on phone)",
+      "ok": true
+    },
+    {
+      "label": "phone menu opens, takes focus and closes with Escape for office, admin and client (Office: ok; Admin: ok; Client: ok)",
+      "ok": true
+    },
+    {
+      "label": "every button can be pressed — nothing covers it (0 blocked)",
+      "ok": true
+    },
+    {
+      "label": "one type scale (0 screen(s) off it)",
+      "ok": true
+    },
+    {
+      "label": "nothing scrolls the page sideways or runs off the screen (0 screen(s))",
+      "ok": true
+    },
+    {
+      "label": "no text or control cut off (0 screen(s))",
+      "ok": true
+    },
+    {
+      "label": "sidebar never covers the content",
+      "ok": true
+    },
+    {
+      "label": "every screen was reached (0 sign-in failures)",
+      "ok": true
+    },
+    {
+      "label": "no script injection (0)",
+      "ok": true
+    },
+    {
+      "label": "no page errors (0)",
+      "ok": true
+    }
+  ]
+}
