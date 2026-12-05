@@ -412,6 +412,9 @@
    banner data-dialog-header; the statement's navy summary band opts out (data-keep-header).
    The box loses its coloured border too: the shadow carries the edge. */
 [data-dialog-box] { border-color: transparent !important; }
+/* no colour fades in a restyled header: it must be white at once (a fade from green left
+   the contrast check measuring a half-green header) */
+[data-dialog-header], [data-dialog-header] * { transition: none !important; }
 [data-dialog-header] {
   background: #ffffff !important;
   background-image: none !important;

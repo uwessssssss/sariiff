@@ -138,10 +138,13 @@ function backdropOf(el: HTMLElement) {
 export function fixHeaderContrast(header: HTMLElement) {
   header.querySelectorAll<HTMLElement>("*").forEach((el) => {
     if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim())) return;
+    // Re-measure from scratch every pass: an earlier choice may have been made mid-change.
+    if (el.hasAttribute("data-contrast-fixed")) { el.style.removeProperty("color"); el.removeAttribute("data-contrast-fixed"); }
     const fg = rgba(getComputedStyle(el).color);
     const bg = lum(backdropOf(el));
     if (ratio(lum(fg), bg) >= 4.5) return;
     el.style.setProperty("color", ratio(lum({ r: 15, g: 23, b: 42 }), bg) >= ratio(1, bg) ? "#0f172a" : "#ffffff", "important");
+    el.setAttribute("data-contrast-fixed", "");
   });
 }
 
