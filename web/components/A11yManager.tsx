@@ -98,7 +98,6 @@ export function boxOf(layer: HTMLElement): HTMLElement | null {
  * summary band, which carries the balances) is left as it is.
  */
 export function headerOf(box: HTMLElement): HTMLElement | null {
-  const b = box.getBoundingClientRect();
   const painted = (el: HTMLElement) => {
     const c = getComputedStyle(el);
     const bg = c.backgroundColor;
@@ -111,7 +110,11 @@ export function headerOf(box: HTMLElement): HTMLElement | null {
     const first = Array.from(parent.children).find((k) => !(k as HTMLElement).classList.contains("absolute")) as HTMLElement | undefined;
     if (!first || first.closest("[data-keep-header]") || first.hasAttribute("data-keep-header")) continue;
     const r = first.getBoundingClientRect();
-    if (Math.abs(r.top - b.top) <= 4 && r.width >= b.width - 4 && r.height < 200 && painted(first) && first.querySelector("h1,h2,h3,h4,p,span")) return first;
+    // measured inside the box's own border (some boxes have a thick one)
+    const pc = getComputedStyle(parent);
+    const bt = parseFloat(pc.borderTopWidth) || 0, bx = (parseFloat(pc.borderLeftWidth) || 0) + (parseFloat(pc.borderRightWidth) || 0);
+    const pr = parent.getBoundingClientRect();
+    if (Math.abs(r.top - (pr.top + bt)) <= 4 && r.width >= pr.width - bx - 4 && r.height < 240 && painted(first) && first.querySelector("h1,h2,h3,h4,p,span")) return first;
   }
   return null;
 }
