@@ -384,19 +384,18 @@ export function useOfficeUserDashboard({
             )}
           </section>
 
-          <section className={`${ui.hero} flex flex-col p-5`}>
-            {/* soft accent glow — decorative */}
-            <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-blue-600/30 blur-3xl" />
-            <div className="relative flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">Everything in</h2>
-              <div className="inline-flex rounded-lg bg-white/10 p-0.5" role="group" aria-label="Show total in">
+          {/* Light card like the rest of the page (owner, 5 Dec 2026: the navy card looked heavy); the blue currency label carries the accent. */}
+          <section className={`${ui.card} flex flex-col p-5`}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">Everything in</h2>
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Show total in">
                 {["USD", baseCode].map((c) => (
                   <button
                     key={c}
                     onClick={() => setTotalIn(c)}
                     aria-pressed={totalIn === c}
                     className={`rounded-md px-3 py-1 text-xs font-semibold ${
-                      totalIn === c ? "bg-white text-[#0F172A] shadow-sm" : "text-slate-300 hover:text-white"
+                      totalIn === c ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     {c}
@@ -404,28 +403,28 @@ export function useOfficeUserDashboard({
                 ))}
               </div>
             </div>
-            <div className="relative mt-6 text-3xl font-semibold leading-none tracking-tight tabular-nums sm:text-3xl">
-              <span className="mr-2 text-lg font-medium text-blue-300">{totalIn}</span>
+            <div className="mt-6 text-3xl font-semibold leading-none tracking-tight tabular-nums text-slate-900 sm:text-3xl">
+              <span className="mr-2 text-lg font-medium text-blue-700">{totalIn}</span>
               {converted === null ? "—" : totalIn === "USD" ? fmtUSD(converted) : fmtKES(converted)}
             </div>
-            <p className="relative mt-2 text-sm text-slate-300">
+            <p className="mt-2 text-sm text-slate-600">
               Cash, bank, mobile money and FX float combined
               {shown.length > 2 ? ", every currency at today's rate" : ""}.
             </p>
             {converted === null && (
-              <p className="relative mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-sm text-amber-200">
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 No USD rate yet — set one on the Exchange page, or type one below.
               </p>
             )}
             {unconverted.length > 0 && converted !== null && (
-              <p className="relative mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-sm text-amber-200">
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 {unconverted.join(" and ")} {unconverted.length === 1 ? "isn't" : "aren't"} included —
                 set {unconverted.length === 1 ? "a rate" : "rates"} on the Exchange page.
               </p>
             )}
 
-            <label className="relative mt-auto block pt-6">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Rate used ({baseCode} per USD)</span>
+            <label className="mt-auto block pt-6">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Rate used ({baseCode} per USD)</span>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
                   type="number"
@@ -437,7 +436,7 @@ export function useOfficeUserDashboard({
                     setExchangeRate(parseFloat(e.target.value) || 0);
                     setRateEdited(true);
                   }}
-                  className="h-10 w-full rounded-lg border border-white/15 bg-white/10 px-3 text-sm tabular-nums text-white outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/30"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm tabular-nums text-slate-900 outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
                 {rateEdited && (
                   <button
@@ -446,13 +445,13 @@ export function useOfficeUserDashboard({
                       rateEditedRef.current = false;   // before the reload reads it
                       fetchDashboardData();
                     }}
-                    className="h-10 shrink-0 rounded-lg px-3 text-sm font-medium text-blue-300 hover:bg-white/10"
+                    className="h-10 shrink-0 rounded-lg px-3 text-sm font-medium text-blue-700 hover:bg-blue-50"
                   >
                     Use today's rate
                   </button>
                 )}
               </div>
-              <span className="mt-1.5 block text-xs text-slate-400">
+              <span className="mt-1.5 block text-xs text-slate-500">
                 {rateEdited ? "Your rate, for this view only." : "Average of today's buy and sell rate."}
               </span>
             </label>

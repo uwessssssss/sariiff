@@ -22,6 +22,7 @@ import {
   TokenResponseDto,
   UserRole,
 } from "@/lib/api";
+import { LAST_ACTIVE_KEY, expiredOnReturn, idleLimitFor, readLastActive } from "@/lib/session";
 
 // Generate/retrieve persistent device ID for trusted device feature
 // A trusted device skips the SMS code, so its id is a secret: secure random bytes, never
@@ -144,6 +145,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const checkAuth = () => {
       const stored = getStoredAuth();
+      // A saved sign-in from a browser left closed past the idle limit (yesterday, say) is
+      // over: end it on the server too, and ask for a sign-in. The timer below only runs
+      // while a tab is open, so without this a closed browser never timed out.
+      if (stored && stored.token && stored.user && expiredOnReturn(readLastActive(), stored.user.role)) {
+        // Keep "loading" until the server has ended it (5 s at most), so a fresh sign-in
+        // can't start before the old one is cleared away.
+        (async () => {
+          try { await Promise.race([apiLogout(), new Promise((r) => setTimeout(r, 5000))]); } catch {}
+          clearStoredAuth();
+          setIsLoading(false);
+        })();
+        return;
+      }
       if (stored && stored.token && stored.user) {
         const roleType = roleNumToString(stored.user.role);
         setUser({
@@ -366,12 +380,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return; // only while logged in
 
-    const IDLE_MS =
-      user.roleNum === UserRole.Client ? 15 * 60 * 1000 : 3 * 60 * 1000;
+    const IDLE_MS = idleLimitFor(user.roleNum);
     const CHECK_MS = 15 * 1000; // re-check every 15s
     // Activity is shared by every tab: tabs share one sign-in, and an untouched background
     // tab used to sign out (ending the shared session) while the person worked in another.
-    const KEY = "sariff_last_active";
+    const KEY = LAST_ACTIVE_KEY;
     let lastActive = Date.now();
     let lastWritten = 0;
     const sharedLastActive = () => {

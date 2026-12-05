@@ -464,6 +464,9 @@ suite(async () => {
     global.document = { cookie: "", visibilityState: "hidden", addEventListener: (name, f) => { handlers[name] = f; }, removeEventListener() {} };
     global.sessionStorage = { clear() {}, getItem: () => null, setItem() {}, removeItem() {} };
     Date.now = () => clock;
+    // The session is in use right now (another tab): since 5 Dec, a saved sign-in with no
+    // recent activity on record is ended when a page opens (C12), so record that activity.
+    store["sariff_last_active"] = String(clock);
     try {
       const { AuthProvider } = app("providers/AuthProvider");
       const m = mount(AuthProvider, { children: null });

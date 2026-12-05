@@ -15,6 +15,7 @@ import {
   unlinkBureau,
 } from "@/lib/api";
 import { useAuth } from "@/providers/AuthProvider";
+import { confirmAction } from "@/lib/confirm";
 
 // Inside the client portal, for clients who signed in with their phone.
 // Each bureau is a separate account: switching signs out of this bureau and into
@@ -166,7 +167,7 @@ export function LinkedBureausCard({ phone, onSignedOut }: { phone: string; onSig
   };
 
   const remove = async (b: IdentityBureauDto) => {
-    if (!window.confirm(`Remove ${b.companyName} from your phone login? Your account there stays; you can still sign in with its code and password.`)) return;
+    if (!(await confirmAction({ title: `Remove ${b.companyName} from your phone login?`, message: "Your account there stays; you can still sign in with its code and password.", confirmLabel: "Remove" }))) return;
     setBusy(b.companyId);
     const r = await unlinkBureau(b.companyId);
     setBusy(null);
@@ -179,7 +180,7 @@ export function LinkedBureausCard({ phone, onSignedOut }: { phone: string; onSig
   };
 
   const everywhere = async () => {
-    if (!window.confirm("Sign out of your phone login on every device, including this one?")) return;
+    if (!(await confirmAction({ title: "Sign out everywhere?", message: "This ends your phone login on every device, including this one.", confirmLabel: "Sign out everywhere" }))) return;
     setBusy("everywhere");
     const r = await signOutEverywhere();
     setBusy(null);

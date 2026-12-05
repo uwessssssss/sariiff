@@ -450,7 +450,7 @@ export function StatementModal(props: StatementModalProps) {
         className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-slate-50 shadow-2xl sm:rounded-2xl"
       >
         {/* Header — navy */}
-        <div className="relative shrink-0 overflow-hidden bg-[#0F172A] px-5 pb-4 pt-5 text-white sm:px-6">
+        <div data-keep-header className="relative shrink-0 overflow-hidden bg-[#0F172A] px-5 pb-4 pt-5 text-white sm:px-6">
           <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-blue-600/25 blur-3xl" />
           <div className="relative flex items-start justify-between gap-4">
             <div className="min-w-0">

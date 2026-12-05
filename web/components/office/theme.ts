@@ -39,7 +39,8 @@ export const ui = {
   th: "px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide whitespace-nowrap text-[#334155] sm:px-4",
   td: "px-3 py-3 text-sm sm:px-4",
   row: "border-t border-slate-100",
-  totalRow: "bg-[#0F172A] text-white",
+  // Light, set apart by a heavier rule and bold figures (owner, 5 Dec 2026: the black row looked heavy).
+  totalRow: "border-t-2 border-slate-300 bg-slate-50 text-slate-900",
 
   // navy hero / lead tile
   hero: "relative overflow-hidden rounded-xl bg-[#0F172A] text-white shadow-sm",
