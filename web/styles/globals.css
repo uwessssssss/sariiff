@@ -389,3 +389,20 @@
     position: relative;
   }
 }
+
+/* Pop-ups (owner, 5 Dec 2026): square corners, depth from a shadow instead of rounding.
+   A11yManager marks each pop-up's visible box with data-dialog-box. Its header and footer
+   lose their own rounded corners too, so nothing pokes out of the square. */
+[data-dialog-box] {
+  border-radius: 0 !important;
+  box-shadow:
+    0 32px 64px -16px rgb(15 23 42 / 0.45),
+    0 12px 24px -12px rgb(15 23 42 / 0.30),
+    0 0 0 1px rgb(15 23 42 / 0.08) !important;
+}
+[data-dialog-box] > :first-child,
+[data-dialog-box] > :last-child,
+[data-dialog-box] > form > :first-child,
+[data-dialog-box] > form > :last-child {
+  border-radius: 0 !important;
+}

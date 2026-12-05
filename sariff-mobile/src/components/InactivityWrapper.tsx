@@ -1,10 +1,8 @@
 import React, { useRef, useEffect, useCallback } from "react";
 import { View, AppState, AppStateStatus } from "react-native";
 import { useAuth } from "../hooks/useAuth";
-import { UserRole } from "../types";
+import { saveLastActive, timeoutFor } from "../utils/lastActive";
 
-const OFFICE_TIMEOUT_MS = 3 * 60 * 1000; // 3 min for office/admin (shared devices)
-const CLIENT_TIMEOUT_MS = 15 * 60 * 1000; // 15 min for clients (their own phone)
 const CHECK_INTERVAL_MS = 10 * 1000; // how often we check for idle
 
 /**
@@ -20,12 +18,12 @@ export function InactivityWrapper({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user, logout } = useAuth();
   const lastActivity = useRef<number>(Date.now());
 
-  const timeoutMs =
-    user?.role === UserRole.Client ? CLIENT_TIMEOUT_MS : OFFICE_TIMEOUT_MS;
+  const timeoutMs = timeoutFor(user?.role);
 
   // Record activity — cheap timestamp write, called on every touch.
   const markActive = useCallback(() => {
     lastActivity.current = Date.now();
+    saveLastActive(lastActivity.current);   // on disk too, so a closed app still times out
   }, []);
 
   // Idle checker: re-created only when auth state or the role's timeout changes.
@@ -33,6 +31,7 @@ export function InactivityWrapper({ children }: { children: React.ReactNode }) {
     if (!isAuthenticated) return;
 
     lastActivity.current = Date.now(); // fresh start on (re)login / role change
+    saveLastActive(lastActivity.current, true);
 
     const id = setInterval(() => {
       if (Date.now() - lastActivity.current >= timeoutMs) {
@@ -54,8 +53,9 @@ export function InactivityWrapper({ children }: { children: React.ReactNode }) {
           lastActivity.current = Date.now();
         }
       }
-      // On background/inactive we intentionally do nothing: lastActivity stays
-      // frozen, so a long background is correctly treated as idle on return.
+      // On background/inactive lastActivity stays frozen, so a long background is treated
+      // as idle on return; it's also written to disk now, in case the app is then closed.
+      else saveLastActive(lastActivity.current, true);
     };
     const sub = AppState.addEventListener("change", onChange);
     return () => sub.remove();

@@ -192,4 +192,16 @@ suite(async () => {
       expect(/Posted by\s*Grace Nakato/.test(text(cash.tree)), "Posted by is missing on the bureau's own account");
     } finally { world.context = undefined; }
   }); });
+
+  await proof("C12", "A saved sign-in from a browser left closed past the idle limit asks for a sign-in (5 Dec: reopened a day later and was still in)", async (expect) => {
+    const { expiredOnReturn, OFFICE_IDLE_MS, CLIENT_IDLE_MS } = app("lib/session");
+    const now = Date.parse("2026-12-05T19:00:00Z");
+    const office = 1, client = 2;
+    expect(expiredOnReturn(now - 24 * 3600_000, office, now) === true, "a day-old office sign-in was kept");
+    expect(expiredOnReturn(now - OFFICE_IDLE_MS + 5_000, office, now) === false, "an office user active 3 minutes ago less 5 s was signed out");
+    expect(expiredOnReturn(now - OFFICE_IDLE_MS, office, now) === true, "exactly 3 minutes idle should end an office sign-in");
+    expect(expiredOnReturn(now - 10 * 60_000, client, now) === false && expiredOnReturn(now - CLIENT_IDLE_MS, client, now) === true, "clients get 15 minutes");
+    expect(expiredOnReturn(null, office, now) === true, "no recorded activity must ask for a sign-in");
+    expect(expiredOnReturn(now + 3600_000, office, now) === true, "a clock in the future must not keep a sign-in alive");
+  });
 });

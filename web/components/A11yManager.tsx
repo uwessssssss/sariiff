@@ -69,6 +69,28 @@ function panelOf(layer: HTMLElement): HTMLElement {
   return kids.find((k) => k.querySelector("button, input, select, textarea")) || layer;
 }
 
+/**
+ * The visible box of a pop-up (white card), which may sit inside the layer that carries
+ * role="dialog". Marked data-dialog-box so globals.css gives every pop-up the same look:
+ * square corners and a shadow (owner, 5 Dec 2026). Full-width layers (pages, drawers)
+ * aren't boxes and are left alone.
+ */
+export function boxOf(layer: HTMLElement): HTMLElement | null {
+  const inner = layer.querySelector<HTMLElement>('[role="dialog"],[role="alertdialog"]');
+  let box: HTMLElement | null = inner && inner !== layer ? inner
+    : ((Array.from(layer.children) as HTMLElement[]).find((k) => !k.classList.contains("absolute") && k.querySelector("button, input, select, textarea")) || null);
+  // A see-through wrapper (centering, animation) holding one element: the box is inside it.
+  for (let i = 0; i < 2 && box && box.children.length === 1; i++) {
+    const bg = getComputedStyle(box).backgroundColor;
+    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") break;
+    box = box.firstElementChild as HTMLElement;
+  }
+  if (!box || box === layer) return null;
+  const vw = document.documentElement.clientWidth;
+  if (vw >= 640 && box.getBoundingClientRect().width >= vw - 4) return null;
+  return box;
+}
+
 function nameDialog(panel: HTMLElement) {
   if (!panel.getAttribute("role")) panel.setAttribute("role", "dialog");
   if (!panel.hasAttribute("aria-modal")) panel.setAttribute("aria-modal", "true");
@@ -189,6 +211,7 @@ export function A11yManager() {
         known.add(layer);
         const panel = panelOf(layer);
         nameDialog(panel);
+        boxOf(layer)?.setAttribute("data-dialog-box", "");
         fitPanel(layer, panel);
         opener.set(layer, lastFocus);
         // focus into the pop-up unless something inside already has it
@@ -240,7 +263,18 @@ export function A11yManager() {
 
     // at most one sweep per 150 ms, however busy the page is
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // Square the box at once, before the browser paints (the sweep waits 150 ms, which
+    // would show round corners first). Only layers not seen yet, so this stays cheap.
+    const boxed = new WeakSet<HTMLElement>();
+    const markBoxes = () => {
+      document.querySelectorAll<HTMLElement>("div.fixed.inset-0").forEach((layer) => {
+        if (boxed.has(layer)) return;
+        const box = boxOf(layer);
+        if (box) { box.setAttribute("data-dialog-box", ""); boxed.add(layer); }
+      });
+    };
     const observer = new MutationObserver(() => {
+      markBoxes();
       if (timer) return;
       timer = setTimeout(() => { timer = null; sweep(); }, 150);
     });
