@@ -495,11 +495,7 @@
   [class*="text-yellow-300"]):not([class*="bg-"]) {
   color: #475569 !important;
 }
-/* see-through chips (bg-…/20 with pale text) sit on white now: dark text */
-[data-dialog-header] :is([class*="bg-"][class*="/10"], [class*="bg-"][class*="/15"], [class*="bg-"][class*="/20"],
-  [class*="bg-"][class*="/25"], [class*="bg-"][class*="/30"]):not([class*="bg-white/"]) {
-  color: #334155 !important;
-}
+
 /* icon tiles and chips that were white-on-colour */
 [data-dialog-header] [class*="bg-white/"] {
   background-color: #eff6ff !important;

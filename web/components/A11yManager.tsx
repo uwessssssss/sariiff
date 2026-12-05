@@ -116,6 +116,35 @@ export function headerOf(box: HTMLElement): HTMLElement | null {
   return null;
 }
 
+// ---- contrast inside a restyled header: badges and chips made for a coloured banner
+const rgba = (c: string) => { const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+const lum = ({ r, g, b }: { r: number; g: number; b: number }) => {
+  const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+/** The colour actually behind an element: the first background that isn't see-through, blended over white. */
+function backdropOf(el: HTMLElement) {
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) {
+    const c = rgba(getComputedStyle(e).backgroundColor);
+    if (c.a > 0.05) return { r: c.r * c.a + 255 * (1 - c.a), g: c.g * c.a + 255 * (1 - c.a), b: c.b * c.a + 255 * (1 - c.a) };
+  }
+  return { r: 255, g: 255, b: 255 };
+}
+/**
+ * After a header is restyled white, any text that no longer reads (a pale label on white,
+ * dark text on a solid red badge) gets slate or white, whichever is clearer (WCAG 4.5:1).
+ */
+export function fixHeaderContrast(header: HTMLElement) {
+  header.querySelectorAll<HTMLElement>("*").forEach((el) => {
+    if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim())) return;
+    const fg = rgba(getComputedStyle(el).color);
+    const bg = lum(backdropOf(el));
+    if (ratio(lum(fg), bg) >= 4.5) return;
+    el.style.setProperty("color", ratio(lum({ r: 15, g: 23, b: 42 }), bg) >= ratio(1, bg) ? "#0f172a" : "#ffffff", "important");
+  });
+}
+
 function nameDialog(panel: HTMLElement) {
   if (!panel.getAttribute("role")) panel.setAttribute("role", "dialog");
   if (!panel.hasAttribute("aria-modal")) panel.setAttribute("aria-modal", "true");
@@ -237,7 +266,11 @@ export function A11yManager() {
         const panel = panelOf(layer);
         nameDialog(panel);
         const box = boxOf(layer);
-        if (box) { box.setAttribute("data-dialog-box", ""); if (!box.querySelector("[data-dialog-header]")) headerOf(box)?.setAttribute("data-dialog-header", ""); }
+        if (box) {
+          box.setAttribute("data-dialog-box", "");
+          const h = box.querySelector<HTMLElement>("[data-dialog-header]") || headerOf(box);
+          if (h) { h.setAttribute("data-dialog-header", ""); fixHeaderContrast(h); }   // again on each sweep: content changes (steps, badges)
+        }
         fitPanel(layer, panel);
         opener.set(layer, lastFocus);
         // focus into the pop-up unless something inside already has it
@@ -296,7 +329,12 @@ export function A11yManager() {
       document.querySelectorAll<HTMLElement>("div.fixed.inset-0").forEach((layer) => {
         if (boxed.has(layer)) return;
         const box = boxOf(layer);
-        if (box) { box.setAttribute("data-dialog-box", ""); headerOf(box)?.setAttribute("data-dialog-header", ""); boxed.add(layer); }
+        if (box) {
+          box.setAttribute("data-dialog-box", "");
+          const h = headerOf(box);
+          if (h) { h.setAttribute("data-dialog-header", ""); fixHeaderContrast(h); }
+          boxed.add(layer);
+        }
       });
     };
     const observer = new MutationObserver(() => {
