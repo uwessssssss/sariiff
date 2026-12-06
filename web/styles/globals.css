@@ -389,3 +389,128 @@
     position: relative;
   }
 }
+
+/* Pop-ups (owner, 5 Dec 2026): square corners, depth from a shadow instead of rounding.
+   A11yManager marks each pop-up's visible box with data-dialog-box. Its header and footer
+   lose their own rounded corners too, so nothing pokes out of the square. */
+[data-dialog-box] {
+  border-radius: 0 !important;
+  box-shadow:
+    0 32px 64px -16px rgb(15 23 42 / 0.45),
+    0 12px 24px -12px rgb(15 23 42 / 0.30),
+    0 0 0 1px rgb(15 23 42 / 0.08) !important;
+}
+[data-dialog-box] > :first-child,
+[data-dialog-box] > :last-child,
+[data-dialog-box] > form > :first-child,
+[data-dialog-box] > form > :last-child {
+  border-radius: 0 !important;
+}
+
+/* One header style for every pop-up (owner, 6 Dec 2026): white, title in slate, a thin
+   rule under it; colour stays only on the main button. A11yManager marks the coloured
+   banner data-dialog-header; the statement's navy summary band opts out (data-keep-header).
+   The box loses its coloured border too: the shadow carries the edge. */
+[data-dialog-box] { border-color: transparent !important; }
+/* no colour fades in a restyled header: it must be white at once (a fade from green left
+   the contrast check measuring a half-green header) */
+[data-dialog-header], [data-dialog-header] * { transition: none !important; }
+[data-dialog-header] {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+/* decorative patterns and glows drawn over the old banner */
+[data-dialog-header] > .absolute.inset-0,
+[data-dialog-header] .pointer-events-none.absolute { display: none !important; }
+[data-dialog-header] :is(h1, h2, h3, h4) { color: #0f172a !important; }
+[data-dialog-header] .text-white:not([class*="bg-"]) { color: #0f172a !important; }
+/* every pale text colour (made for a coloured banner) turns slate-600 on the white header */
+[data-dialog-header] :is([class*="text-white/"], [class*="text-slate-4"],
+  [class*="text-blue-50"],
+  [class*="text-blue-100"],
+  [class*="text-blue-200"],
+  [class*="text-blue-300"],
+  [class*="text-sky-50"],
+  [class*="text-sky-100"],
+  [class*="text-sky-200"],
+  [class*="text-sky-300"],
+  [class*="text-indigo-50"],
+  [class*="text-indigo-100"],
+  [class*="text-indigo-200"],
+  [class*="text-indigo-300"],
+  [class*="text-emerald-50"],
+  [class*="text-emerald-100"],
+  [class*="text-emerald-200"],
+  [class*="text-emerald-300"],
+  [class*="text-green-50"],
+  [class*="text-green-100"],
+  [class*="text-green-200"],
+  [class*="text-green-300"],
+  [class*="text-teal-50"],
+  [class*="text-teal-100"],
+  [class*="text-teal-200"],
+  [class*="text-teal-300"],
+  [class*="text-cyan-50"],
+  [class*="text-cyan-100"],
+  [class*="text-cyan-200"],
+  [class*="text-cyan-300"],
+  [class*="text-slate-50"],
+  [class*="text-slate-100"],
+  [class*="text-slate-200"],
+  [class*="text-slate-300"],
+  [class*="text-gray-50"],
+  [class*="text-gray-100"],
+  [class*="text-gray-200"],
+  [class*="text-gray-300"],
+  [class*="text-zinc-50"],
+  [class*="text-zinc-100"],
+  [class*="text-zinc-200"],
+  [class*="text-zinc-300"],
+  [class*="text-orange-50"],
+  [class*="text-orange-100"],
+  [class*="text-orange-200"],
+  [class*="text-orange-300"],
+  [class*="text-amber-50"],
+  [class*="text-amber-100"],
+  [class*="text-amber-200"],
+  [class*="text-amber-300"],
+  [class*="text-red-50"],
+  [class*="text-red-100"],
+  [class*="text-red-200"],
+  [class*="text-red-300"],
+  [class*="text-rose-50"],
+  [class*="text-rose-100"],
+  [class*="text-rose-200"],
+  [class*="text-rose-300"],
+  [class*="text-purple-50"],
+  [class*="text-purple-100"],
+  [class*="text-purple-200"],
+  [class*="text-purple-300"],
+  [class*="text-violet-50"],
+  [class*="text-violet-100"],
+  [class*="text-violet-200"],
+  [class*="text-violet-300"],
+  [class*="text-yellow-50"],
+  [class*="text-yellow-100"],
+  [class*="text-yellow-200"],
+  [class*="text-yellow-300"]):not([class*="bg-"]) {
+  color: #475569 !important;
+}
+
+/* icon tiles and chips that were white-on-colour */
+[data-dialog-header] [class*="bg-white/"] {
+  background-color: #eff6ff !important;
+  border-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+}
+[data-dialog-header] [class*="bg-white/"] svg { color: #1d4ed8 !important; }
+[data-dialog-header] [class*="border-white"] { border-color: #e2e8f0 !important; }
+/* the close button: quiet grey, like everywhere else */
+[data-dialog-header] button:has(svg):not(:has(span, p)) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+[data-dialog-header] button:has(svg):not(:has(span, p)) svg { color: #64748b !important; }
+[data-dialog-header] button:has(svg):not(:has(span, p)):hover { background-color: #f1f5f9 !important; }

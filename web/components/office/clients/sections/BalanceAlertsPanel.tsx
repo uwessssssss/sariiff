@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bell, BellOff, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createBalanceAlert, currencyCode, deleteBalanceAlert, formatMoney, getBalanceAlerts, toggleBalanceAlert } from "@/lib/api";
+import { confirmAction } from "@/lib/confirm";
 
 /** A rule as GET /api/balance-alerts returns it (BalanceAlertRuleDto). */
 export interface BalanceAlertRule {
@@ -84,7 +85,7 @@ export function BalanceAlertsPanel({ clientId, clientName, currencies, homeCurre
     } catch { toast.error("Couldn't change the alert"); } finally { setBusy(null); }
   };
   const remove = async (rule: BalanceAlertRule) => {
-    if (!window.confirm(`Remove the alert "${currencyCode(rule.currency)} ${rule.direction === 0 ? "below" : "above"} ${formatMoney(rule.threshold, rule.currency)}"?`)) return;
+    if (!(await confirmAction({ title: "Remove this balance alert?", message: `${currencyCode(rule.currency)} ${rule.direction === 0 ? "below" : "above"} ${formatMoney(rule.threshold, rule.currency)}`, confirmLabel: "Remove alert" }))) return;
     setBusy(rule.id);
     try {
       const r = await deleteBalanceAlert(rule.id);

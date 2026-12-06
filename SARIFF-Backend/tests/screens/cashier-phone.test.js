@@ -154,4 +154,13 @@ suite(async () => {
       expect(!server.requests.some((r) => /alerts/.test(r.url)), "a cashier's phone asked for the manager's alerts");
     } finally { world.context = undefined; }
   });
+
+  await proof("CP8", "Phone: reopening the app after the idle limit asks for a sign-in; within it, it doesn't", async (expect) => {
+    const { expiredOnReturn } = app("utils/lastActive");
+    const now = Date.parse("2026-12-05T19:00:00Z");
+    expect(expiredOnReturn(now - 24 * 3600_000, 1, now) === true, "a day-old office sign-in was kept");
+    expect(expiredOnReturn(now - 60_000, 1, now) === false, "an office user active a minute ago was signed out");
+    expect(expiredOnReturn(now - 16 * 60_000, 2, now) === true && expiredOnReturn(now - 14 * 60_000, 2, now) === false, "clients get 15 minutes");
+    expect(expiredOnReturn(null, 2, now) === true, "no recorded activity must ask for a sign-in");
+  });
 });

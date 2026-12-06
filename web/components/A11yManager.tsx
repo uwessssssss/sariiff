@@ -69,6 +69,88 @@ function panelOf(layer: HTMLElement): HTMLElement {
   return kids.find((k) => k.querySelector("button, input, select, textarea")) || layer;
 }
 
+/**
+ * The visible box of a pop-up (white card), which may sit inside the layer that carries
+ * role="dialog". Marked data-dialog-box so globals.css gives every pop-up the same look:
+ * square corners and a shadow (owner, 5 Dec 2026). Full-width layers (pages, drawers)
+ * aren't boxes and are left alone.
+ */
+export function boxOf(layer: HTMLElement): HTMLElement | null {
+  const inner = layer.querySelector<HTMLElement>('[role="dialog"],[role="alertdialog"]');
+  let box: HTMLElement | null = inner && inner !== layer ? inner
+    : ((Array.from(layer.children) as HTMLElement[]).find((k) => !k.classList.contains("absolute") && k.querySelector("button, input, select, textarea")) || null);
+  // A see-through wrapper (centering, animation) holding one element: the box is inside it.
+  for (let i = 0; i < 2 && box && box.children.length === 1; i++) {
+    const bg = getComputedStyle(box).backgroundColor;
+    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") break;
+    box = box.firstElementChild as HTMLElement;
+  }
+  if (!box || box === layer) return null;
+  const vw = document.documentElement.clientWidth;
+  if (vw >= 640 && box.getBoundingClientRect().width >= vw - 4) return null;
+  return box;
+}
+
+/**
+ * The coloured banner at the top of a pop-up box (blue, navy, green, gradient), marked
+ * data-dialog-header so globals.css draws every pop-up with the same plain white header
+ * (owner, 6 Dec 2026). A header that opts out with data-keep-header (the statement's navy
+ * summary band, which carries the balances) is left as it is.
+ */
+export function headerOf(box: HTMLElement): HTMLElement | null {
+  const painted = (el: HTMLElement) => {
+    const c = getComputedStyle(el);
+    const bg = c.backgroundColor;
+    const plain = !bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent" || bg === "rgb(255, 255, 255)";
+    return !plain || (c.backgroundImage && c.backgroundImage !== "none");
+  };
+  // the box itself, or one wrapper (a form) deep
+  const levels: HTMLElement[] = [box, ...(Array.from(box.children) as HTMLElement[]).filter((k) => k.tagName === "FORM" || k.children.length > 1).slice(0, 1)];
+  for (const parent of levels) {
+    const first = Array.from(parent.children).find((k) => !(k as HTMLElement).classList.contains("absolute")) as HTMLElement | undefined;
+    if (!first || first.closest("[data-keep-header]") || first.hasAttribute("data-keep-header")) continue;
+    const r = first.getBoundingClientRect();
+    // measured inside the box's own border (some boxes have a thick one)
+    const pc = getComputedStyle(parent);
+    const bt = parseFloat(pc.borderTopWidth) || 0, bx = (parseFloat(pc.borderLeftWidth) || 0) + (parseFloat(pc.borderRightWidth) || 0);
+    const pr = parent.getBoundingClientRect();
+    if (Math.abs(r.top - (pr.top + bt)) <= 4 && r.width >= pr.width - bx - 4 && r.height < 240 && painted(first) && first.querySelector("h1,h2,h3,h4,p,span")) return first;
+  }
+  return null;
+}
+
+// ---- contrast inside a restyled header: badges and chips made for a coloured banner
+const rgba = (c: string) => { const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+const lum = ({ r, g, b }: { r: number; g: number; b: number }) => {
+  const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+/** The colour actually behind an element: the first background that isn't see-through, blended over white. */
+function backdropOf(el: HTMLElement) {
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) {
+    const c = rgba(getComputedStyle(e).backgroundColor);
+    if (c.a > 0.05) return { r: c.r * c.a + 255 * (1 - c.a), g: c.g * c.a + 255 * (1 - c.a), b: c.b * c.a + 255 * (1 - c.a) };
+  }
+  return { r: 255, g: 255, b: 255 };
+}
+/**
+ * After a header is restyled white, any text that no longer reads (a pale label on white,
+ * dark text on a solid red badge) gets slate or white, whichever is clearer (WCAG 4.5:1).
+ */
+export function fixHeaderContrast(header: HTMLElement) {
+  header.querySelectorAll<HTMLElement>("*").forEach((el) => {
+    if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim())) return;
+    // Re-measure from scratch every pass: an earlier choice may have been made mid-change.
+    if (el.hasAttribute("data-contrast-fixed")) { el.style.removeProperty("color"); el.removeAttribute("data-contrast-fixed"); }
+    const fg = rgba(getComputedStyle(el).color);
+    const bg = lum(backdropOf(el));
+    if (ratio(lum(fg), bg) >= 4.5) return;
+    el.style.setProperty("color", ratio(lum({ r: 15, g: 23, b: 42 }), bg) >= ratio(1, bg) ? "#0f172a" : "#ffffff", "important");
+    el.setAttribute("data-contrast-fixed", "");
+  });
+}
+
 function nameDialog(panel: HTMLElement) {
   if (!panel.getAttribute("role")) panel.setAttribute("role", "dialog");
   if (!panel.hasAttribute("aria-modal")) panel.setAttribute("aria-modal", "true");
@@ -189,6 +271,12 @@ export function A11yManager() {
         known.add(layer);
         const panel = panelOf(layer);
         nameDialog(panel);
+        const box = boxOf(layer);
+        if (box) {
+          box.setAttribute("data-dialog-box", "");
+          const h = box.querySelector<HTMLElement>("[data-dialog-header]") || headerOf(box);
+          if (h) { h.setAttribute("data-dialog-header", ""); fixHeaderContrast(h); }   // again on each sweep: content changes (steps, badges)
+        }
         fitPanel(layer, panel);
         opener.set(layer, lastFocus);
         // focus into the pop-up unless something inside already has it
@@ -240,7 +328,23 @@ export function A11yManager() {
 
     // at most one sweep per 150 ms, however busy the page is
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // Square the box at once, before the browser paints (the sweep waits 150 ms, which
+    // would show round corners first). Only layers not seen yet, so this stays cheap.
+    const boxed = new WeakSet<HTMLElement>();
+    const markBoxes = () => {
+      document.querySelectorAll<HTMLElement>("div.fixed.inset-0").forEach((layer) => {
+        if (boxed.has(layer)) return;
+        const box = boxOf(layer);
+        if (box) {
+          box.setAttribute("data-dialog-box", "");
+          const h = headerOf(box);
+          if (h) { h.setAttribute("data-dialog-header", ""); fixHeaderContrast(h); }
+          boxed.add(layer);
+        }
+      });
+    };
     const observer = new MutationObserver(() => {
+      markBoxes();
       if (timer) return;
       timer = setTimeout(() => { timer = null; sweep(); }, 150);
     });

@@ -192,4 +192,53 @@ suite(async () => {
       expect(/Posted by\s*Grace Nakato/.test(text(cash.tree)), "Posted by is missing on the bureau's own account");
     } finally { world.context = undefined; }
   }); });
+
+  await proof("C12", "A saved sign-in from a browser left closed past the idle limit asks for a sign-in (5 Dec: reopened a day later and was still in)", async (expect) => {
+    const { expiredOnReturn, OFFICE_IDLE_MS, CLIENT_IDLE_MS } = app("lib/session");
+    const now = Date.parse("2026-12-05T19:00:00Z");
+    const office = 1, client = 2;
+    expect(expiredOnReturn(now - 24 * 3600_000, office, now) === true, "a day-old office sign-in was kept");
+    expect(expiredOnReturn(now - OFFICE_IDLE_MS + 5_000, office, now) === false, "an office user active 3 minutes ago less 5 s was signed out");
+    expect(expiredOnReturn(now - OFFICE_IDLE_MS, office, now) === true, "exactly 3 minutes idle should end an office sign-in");
+    expect(expiredOnReturn(now - 10 * 60_000, client, now) === false && expiredOnReturn(now - CLIENT_IDLE_MS, client, now) === true, "clients get 15 minutes");
+    expect(expiredOnReturn(null, office, now) === true, "no recorded activity must ask for a sign-in");
+    expect(expiredOnReturn(now + 3600_000, office, now) === true, "a clock in the future must not keep a sign-in alive");
+  });
+
+  await proof("C13", "Remove and Switch off a cashier ask first; answering No sends nothing", async (expect) => {
+    let asked = [];
+    await withBrowser(async () => {
+      serve();
+      const m = mount(StaffAccount, {});
+      await settle(m);
+      global.window.confirm = (q) => { asked.push(q); return false; };
+      await button(m.tree, /^\s*Remove\s*$/).props.onClick();
+      await button(m.tree, /Switch off/).props.onClick();
+      await settle(m);
+      const changed = server.requests.filter((r) => r.method === "DELETE" || (r.method === "PUT" && /\/api\/staff\/s-/.test(bare(r.url))));
+      expect(asked.length === 2 && /Remove Grace Nakato\?/.test(asked[0]) && /Switch off Grace Nakato\?/.test(asked[1]), `asked: ${JSON.stringify(asked)}`);
+      expect(changed.length === 0, `sent anyway: ${JSON.stringify(changed.map((r) => r.method + " " + r.url))}`);
+    });
+  });
+
+  await proof("C14", "Sarif's own question pop-up: Cancel and Escape answer No, the red button answers Yes", async (expect) => {
+    const { ConfirmHost } = app("components/ConfirmHost");
+    const { confirmAction } = app("lib/confirm");
+    await withBrowser(async () => {
+      const m = mount(ConfirmHost, {});
+      await settle(m, 2);
+      let p = confirmAction({ title: "Delete invoice INV-1?", message: "It can't be brought back.", confirmLabel: "Delete invoice" });
+      await settle(m, 2);
+      const t = text(m.tree);
+      expect(/Delete invoice INV-1\?/.test(t) && /can't be brought back/.test(t), `pop-up shows: ${t.slice(0, 160)}`);
+      await button(m.tree, /^\s*Cancel\s*$/).props.onClick();
+      expect((await p) === false, "Cancel did not answer No");
+      p = confirmAction({ title: "Remove this balance alert?", confirmLabel: "Remove alert" });
+      await settle(m, 2);
+      await button(m.tree, /Remove alert/).props.onClick();
+      expect((await p) === true, "the red button did not answer Yes");
+      await settle(m, 2);
+      expect(!/Remove this balance alert/.test(text(m.tree)), "the pop-up stayed open after answering");
+    });
+  });
 });

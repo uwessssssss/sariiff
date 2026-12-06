@@ -9,6 +9,7 @@ import React, {
 import { resetBaseCurrency } from './useBaseCurrency';
 import { Platform } from "react-native";
 import { UserInfoDto, UnifiedLoginDto, OtpVerifyDto, UserRole } from "../types";
+import { expiredOnReturn, readLastActive } from "../utils/lastActive";
 import * as api from "../services/api";
 import {
   registerForPushNotifications,
@@ -87,6 +88,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const token = await api.getToken();
         const user = await api.getStoredUser();
+
+        // Closed past the idle limit (e.g. yesterday): that sign-in is over. End it on the
+        // server and ask again. The idle timer only runs while the app is open.
+        if (token && user && expiredOnReturn(await readLastActive(), user.role)) {
+          try { await Promise.race([api.logout(), new Promise((r) => setTimeout(r, 5000))]); } catch {}
+          try { await api.clearAuth(); } catch {}
+          setState((s) => ({ ...s, isLoading: false, isAuthenticated: false, user: null }));
+          return;
+        }
 
         if (token && user) {
           setState({
