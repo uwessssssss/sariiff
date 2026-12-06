@@ -608,3 +608,7 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
 - **Cause:** the sign-in page is a full-screen `fixed inset-0` layer, like a pop-up's backdrop, so `boxOf` took its form for a pop-up box. The form got square corners, the pop-up shadow and no border: the bare card in the owner's screenshot.
 - **Fix:** `isOverlay`. Only a layer that dims the page (a see-through background, a see-through backdrop child, or a blur) counts as a pop-up. The sign-in page's solid background excludes it.
 - **Why no check caught it:** the design gate checked pop-ups, never that ordinary pages stayed untouched. New 18th gate check: no ordinary page (sign-in, dashboard, lists — every screen the walk visits) carries `data-dialog-box` or `data-dialog-header`.
+- **The new check found more (first run):** 13 phone screens (admin and client) had the slide-out menu marked as a pop-up box. Its see-through backdrop passed the "dims the page" test even while faded out, and the dark menu's top bar was given the white pop-up header.
+  - Fix: a backdrop at opacity under 0.05 doesn't count (the menu is closed).
+  - Fix: a layer whose direct child is an `<aside>` is a side drawer, never a pop-up box.
+  - Sign-in screens passed on that run.

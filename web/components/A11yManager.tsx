@@ -86,6 +86,7 @@ const rgba = (c: string) => { const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0
 export function isOverlay(layer: HTMLElement): boolean {
   const see = (el: Element) => {
     const c = getComputedStyle(el);
+    if (parseFloat(c.opacity) < 0.05) return false; // faded out: the drawer or pop-up is closed
     const a = rgba(c.backgroundColor).a;
     return (a > 0.02 && a < 0.95) || (c.backdropFilter && c.backdropFilter !== "none");
   };
@@ -95,6 +96,8 @@ export function isOverlay(layer: HTMLElement): boolean {
 
 export function boxOf(layer: HTMLElement): HTMLElement | null {
   if (!isOverlay(layer)) return null;
+  // A slide-out side menu (the phone menu) is a drawer with its own dark design, not a pop-up box.
+  if (layer.querySelector(":scope > aside")) return null;
   const inner = layer.querySelector<HTMLElement>('[role="dialog"],[role="alertdialog"]');
   let box: HTMLElement | null = inner && inner !== layer ? inner
     : ((Array.from(layer.children) as HTMLElement[]).find((k) => !k.classList.contains("absolute") && k.querySelector("button, input, select, textarea")) || null);
