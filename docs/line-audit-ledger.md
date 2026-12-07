@@ -634,3 +634,4 @@ The three big separate buttons wrapped onto three lines on a phone. They are rep
 - `role=tablist` with `aria-selected`.
 
 Used on Clients, Bank accounts and M-Pesa agents.
+- **Follow-up from the first screenshot run:** on a 390 px phone the tabs read "With cr…" and "With de…". On a phone they now show short labels (Credit / Debit / Balance), and each tab sizes to its text (`flex-auto`). Wide screens keep the full labels.

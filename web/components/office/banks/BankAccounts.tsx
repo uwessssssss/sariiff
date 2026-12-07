@@ -62,8 +62,8 @@ export function BankAccounts() {
         active={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "all", label: "All accounts", count: allAccounts.length, icon: CreditCard },
-          { id: "outstanding", label: "With balance", count: accountsWithOutstanding.length, icon: AlertCircle, tone: "bad" },
+          { id: "all", label: "All accounts", short: "All", count: allAccounts.length, icon: CreditCard },
+          { id: "outstanding", label: "With balance", short: "Balance", count: accountsWithOutstanding.length, icon: AlertCircle, tone: "bad" },
         ]}
       />
 

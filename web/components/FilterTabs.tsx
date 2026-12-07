@@ -11,6 +11,8 @@ import type { LucideIcon } from "lucide-react";
 export type FilterTab<T extends string> = {
   id: T;
   label: string;
+  /** Shorter label for a phone, so three tabs fit one row without "With cr…". */
+  short?: string;
   count: number;
   icon?: LucideIcon;
   tone?: "neutral" | "good" | "bad";
@@ -35,7 +37,7 @@ export function FilterTabs<T extends string>({
 }) {
   return (
     <div role="tablist" aria-label={label} className="flex w-full rounded-lg bg-slate-100 p-1 sm:inline-flex sm:w-auto">
-      {tabs.map(({ id, label: name, count, icon: Icon, tone = "neutral" }) => {
+      {tabs.map(({ id, label: name, short, count, icon: Icon, tone = "neutral" }) => {
         const on = id === active;
         return (
           <button
@@ -44,12 +46,13 @@ export function FilterTabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(id)}
-            className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold transition-colors sm:flex-none sm:px-4 ${
+            className={`flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold transition-colors sm:flex-none sm:px-4 ${
               on ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             {Icon && <Icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />}
-            <span className="truncate">{name}</span>
+            <span className="truncate sm:hidden">{short ?? name}</span>
+            <span className="hidden truncate sm:inline">{name}</span>
             <span className={`shrink-0 rounded-full px-1.5 text-xs font-semibold tabular-nums ${countTone[tone]}`}>{count}</span>
           </button>
         );

@@ -87,8 +87,8 @@ export function MPesaAccounts() {
         active={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "all", label: "All agents", count: allAgents.length, icon: Smartphone },
-          { id: "outstanding", label: "With balance", count: agentsWithOutstanding.length, icon: AlertCircle, tone: "bad" },
+          { id: "all", label: "All agents", short: "All", count: allAgents.length, icon: Smartphone },
+          { id: "outstanding", label: "With balance", short: "Balance", count: agentsWithOutstanding.length, icon: AlertCircle, tone: "bad" },
         ]}
       />
 

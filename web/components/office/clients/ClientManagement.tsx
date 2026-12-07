@@ -54,8 +54,8 @@ export function ClientManagement() {
         onChange={setActiveTab}
         tabs={[
           { id: "all", label: "All", count: stats.totalClients, icon: Users },
-          { id: "debit", label: "With credit", count: stats.clientsWithDebit, icon: CheckCircle, tone: "good" },
-          { id: "credit", label: "With debit", count: stats.clientsWithCredit, icon: AlertCircle, tone: "bad" },
+          { id: "debit", label: "With credit", short: "Credit", count: stats.clientsWithDebit, icon: CheckCircle, tone: "good" },
+          { id: "credit", label: "With debit", short: "Debit", count: stats.clientsWithCredit, icon: AlertCircle, tone: "bad" },
         ]}
       />
 
