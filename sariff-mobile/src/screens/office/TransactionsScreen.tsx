@@ -48,6 +48,7 @@ export default function TransactionsScreen() {
   const [modal, setModal] = useState<ModalMode>('none');
   const headerAnim = useRef(new Animated.Value(0)).current;
   const [formLoading, setFormLoading] = useState(false);
+  const busy = useRef(false); // a ref: state updates too late to stop fast taps
   const [showPinModal, setShowPinModal] = useState(false);
   const [pinDigits, setPinDigits] = useState(['', '', '', '']);
   const [pinError, setPinError] = useState('');
@@ -145,16 +146,23 @@ export default function TransactionsScreen() {
     // A reversal whose PIN box was closed must not run when this PIN is entered.
     setPendingReverse(null);
     if (!priId || !ctrId || !amount || !description) { Toast.show({ type: 'error', text1: 'Missing fields', text2: 'Fill all required fields' }); return; }
+    // Locked from the first tap, before the PIN check: on a slow network every tap during the
+    // check used to start its own deposit (owner, 7 Dec 2026: eleven identical deposits).
+    if (busy.current) return;
+    busy.current = true; setFormLoading(true);
+    let pinNeeded = false;
     try {
       const status = await api.getTransactionPinStatus();
-      if (status.success && status.data?.isEnabled && status.data?.hasPin) {
-        setPinDigits(['', '', '', '']); setPinError(''); setPinVerifying(false);
-        setShowPinModal(true);
-        setTimeout(() => pinRefs[0].current?.focus(), 200);
-      } else {
-        handleCreate();
-      }
-    } catch { handleCreate(); }
+      pinNeeded = !!(status.success && status.data?.isEnabled && status.data?.hasPin);
+    } catch { pinNeeded = false; } // the server still demands the PIN if one is set
+    if (pinNeeded) {
+      busy.current = false; setFormLoading(false);
+      setPinDigits(['', '', '', '']); setPinError(''); setPinVerifying(false);
+      setShowPinModal(true);
+      setTimeout(() => pinRefs[0].current?.focus(), 200);
+    } else {
+      await createNow();
+    }
   };
 
   const handlePinDigit = async (index: number, value: string) => {
@@ -194,6 +202,15 @@ export default function TransactionsScreen() {
   };
 
   const handleCreate = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    await createNow();
+  };
+  /** Posts the entry; the caller holds the lock, released here. */
+  const createNow = async () => {
+    try { await createInner(); } finally { busy.current = false; setFormLoading(false); }
+  };
+  const createInner = async () => {
     if (!priId || !ctrId || !amount || !description) { Toast.show({ type: 'error', text1: 'Missing fields', text2: 'Fill all required fields' }); return; }
     if (priType === ctrType && priId === ctrId) { Toast.show({ type: 'error', text1: 'Same account', text2: 'Source and destination must differ' }); return; }
     if (anyBadAmount(amount, needsFx ? exchRate : '') || !(parseAmount(amount) > 0)) { Toast.show({ type: 'error', text1: 'Amount not understood', text2: 'Type digits only, e.g. 1500 or 1,500.50' }); return; }
@@ -206,7 +223,7 @@ export default function TransactionsScreen() {
       // One key per submission: a second press after a timeout can't record it twice.
       const res = await api.withIdempotencyKey(api.submissionKey(submitSession.current, txPayload), () => api.createTransaction(txPayload));
       if (res.success) {
-        submitSession.current = api.newIdempotencyKey();
+        // Key kept until the form is opened again: a late tap replays this result.
         const lb = isIncrease ? (isAsset(priType) ? 'Received' : 'Deposited') : (isAsset(priType) ? 'Paid out' : 'Withdrawn');
         const txnCode = res.data?.code || '';
         Toast.show({ type: 'success', text1: `${lb} successfully`, text2: `Code: ${txnCode}` });
@@ -350,7 +367,7 @@ export default function TransactionsScreen() {
   return (
     <View style={[s.container, { paddingTop: insets.top }]}>
       <View style={s.header}><Text style={s.title}>Transactions</Text>
-        <TouchableOpacity onPress={() => { resetForm(); setModal('create'); loadAccs(); }}>
+        <TouchableOpacity onPress={() => { resetForm(); submitSession.current = api.newIdempotencyKey(); setModal('create'); loadAccs(); }}>
           <LinearGradient colors={colors.gradients.primary} style={s.addBtn} start={{x:0,y:0}} end={{x:1,y:0}}>
             <Ionicons name="add" size={20} color="#FFF" /><Text style={s.addBtnText}>New</Text>
           </LinearGradient></TouchableOpacity></View>

@@ -612,3 +612,26 @@ Migration `20261129120000_Cashiers` written by hand (CashierSeats, IsRateLocked 
   - Fix: a backdrop at opacity under 0.05 doesn't count (the menu is closed).
   - Fix: a layer whose direct child is an `<aside>` is a side drawer, never a pop-up box.
   - Sign-in screens passed on that run.
+
+### 7 Dec: one tap, one entry (owner: "when I click deposit or withdraw button multiple times it posts same transactions multiple times")
+The owner's dashboard showed eleven identical USD 10,000 client deposits, all at 19:54, posted on a slow network.
+
+**Cause.** The server already refuses a repeated `Idempotency-Key`, but two client-side gaps let the taps through:
+1. Deposit/withdraw (web and phone) and exchange (web and phone) asked "is a PIN needed?" before locking the button. On a slow network every tap during that check started its own post. The lock was React state, which updates a render late, so fast taps passed it anyway.
+2. Each form renewed its key the moment the first post succeeded. A tap still waiting therefore went out with a brand-new key, and the server recorded it as a new entry.
+
+**Fix.**
+- API layer (`web/lib/api/core.ts`, `sariff-mobile/src/services/api/core.ts`): a write identical to one still awaiting its answer (same method, path and body) shares that answer instead of being sent again. This covers all 49 web write calls. A real repeat only happens after the first has answered, so it is never blocked.
+- The four money forms: a ref lock taken at the first tap, before the PIN check, and released when the post finishes. The key now lives until the form is opened again, so a late identical tap replays the first result. The phone exchange post is now wrapped, so a network error no longer leaves the button spinning.
+- The server's PIN enforcement is unchanged (it was already enforced server-side).
+
+**Tests.** `double-post-web.test.js` DP1–DP4 and `double-post-phone.test.js` DPP1–DPP3. Proof: every test must fail on 70f5b26.
+
+### 7 Dec: client, bank and M-Pesa filter tabs (owner: "could you improve the design of the circle part")
+The three big separate buttons wrapped onto three lines on a phone. They are replaced by one shared `FilterTabs` segmented control:
+- one row on a phone; the selected tab is a white chip on a grey track;
+- counts are coloured by meaning: green for credit, red for owing;
+- `role=tablist` with `aria-selected`.
+
+Used on Clients, Bank accounts and M-Pesa agents.
+- **Follow-up from the first screenshot run:** on a 390 px phone the tabs read "With cr…" and "With de…". On a phone they now show short labels (Credit / Debit / Balance), and each tab sizes to its text (`flex-auto`). Wide screens keep the full labels.

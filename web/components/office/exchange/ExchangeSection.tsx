@@ -6,7 +6,7 @@ import { CalculatorModal } from "./parts/CalculatorModal";
 import { DayCloseModal } from "./parts/DayCloseModal";
 import { FundFloatModal } from "./parts/FundFloatModal";
 import { NewExchangeModal } from "./parts/NewExchangeModal";
-import { PinModal, checkPinStatus } from "@/components/ui/PinModal";
+import { PinModal } from "@/components/ui/PinModal";
 import { SetRateModal } from "./parts/SetRateModal";
 import { SettleProfitModal } from "./parts/SettleProfitModal";
 import { SuccessShareModal } from "@/components/ui/SuccessShareModal";
@@ -27,7 +27,7 @@ import { RateHistoryModal } from "./sections/RateHistoryModal";
 
 export function ExchangeSection() {
   const vm = useExchangeSection();
-  const { accounts, actionLoading, alerts, baseCode, clients, exchShareModal, exchangeFloat, executeVoid, handleFundFloat, handleNewExchange, handleRecordClosing, handleRecordOpening, handleSetRate, handleSettleProfit, handleVoidTransaction, handleWithdrawFloat, loading, pendingExchange, pendingVoid, ratesByCurrency, selectedTransaction, setExchShareModal, setFloatHistory, setPendingExchange, setPendingVoid, setSelectedTransaction, setShowCalculatorModal, setShowDayCloseModal, setShowFloatHistory, setShowFundFloatModal, setShowNewExchangeModal, setShowPin, setShowRateHistoryModal, setShowSetRateModal, setShowSettleProfitModal, setShowTransactionModal, setShowUsdPositionModal, setShowWithdrawFloatModal, showCalculatorModal, showDayCloseModal, showFundFloatModal, showNewExchangeModal, showPin, showSetRateModal, showSettleProfitModal, showTransactionModal, showUsdPositionModal, showWithdrawFloatModal, todaySummary, usdPosition } = vm;
+  const { openNewExchange, startExchange, accounts, actionLoading, alerts, baseCode, clients, exchShareModal, exchangeFloat, executeVoid, handleFundFloat, handleNewExchange, handleRecordClosing, handleRecordOpening, handleSetRate, handleSettleProfit, handleVoidTransaction, handleWithdrawFloat, loading, pendingExchange, pendingVoid, ratesByCurrency, selectedTransaction, setExchShareModal, setFloatHistory, setPendingExchange, setPendingVoid, setSelectedTransaction, setShowCalculatorModal, setShowDayCloseModal, setShowFloatHistory, setShowFundFloatModal, setShowNewExchangeModal, setShowPin, setShowRateHistoryModal, setShowSetRateModal, setShowSettleProfitModal, setShowTransactionModal, setShowUsdPositionModal, setShowWithdrawFloatModal, showCalculatorModal, showDayCloseModal, showFundFloatModal, showNewExchangeModal, showPin, showSetRateModal, showSettleProfitModal, showTransactionModal, showUsdPositionModal, showWithdrawFloatModal, todaySummary, usdPosition } = vm;
   // ==============================================
   // Loading State
   // ==============================================
@@ -93,7 +93,7 @@ export function ExchangeSection() {
               Day close
             </button>
             <button
-              onClick={() => setShowNewExchangeModal(true)}
+              onClick={openNewExchange}
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ArrowLeftRight className="w-4 h-4" />
@@ -199,15 +199,7 @@ export function ExchangeSection() {
             rates={ratesByCurrency}
             clients={clients}
             onClose={() => setShowNewExchangeModal(false)}
-            onSubmit={async (data: any) => {
-              const status = await checkPinStatus();
-              if (status.isEnabled && status.hasPin) {
-                setPendingExchange(data);
-                setShowPin(true);
-              } else {
-                handleNewExchange(data);
-              }
-            }}
+            onSubmit={startExchange}
             loading={actionLoading}
           />
         )}

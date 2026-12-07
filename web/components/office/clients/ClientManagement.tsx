@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, CheckCircle, Download, Loader2, RefreshCw, Search, UserCheck, UserPlus, Users } from "lucide-react";
+import { FilterTabs } from "@/components/FilterTabs";
 import { AnimatePresence, motion } from "framer-motion";
 import { EditTransactionDialog } from "../EditTransactionDialog";
 import { RelatedAccountDialog, ReverseTransactionDialog, TransactionDetailsDialog } from "../TransactionDialogs";
@@ -47,66 +48,16 @@ export function ClientManagement() {
       <AllClientsCardSection vm={vm} />
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setActiveTab("all")}
-          className={`rounded-lg flex items-center gap-2 px-6 py-3 font-semibold transition-all duration-300 ${
-            activeTab === "all"
-              ? " bg-[#0F172A]  text-white  "
-              : "bg-white text-slate-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-lg"
-          }`}
-        >
-          <Users className="w-5 h-5" />
-          All Clients
-          <span
-            className={`px-2 py-0.5 text-xs font-semibold ${
-              activeTab === "all" ? "bg-white/20" : "bg-blue-100 text-blue-700"
-            }`}
-          >
-            {stats.totalClients}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("debit")}
-          className={`rounded-lg flex items-center gap-2 px-6 py-3 font-semibold transition-all duration-300 ${
-            activeTab === "debit"
-              ? " bg-emerald-700  text-white  "
-              : "bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-lg"
-          }`}
-        >
-          <CheckCircle className="w-5 h-5" />
-          With Credit
-          <span
-            className={`px-2 py-0.5 text-xs font-semibold ${
-              activeTab === "debit"
-                ? "bg-white/20"
-                : "bg-emerald-100 text-emerald-700"
-            }`}
-          >
-            {stats.clientsWithDebit}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("credit")}
-          className={`rounded-lg flex items-center gap-2 px-6 py-3 font-semibold transition-all duration-300 ${
-            activeTab === "credit"
-              ? " bg-red-600  text-white  "
-              : "bg-white text-slate-600 hover:bg-red-50 border border-slate-200 hover:border-red-300 rounded-lg"
-          }`}
-        >
-          <AlertCircle className="w-5 h-5" />
-          With Debit
-          <span
-            className={`px-2 py-0.5 text-xs font-semibold ${
-              activeTab === "credit" ? "bg-white/20" : "bg-red-100 text-red-700"
-            }`}
-          >
-            {stats.clientsWithCredit}
-          </span>
-        </button>
-      </div>
+      <FilterTabs
+        label="Show clients"
+        active={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "all", label: "All", count: stats.totalClients, icon: Users },
+          { id: "debit", label: "With credit", short: "Credit", count: stats.clientsWithDebit, icon: CheckCircle, tone: "good" },
+          { id: "credit", label: "With debit", short: "Debit", count: stats.clientsWithCredit, icon: AlertCircle, tone: "bad" },
+        ]}
+      />
 
       {/* Search & Filters */}
       <div className="rounded-xl bg-white border border-slate-200 p-6 ">

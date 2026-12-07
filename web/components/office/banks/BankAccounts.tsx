@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, CreditCard, Download, Filter, Loader2, Plus, RefreshCw, Search } from "lucide-react";
+import { FilterTabs } from "@/components/FilterTabs";
 import { AnimatePresence } from "framer-motion";
 import { CurrencyTotals, rowsFromStats } from "../CurrencyTotals";
 import { EditTransactionDialog } from "../EditTransactionDialog";
@@ -56,47 +57,15 @@ export function BankAccounts() {
       />
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setActiveTab("all")}
-          className={`rounded-lg flex items-center gap-2 px-6 py-3 font-semibold transition-all duration-300 ${
-            activeTab === "all"
-              ? " bg-[#0F172A]  text-white  "
-              : "bg-white text-slate-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-lg"
-          }`}
-        >
-          <CreditCard className="w-5 h-5" />
-          All Accounts
-          <span
-            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-              activeTab === "all" ? "bg-white/20" : "bg-blue-100 text-blue-700"
-            }`}
-          >
-            {allAccounts.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("outstanding")}
-          className={`rounded-lg flex items-center gap-2 px-6 py-3 font-semibold transition-all duration-300 ${
-            activeTab === "outstanding"
-              ? " bg-red-600  text-white  "
-              : "bg-white text-slate-600 hover:bg-red-50 border border-slate-200 hover:border-red-300 rounded-lg"
-          }`}
-        >
-          <AlertCircle className="w-5 h-5" />
-          With Balance
-          <span
-            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-              activeTab === "outstanding"
-                ? "bg-white/20"
-                : "bg-red-100 text-red-700"
-            }`}
-          >
-            {accountsWithOutstanding.length}
-          </span>
-        </button>
-      </div>
+      <FilterTabs
+        label="Show accounts"
+        active={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "all", label: "All accounts", short: "All", count: allAccounts.length, icon: CreditCard },
+          { id: "outstanding", label: "With balance", short: "Balance", count: accountsWithOutstanding.length, icon: AlertCircle, tone: "bad" },
+        ]}
+      />
 
       {/* Search & Filters */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 ">

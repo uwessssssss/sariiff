@@ -194,6 +194,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/before4" && git archive FETCH_HEAD web sariff-mobile/src | tar -x -C "$RUNNER_TEMP/before4"
           node SARIFF-Backend/tests/screens/nov19-web.test.js "$RUNNER_TEMP/before4/web" "$PWD/web" --expect-fail
           TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/nov19-phone.test.js "$RUNNER_TEMP/before4/sariff-mobile/src" "$PWD/web" --expect-fail
+      - name: Screen tests, 7 Dec one tap one entry (every one must pass)
+        if: success() || failure()
+        run: |
+          node SARIFF-Backend/tests/screens/double-post-web.test.js "$PWD/web"
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/double-post-phone.test.js "$PWD/sariff-mobile/src" "$PWD/web"
+      - name: Proof — the 7 Dec tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin 70f5b267bd94f32c37a83b9e1c8f712fd1a4ae48
+          mkdir -p "$RUNNER_TEMP/before5" && git archive FETCH_HEAD web sariff-mobile/src | tar -x -C "$RUNNER_TEMP/before5"
+          node SARIFF-Backend/tests/screens/double-post-web.test.js "$RUNNER_TEMP/before5/web" "$PWD/web" --expect-fail
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/double-post-phone.test.js "$RUNNER_TEMP/before5/sariff-mobile/src" "$PWD/web" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04

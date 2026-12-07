@@ -110,7 +110,27 @@ export async function withIdempotencyKey<R>(key: string, fn: () => Promise<R>): 
     pinnedKey = null;
   }
 }
-export async function apiRequest<T>(
+/**
+ * A write identical to one still waiting for its answer (same method, address and data) is a
+ * double tap on a slow network: it shares that first request's answer instead of being sent
+ * again. Owner, 7 Dec 2026: eleven identical deposits from tapping Deposit on a slow network.
+ * A real repeat happens only after the first has answered, so it is never blocked.
+ */
+const inFlightWrites = new Map<string, Promise<ApiResponse<any>>>();
+export function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  const method = (options.method || "GET").toUpperCase();
+  if (method === "GET" || method === "HEAD" || (options.body != null && typeof options.body !== "string")) {
+    return sendRequest<T>(endpoint, options);
+  }
+  const id = `${method} ${endpoint} ${(options.body as string | undefined) ?? ""}`;
+  const waiting = inFlightWrites.get(id);
+  if (waiting) return waiting as Promise<ApiResponse<T>>;
+  const p = sendRequest<T>(endpoint, options).finally(() => inFlightWrites.delete(id));
+  inFlightWrites.set(id, p);
+  return p;
+}
+
+async function sendRequest<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<ApiResponse<T>> {

@@ -398,17 +398,41 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
   };
   const actionLabels = getActionLabels();
   // PIN-gated submit — check backend if PIN is required
+  // Locked from the first tap, before the PIN check: on a slow network every tap during that
+  // check used to start its own deposit (owner, 7 Dec 2026: eleven identical deposits).
+  // A ref, not state: state only updates after a render, so fast taps still got through.
+  const busy = useRef(false);
   const handleSubmitWithPin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const status = await checkPinStatus();
-    if (status.isEnabled && status.hasPin) {
-      setShowPin(true);
+    if (busy.current) return;
+    busy.current = true;
+    setIsSubmitting(true);
+    let pinNeeded = false;
+    try {
+      const status = await checkPinStatus();
+      pinNeeded = !!(status.isEnabled && status.hasPin);
+    } catch {
+      // Never skip the PIN because the check failed: stop and let them try again.
+      busy.current = false;
+      setIsSubmitting(false);
+      toast.error("Couldn't reach the server to check the PIN. Try again.");
+      return;
+    }
+    if (pinNeeded) {
+      busy.current = false;
+      setIsSubmitting(false);
+      setShowPin(true); // the PIN pop-up covers the button; its OK calls handleSubmit
     } else {
-      handleSubmit(); // No PIN required — proceed directly
+      await submitNow(); // No PIN required — proceed, still holding the lock
     }
   };
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (busy.current) return;
+    busy.current = true;
+    await submitNow();
+  };
+  const submitNow = async () => {
     setIsSubmitting(true);
 
     try {
@@ -499,7 +523,8 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
       if (!result.success) {
         throw new Error(result.message || "Failed to process transaction");
       }
-      submitSession.current = newIdempotencyKey();
+      // The key is NOT renewed here: it lives until this form closes, so a late tap with the
+      // same details replays this result instead of posting it again.
 
       const actionText = isBalanceIncrease
         ? isAssetAccount(primaryAccountType)
@@ -591,6 +616,7 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
         { duration: 5000 },
       );
     } finally {
+      busy.current = false;
       setIsSubmitting(false);
     }
   };
