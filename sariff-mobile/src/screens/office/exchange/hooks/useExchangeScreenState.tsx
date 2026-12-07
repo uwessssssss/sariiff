@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 /** ExchangeScreen: state (part 1 of 2 of useExchangeScreen). */
 export function useExchangeScreenState() {
   const submitSession = useRef(api.newIdempotencyKey());
+  const exchBusy = useRef(false); // a ref: state updates too late to stop fast taps
   // Home currency (KES in Kenya, UGX in Uganda): rates are "home per 1 foreign"
   const { base, baseCode } = useBaseCurrency();
   const insets = useSafeAreaInsets();
@@ -292,19 +293,28 @@ export function useExchangeScreenState() {
       return;
     }
     if (anyBadAmount(exchAmount, exchCustomRate) || !(parseAmount(exchAmount) > 0)) { Toast.show({ type: "error", text1: "Amount not understood", text2: "Type digits only, e.g. 1500 or 1,500.50" }); return; }
+    // Locked from the first tap, before the PIN check (owner, 7 Dec 2026: repeated taps on a
+    // slow network posted the same entry many times).
+    if (exchBusy.current) return;
+    exchBusy.current = true;
+    setFormLoading(true);
+    let pinNeeded = false;
     try {
       const status = await api.getTransactionPinStatus();
-      if (status.success && status.data?.isEnabled && status.data?.hasPin) {
-        setPinDigits(["", "", "", ""]);
-        setPinError("");
-        setPinVerifying(false);
-        setShowPinModal(true);
-        setTimeout(() => pinRefs[0].current?.focus(), 200);
-      } else {
-        handleExchange();
-      }
+      pinNeeded = !!(status.success && status.data?.isEnabled && status.data?.hasPin);
     } catch {
-      handleExchange();
+      pinNeeded = false; // the server still demands the PIN if one is set
+    }
+    if (pinNeeded) {
+      exchBusy.current = false;
+      setFormLoading(false);
+      setPinDigits(["", "", "", ""]);
+      setPinError("");
+      setPinVerifying(false);
+      setShowPinModal(true);
+      setTimeout(() => pinRefs[0].current?.focus(), 200);
+    } else {
+      await exchangeNow();
     }
   };
   const handlePinDigit = async (index: number, value: string) => {
@@ -348,6 +358,26 @@ export function useExchangeScreenState() {
     }
   };
   const handleExchange = async () => {
+    if (exchBusy.current) return;
+    exchBusy.current = true;
+    await exchangeNow();
+  };
+  /** Posts the exchange; the caller holds the lock, released here even if the network fails. */
+  const exchangeNow = async () => {
+    try {
+      await exchangeInner();
+    } catch (e: any) {
+      Toast.show({ type: "error", text1: "Error", text2: e?.message });
+    } finally {
+      exchBusy.current = false;
+      setFormLoading(false);
+    }
+  };
+  /** A fresh key each time the exchange form opens; it lives until the next opening. */
+  const renewExchangeKey = () => {
+    submitSession.current = api.newIdempotencyKey();
+  };
+  const exchangeInner = async () => {
     if (!exchAmount) {
       Toast.show({ type: "error", text1: "Enter amount" });
       return;
@@ -367,7 +397,7 @@ export function useExchangeScreenState() {
     // One key per submission: a second press after a timeout can't record it twice.
     const res = await api.withIdempotencyKey(api.submissionKey(submitSession.current, exPayload), () => api.createExchange(exPayload));
     if (res.success) {
-      submitSession.current = api.newIdempotencyKey();
+      // Key kept until the form is opened again: a late tap replays this result.
       const exchCode = res.data?.code || "";
       const givenCur = res.data?.currencyGiven ?? (direction === 0 ? fxCurrency : base);
       const receivedCur = res.data?.currencyReceived ?? (direction === 0 ? base : fxCurrency);
@@ -500,6 +530,7 @@ export function useExchangeScreenState() {
 
   return {
     submitSession,
+    renewExchangeKey,
     base,
     baseCode,
     insets,

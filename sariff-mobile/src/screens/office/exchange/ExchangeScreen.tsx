@@ -29,6 +29,7 @@ export default function ExchangeScreen() {
         <Text style={styles.title}>Exchange</Text>
         <TouchableOpacity
           onPress={() => {
+            vm.renewExchangeKey();
             setModal("exchange");
             loadFloatAccounts();
             if (rate) {

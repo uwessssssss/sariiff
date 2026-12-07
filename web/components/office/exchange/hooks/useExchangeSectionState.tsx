@@ -6,12 +6,39 @@ import { buildExchangeMessage } from "@/lib/whatsapp";
 import { foreignCurrenciesFor, useBaseCurrency } from "@/lib/useBaseCurrency";
 import { localDate } from "@/lib/dates";
 import { toast } from "sonner";
+import { checkPinStatus } from "@/components/ui/PinModal";
 import { useCallback, useRef, useState } from "react";
 
 /** ExchangeSection: state (part 1 of 2 of useExchangeSection). */
 export function useExchangeSectionState() {
   // One idempotency session per open form; renewed after each successful save.
   const submitSession = useRef(newIdempotencyKey());
+  // One exchange at a time, locked from the first tap (owner, 7 Dec 2026: repeated taps on a
+  // slow network posted the same deposit eleven times; exchanges had the same gap).
+  const exchangeBusy = useRef(false);
+  /** Open the new-exchange form with a fresh key: the key lives until the next opening. */
+  const openNewExchange = () => {
+    submitSession.current = newIdempotencyKey();
+    setShowNewExchangeModal(true);
+  };
+  /** The form's submit: PIN check and posting under one lock. */
+  const startExchange = async (data: any) => {
+    if (exchangeBusy.current) return;
+    exchangeBusy.current = true;
+    setActionLoading(true);
+    try {
+      const status = await checkPinStatus();
+      if (status.isEnabled && status.hasPin) {
+        setPendingExchange(data);
+        setShowPin(true);
+        return;
+      }
+      await postExchange(data);
+    } finally {
+      exchangeBusy.current = false;
+      setActionLoading(false);
+    }
+  };
   const { base, baseCode } = useBaseCurrency();
   // Loading states
   const [loading, setLoading] = useState(true);
@@ -232,7 +259,16 @@ export function useExchangeSectionState() {
       setActionLoading(false);
     }
   };
-  const handleNewExchange = async (data: {
+  const handleNewExchange = async (data: any) => {
+    if (exchangeBusy.current) return;
+    exchangeBusy.current = true;
+    try {
+      await postExchange(data);
+    } finally {
+      exchangeBusy.current = false;
+    }
+  };
+  const postExchange = async (data: {
     clientId?: string;
     client?: ClientLookupDto;
     clientName?: string;
@@ -265,7 +301,7 @@ export function useExchangeSectionState() {
       // One key per submission: pressing again after a timeout can't record it twice.
       const res = await withIdempotencyKey(submissionKey(submitSession.current, dto), () => createExchange(dto));
       if (res.success && res.data) {
-        submitSession.current = newIdempotencyKey();
+        // Key kept until the form is opened again: a late tap replays this result.
         const exchCode = res.data.code || "";
         const givenCode = currencyCode(res.data.currencyGiven);
         const receivedCode = currencyCode(res.data.currencyReceived);
@@ -361,6 +397,8 @@ export function useExchangeSectionState() {
 
   return {
     submitSession,
+    openNewExchange,
+    startExchange,
     base,
     baseCode,
     loading,
