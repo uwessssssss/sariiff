@@ -340,6 +340,9 @@ async function screen(page, view, url, opts = {}) {
   // desktop: the window as the user sees it (a full-page capture of a fixed-sidebar layout
   // stretches and blanks it); phone: the whole scrolling page
   await page.screenshot({ path: `${OUT}/${shot}`, type: "jpeg", quality: 72, fullPage: isPhone }).catch(() => {});
+  // An ordinary page (sign-in, dashboard, a list) must never get pop-up styling (6 Dec 2026:
+  // the sign-in page did, and lost its design).
+  const styledAsPopup = await page.evaluate(() => document.querySelectorAll("[data-dialog-box],[data-dialog-header]").length).catch(() => 0);
   const a11y = await axe(page);
   const tc = await typeAndColour(page);
   const lay = await layout(page);
@@ -361,7 +364,7 @@ async function screen(page, view, url, opts = {}) {
     } else report.menus[role] = { opened: false, focusIn: false, escapeCloses: false, missing: true };
   }
   const tiny = isPhone ? await targetSize(page) : [];
-  report.screens.push({ view, shot, axe: a11y, ...tc, offScale, layout: lay, smallTargets: tiny, sideScroll: lay.pageScrollsSideways ? `${lay.pageScrollsSideways}px on the screen` : null });
+  report.screens.push({ view, shot, styledAsPopup, axe: a11y, ...tc, offScale, layout: lay, smallTargets: tiny, sideScroll: lay.pageScrollsSideways ? `${lay.pageScrollsSideways}px on the screen` : null });
   const notes = [
     `${a11y.length} a11y rule(s) failing`,
     offScale.length && `off-scale font sizes ${offScale.join(", ")}`,
@@ -499,6 +502,7 @@ function watch(page, who) {
     [`every screen was reached (${report.errors.filter((e) => /could not sign in/.test(e)).length} sign-in failures)`, !report.errors.some((e) => /could not sign in/.test(e))],
     [`no script injection (${report.xss.length})`, report.xss.length === 0],
     [`no page errors (${report.errors.length})`, report.errors.length === 0],
+    [`no ordinary page styled as a pop-up (${report.screens.filter((x) => x.styledAsPopup).map((x) => x.view).join(", ") || "none"})`, report.screens.every((x) => !x.styledAsPopup)],
   ];
   console.log("\n---------------- DESIGN GATE ----------------");
   for (const [label, ok] of gate) console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);

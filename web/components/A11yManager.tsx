@@ -75,7 +75,29 @@ function panelOf(layer: HTMLElement): HTMLElement {
  * square corners and a shadow (owner, 5 Dec 2026). Full-width layers (pages, drawers)
  * aren't boxes and are left alone.
  */
+const rgba = (c: string) => { const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+
+/**
+ * A pop-up layer dims the page behind it: a see-through dark background (or a see-through
+ * backdrop child, or a blur). A full-screen PAGE such as sign-in also uses "fixed inset-0",
+ * but with a solid background: it is not a pop-up and keeps its own design (owner, 6 Dec
+ * 2026: the sign-in card lost its look when it was treated as a pop-up).
+ */
+export function isOverlay(layer: HTMLElement): boolean {
+  const see = (el: Element) => {
+    const c = getComputedStyle(el);
+    if (parseFloat(c.opacity) < 0.05) return false; // faded out: the drawer or pop-up is closed
+    const a = rgba(c.backgroundColor).a;
+    return (a > 0.02 && a < 0.95) || (c.backdropFilter && c.backdropFilter !== "none");
+  };
+  if (see(layer)) return true;
+  return (Array.from(layer.children) as HTMLElement[]).some((k) => k.classList.contains("absolute") && k.classList.contains("inset-0") && see(k));
+}
+
 export function boxOf(layer: HTMLElement): HTMLElement | null {
+  if (!isOverlay(layer)) return null;
+  // A slide-out side menu (the phone menu) is a drawer with its own dark design, not a pop-up box.
+  if (layer.querySelector(":scope > aside")) return null;
   const inner = layer.querySelector<HTMLElement>('[role="dialog"],[role="alertdialog"]');
   let box: HTMLElement | null = inner && inner !== layer ? inner
     : ((Array.from(layer.children) as HTMLElement[]).find((k) => !k.classList.contains("absolute") && k.querySelector("button, input, select, textarea")) || null);
@@ -120,7 +142,6 @@ export function headerOf(box: HTMLElement): HTMLElement | null {
 }
 
 // ---- contrast inside a restyled header: badges and chips made for a coloured banner
-const rgba = (c: string) => { const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
 const lum = ({ r, g, b }: { r: number; g: number; b: number }) => {
   const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
