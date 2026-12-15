@@ -79,6 +79,9 @@ suite(async () => {
         expect(t.includes(w), `"${w}" missing`);
       expect(/KES 6,000/.test(t) && /KES -14,000/.test(t) && /KES -11,750/.test(t), `totals not shown: ${t.slice(0, 400)}`);
       expect(/131\.5/.test(t) && /Bureau mid/.test(t), "the revaluation rate and its source are not shown");
+      expect(/USD trades · 3 trades/.test(t) && /Commission · 1 entry/.test(t) && !/entrys/.test(t), `counts read badly: ${(t.match(/· \d+ \w+/g) || []).join(", ")}`);
+      const table = find(m.tree, (e) => tag(e) === "table")[0];
+      expect(table && !/min-w-/.test(String(table.props.className)), "the statement table has a minimum width: on a phone its amounts are cut off");
     } finally { world.context = undefined; }
   }); });
 

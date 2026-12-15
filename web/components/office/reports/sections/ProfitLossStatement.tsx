@@ -44,14 +44,15 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
     } finally { setSaving(null); }
   };
 
-  const Lines = ({ lines, unit }: { lines: ProfitLossLine[]; unit: string }) => (
+  const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+  const Lines = ({ lines, unit }: { lines: ProfitLossLine[]; unit: [string, string] }) => (
     <>
       {lines.map((l) => (
         <tr key={l.name} className="border-t border-slate-100">
-          <td className="py-2 pl-6 text-slate-700">
-            {l.name} <span className="text-xs text-slate-500">· {l.count} {unit}{l.count === 1 ? "" : "s"}</span>
+          <td className="py-2 pl-3 pr-2 text-slate-700 sm:pl-6">
+            {l.name} <span className="text-xs text-slate-500">· {many(l.count, unit[0], unit[1])}</span>
           </td>
-          <td className="py-2 text-right tabular-nums text-slate-900">{money(l.amount)}</td>
+          <td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(l.amount)}</td>
         </tr>
       ))}
     </>
@@ -61,7 +62,7 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
       <td className={`py-2.5 ${strong ? "font-semibold text-slate-900" : "font-medium text-slate-800"}`}>
         {label}{hint && <span className="ml-2 text-xs font-normal text-slate-500">{hint}</span>}
       </td>
-      <td className={`py-2.5 text-right tabular-nums ${strong ? "font-semibold" : "font-medium"} ${value < 0 ? "text-red-700" : "text-slate-900"}`}>{money(value)}</td>
+      <td className={`whitespace-nowrap py-2.5 text-right tabular-nums ${strong ? "font-semibold" : "font-medium"} ${value < 0 ? "text-red-700" : "text-slate-900"}`}>{money(value)}</td>
     </tr>
   );
   const Heading = ({ children }: { children: ReactNode }) => (
@@ -86,25 +87,25 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
           <span className="text-sm text-slate-600">{s.from.slice(0, 10)} to {to} · {currencyCode(home)}</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[320px] text-sm">
+          <table className="w-full text-sm">
             <tbody>
               <Heading>Revenue</Heading>
-              <tr><td className="py-2 font-medium text-slate-800">Realised exchange profit</td><td className="py-2 text-right tabular-nums text-slate-900">{money(s.totalExchangeProfit)}</td></tr>
-              <Lines lines={s.exchangeProfit} unit="trade" />
-              <tr className="border-t border-slate-100"><td className="py-2 font-medium text-slate-800">Other income</td><td className="py-2 text-right tabular-nums text-slate-900">{money(s.totalOtherIncome)}</td></tr>
-              <Lines lines={s.otherIncome} unit="entry" />
+              <tr><td className="py-2 font-medium text-slate-800">Realised exchange profit</td><td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalExchangeProfit)}</td></tr>
+              <Lines lines={s.exchangeProfit} unit={["trade", "trades"]} />
+              <tr className="border-t border-slate-100"><td className="py-2 font-medium text-slate-800">Other income</td><td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalOtherIncome)}</td></tr>
+              <Lines lines={s.otherIncome} unit={["entry", "entries"]} />
               <Total label="Total revenue" value={s.totalRevenue} />
 
               <Heading>Expenses</Heading>
-              {s.expenses.length === 0 && <tr><td className="py-2 pl-6 text-slate-500" colSpan={2}>No expenses in this period</td></tr>}
-              <Lines lines={s.expenses} unit="entry" />
+              {s.expenses.length === 0 && <tr><td className="py-2 pl-3 text-slate-500 sm:pl-6" colSpan={2}>No expenses in this period</td></tr>}
+              <Lines lines={s.expenses} unit={["entry", "entries"]} />
               <Total label="Total expenses" value={s.totalExpenses} />
 
               <Total label="Operating profit" value={s.operatingProfit} strong hint="can be settled out" />
 
               <Heading>Revaluation of foreign stock</Heading>
               {s.revaluation.available ? (
-                <tr><td className="py-2 text-slate-700">Change in unrealised gain this period</td><td className={`py-2 text-right tabular-nums ${(s.revaluation.periodChange || 0) < 0 ? "text-red-700" : "text-slate-900"}`}>{money(s.revaluation.periodChange || 0)}</td></tr>
+                <tr><td className="py-2 text-slate-700">Change in unrealised gain this period</td><td className={`whitespace-nowrap py-2 text-right tabular-nums ${(s.revaluation.periodChange || 0) < 0 ? "text-red-700" : "text-slate-900"}`}>{money(s.revaluation.periodChange || 0)}</td></tr>
               ) : (
                 <tr><td colSpan={2} className="py-2 text-slate-600">{s.revaluation.reason}</td></tr>
               )}
