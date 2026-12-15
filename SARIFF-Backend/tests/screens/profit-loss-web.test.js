@@ -31,7 +31,12 @@ const asks = () => server.requests.filter((r) => String(r.url).includes("/api/re
 async function loadFor(range, from = "", to = "") {
   let got = null;
   const data = app("components/office/reports/hooks/useReportsData").useReportsData;
-  const api = hook(data, vm({ dateRange: range, dateFrom: from, dateTo: to, reportType: "profit", transactions: [], setProfitLossData: (d) => { got = d; } }));
+  const zeros = new Proxy({}, { get: () => 0 });
+  const api = hook(data, vm({
+    dateRange: range, dateFrom: from, dateTo: to, reportType: "profit", transactions: [],
+    statistics: zeros, dailyReport: null, accountSummary: null, exchangeSummary: null, profitLossData: null,
+    clientBalances: [], clientCurrencies: [], setProfitLossData: (d) => { got = d; },
+  }));
   await api.fetchProfitLoss();
   await tick(20);
   return got;
@@ -112,8 +117,8 @@ suite(async () => {
       const put = server.requests.find((r) => r.method === "PUT" && String(r.url).includes("/api/report/official-rates"));
       expect(!!put, "nothing was sent");
       if (put) {
-        const b = JSON.parse(put.body);
-        expect(b.date === today && b.currency === 1 && b.rate === 140, `sent ${put.body}`);
+        const b = typeof put.body === "string" ? JSON.parse(put.body) : put.body;
+        expect(b.date === today && b.currency === 1 && b.rate === 140, `sent ${JSON.stringify(b)}`);
       }
       expect(reloaded === 1, "the statement was not reloaded after saving");
     } finally { world.context = undefined; }
