@@ -675,3 +675,4 @@ The per-trade profit itself (average cost, booked on sales) was already right.
 **Tests.**
 - .NET `ProfitLossTests`: the worked example (profit 1,000; 1,500 USD at 130; mid 131.5; unrealised 2,250; total 3,250), official rate, income, expenses and reversal, client money excluded, period filter, void, the check, month trend, Uganda.
 - Screens `profit-loss-web.test.js` PL1–PL5, proven to fail on 0e4dd53.
+- **Found by the design walk on the first P&L screenshot:** `svg-img-alt` (serious). The "Profit by Category" pie slices are unlabelled `role=img` paths. The drawing is now `aria-hidden`, and the same figures are given to screen readers as a hidden list. The upgrade test also needed updating for the 7th migration, and now checks that the existing float's USD 1,500 / UGX 5,400,000 is recorded as yesterday's closing position.
