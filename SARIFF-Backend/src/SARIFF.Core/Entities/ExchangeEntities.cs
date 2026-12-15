@@ -195,3 +195,31 @@ public class DailyExchangeSummary : BaseEntity
     public Guid? ClosedByUserId { get; set; }
     public DateTime? ClosedAt { get; set; }
 }
+
+/// <summary>
+/// A foreign currency held in the exchange float at the end of a bureau day: how many units
+/// and what they cost (home currency). The last change of the day wins. The profit and loss
+/// report reads these to revalue the stock at any period's start and end (16 Dec 2026).
+/// </summary>
+public class PositionSnapshot : BaseEntity
+{
+    public Guid CompanyId { get; set; }
+    public DateTime Date { get; set; }            // bureau-local calendar day
+    public Currency Currency { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal TotalCost { get; set; }        // home currency
+}
+
+/// <summary>
+/// The official mid rate for a currency on a day (Central Bank of Kenya mean rate, Bank of
+/// Uganda mid rate), entered by the manager. When present it is used to revalue stock instead
+/// of the bureau's own closing mid, so whoever sets the counter rate does not set the profit.
+/// </summary>
+public class OfficialRate : BaseEntity
+{
+    public Guid CompanyId { get; set; }
+    public DateTime Date { get; set; }            // bureau-local calendar day
+    public Currency Currency { get; set; }
+    public decimal Rate { get; set; }             // home currency per 1 unit
+    public Guid SetByUserId { get; set; }
+}

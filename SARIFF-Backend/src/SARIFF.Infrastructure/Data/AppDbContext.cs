@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SARIFF.Core.Entities;
+using SARIFF.Core.Enums;
+
+using SARIFF.Infrastructure.Services;
 
 namespace SARIFF.Infrastructure.Data;
 
@@ -22,6 +25,8 @@ public class AppDbContext : DbContext
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<StaffSeatEvent> StaffSeatEvents => Set<StaffSeatEvent>();
     public DbSet<OfficeAlert> OfficeAlerts => Set<OfficeAlert>();
+    public DbSet<PositionSnapshot> PositionSnapshots => Set<PositionSnapshot>();
+    public DbSet<OfficialRate> OfficialRates => Set<OfficialRate>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
@@ -261,6 +266,25 @@ public class AppDbContext : DbContext
             e.Property(x => x.Kind).HasMaxLength(20);
             e.Property(x => x.Title).HasMaxLength(120);
             e.HasIndex(x => new { x.CompanyId, x.CreatedAt });
+        });
+
+        // =====================================================
+        // POSITIONS AND OFFICIAL RATES (profit and loss revaluation, 16 Dec 2026)
+        // =====================================================
+        modelBuilder.Entity<PositionSnapshot>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Quantity).HasPrecision(18, 2);
+            e.Property(x => x.TotalCost).HasPrecision(18, 2);
+            // Not unique: two saves racing to write the day's first row must never fail a
+            // trade. Readers take the latest row for a day.
+            e.HasIndex(x => new { x.CompanyId, x.Currency, x.Date });
+        });
+        modelBuilder.Entity<OfficialRate>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Rate).HasPrecision(18, 6);
+            e.HasIndex(x => new { x.CompanyId, x.Currency, x.Date });
         });
 
         // =====================================================
@@ -604,6 +628,8 @@ public class AppDbContext : DbContext
         ToCompany<StaffMember>(b);
         ToCompany<StaffSeatEvent>(b);
         ToCompany<OfficeAlert>(b);
+        ToCompany<PositionSnapshot>(b);
+        ToCompany<OfficialRate>(b);
         ToCompany<Expense>(b);
         ToCompany<ExchangeRate>(b);
         ToCompany<ExchangeFloat>(b);
@@ -642,7 +668,7 @@ public class AppDbContext : DbContext
             .HasForeignKey(x => x.ExchangeFloatId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
@@ -656,6 +682,40 @@ public class AppDbContext : DbContext
                 entry.Entity.UpdatedAt = DateTime.UtcNow;
             }
         }
-        return base.SaveChangesAsync(cancellationToken);
+        await RecordPositionsAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Whenever the exchange float's foreign stock changes, keep today's closing position
+    /// (units and cost) for that currency. One row per company, currency and bureau day; the
+    /// last save of the day wins. The profit and loss report revalues stock from these.
+    /// </summary>
+    private async Task RecordPositionsAsync(CancellationToken ct)
+    {
+        var changed = new List<(Guid Co, Currency Cur, decimal Qty, decimal Cost)>();
+        foreach (var e in ChangeTracker.Entries<ExchangeFloat>())
+            if (e.State is EntityState.Added or EntityState.Modified)
+                changed.Add((e.Entity.CompanyId, Currency.USD, e.Entity.UsdBalance, e.Entity.UsdTotalCost));
+        foreach (var e in ChangeTracker.Entries<ExchangeFloatBalance>())
+            if (e.State is EntityState.Added or EntityState.Modified)
+                changed.Add((e.Entity.CompanyId, e.Entity.Currency, e.Entity.Balance, e.Entity.TotalCost));
+        if (changed.Count == 0) return;
+
+        var day = BureauClock.TodayLocal;
+        foreach (var (co, cur, qty, cost) in changed)
+        {
+            var snap = PositionSnapshots.Local.FirstOrDefault(s => s.CompanyId == co && s.Currency == cur && s.Date == day)
+                ?? await PositionSnapshots.Where(s => s.CompanyId == co && s.Currency == cur && s.Date == day)
+                    .OrderByDescending(s => s.UpdatedAt).FirstOrDefaultAsync(ct);
+            if (snap == null)
+            {
+                snap = new PositionSnapshot { CompanyId = co, Currency = cur, Date = day, CreatedAt = DateTime.UtcNow };
+                PositionSnapshots.Add(snap);
+            }
+            snap.Quantity = qty;
+            snap.TotalCost = cost;
+            snap.UpdatedAt = DateTime.UtcNow;
+        }
     }
 }

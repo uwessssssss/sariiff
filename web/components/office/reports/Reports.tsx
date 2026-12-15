@@ -15,7 +15,7 @@ import { CashflowView } from "./sections/CashflowView";
 import { ExchangeView } from "./sections/ExchangeView";
 import { ProfitSummaryCards } from "./sections/ProfitSummaryCards";
 import { ProfitCharts } from "./sections/ProfitCharts";
-import { ProfitLossTable } from "./sections/ProfitLossTable";
+import { ProfitLossStatement } from "./sections/ProfitLossStatement";
 
 export function Reports() {
   const vm = useReports();
@@ -319,24 +319,18 @@ export function Reports() {
                 ) : (
                   <>
                     <p className="text-sm text-slate-600">
-                      All figures in {baseCode}. Other currencies are converted at the mid of today&apos;s
-                      buy and sell rate.
+                      All figures in {baseCode}. Foreign amounts are converted at the mid rate in force
+                      when each was posted, so a closed month never changes. Client deposits and
+                      withdrawals are not income or expenses.
                     </p>
-                    {(profitLossData.excludedCurrencies || []).length > 0 && (
-                      <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                        {profitLossData.excludedCurrencies!.join(" and ")} transactions are left out —
-                        set {profitLossData.excludedCurrencies!.length === 1 ? "a rate" : "rates"} on the
-                        Exchange page to include them.
-                      </p>
-                    )}
                     {/* P&L Summary Cards */}
                     <ProfitSummaryCards vm={vm} />
 
-                    {/* Charts Section */}
+                    {/* Trend and breakdown charts */}
                     <ProfitCharts vm={vm} />
 
-                    {/* Detailed Breakdown Table */}
-                    <ProfitLossTable vm={vm} />
+                    {/* The statement, revaluation, check and official rates */}
+                    <ProfitLossStatement vm={vm} />
                   </>
                 )}
               </div>

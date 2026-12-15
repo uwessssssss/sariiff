@@ -36,7 +36,37 @@ export function inDateRange(
     return day >= localDate(monday) && day <= today;
   }
   if (range === "month") return day.slice(0, 7) === today.slice(0, 7) && day <= today;
+  if (range === "lastmonth") {
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return day.slice(0, 7) === localDate(prev).slice(0, 7);
+  }
   if (range === "year") return day.slice(0, 4) === today.slice(0, 4) && day <= today;
   if (range === "custom") return (!from || day >= from) && (!to || day <= to);
   return true;
+}
+
+/**
+ * The first and last local day (YYYY-MM-DD) of a report range, for reports the server
+ * works out for a period (profit and loss). Custom ranges fall back to today at either end.
+ */
+export function rangeBounds(range: string, from = "", to = "", now: Date = new Date()): { from: string; to: string } {
+  const today = localDate(now);
+  if (range === "week") {
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    return { from: localDate(monday), to: today };
+  }
+  if (range === "month") return { from: today.slice(0, 8) + "01", to: today };
+  if (range === "lastmonth") {
+    const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const last = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { from: localDate(first), to: localDate(last) };
+  }
+  if (range === "year") return { from: today.slice(0, 5) + "01-01", to: today };
+  if (range === "custom") {
+    const f = from || to || today;
+    const t = to || today;
+    return f <= t ? { from: f, to: t } : { from: t, to: f };
+  }
+  return { from: today, to: today };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FlowKind, bureauFlow } from "@/lib/moneyflow";
+import { type ProfitLossStatement } from "@/lib/api";
 import { foreignCurrenciesFor, useBaseCurrency } from "@/lib/useBaseCurrency";
 import { formatMoney, getCurrentExchangeRate } from "@/lib/api";
 
@@ -290,6 +291,8 @@ export interface ProfitLossData {
   netProfit: number;
   profitByCategory: { category: string; amount: number; color: string }[];
   dailyProfits: { date: string; profit: number }[];
+  /** The full statement from the server (lines, revaluation, check, notes). */
+  statement?: ProfitLossStatement;
 }
 /** Opening or closing balances: cash & bank for every currency, plus mobile money (home currency). */
 export function DailyBalanceList({ report, side }: { report: DailyReportData; side: "opening" | "closing" }) {

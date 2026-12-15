@@ -15,7 +15,7 @@ export function ProfitCharts({ vm }: { vm: ReportsVM }) {
       <div className="bg-white border border-slate-200 p-6 rounded-xl">
         <h4 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-blue-600" />
-          Daily Profit Trend
+          {profitLossData.statement?.trendByMonth ? "Operating profit by month" : "Operating profit by day"}
         </h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">

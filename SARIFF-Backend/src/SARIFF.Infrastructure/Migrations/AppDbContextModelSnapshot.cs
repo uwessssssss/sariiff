@@ -1770,6 +1770,44 @@ namespace SARIFF.Infrastructure.Migrations
                     b.ToTable("OfficeAlerts");
                 });
 
+            modelBuilder.Entity("SARIFF.Core.Entities.OfficialRate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.Property<Guid>("SetByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Currency", "Date");
+
+                    b.ToTable("OfficialRates");
+                });
+
             modelBuilder.Entity("SARIFF.Core.Entities.OtpCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1844,6 +1882,45 @@ namespace SARIFF.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("PinGrants");
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.PositionSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("TotalCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Currency", "Date");
+
+                    b.ToTable("PositionSnapshots");
                 });
 
             modelBuilder.Entity("SARIFF.Core.Entities.Reconciliation", b =>
@@ -2706,6 +2783,24 @@ namespace SARIFF.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SARIFF.Core.Entities.OfficeAlert", b =>
+                {
+                    b.HasOne("SARIFF.Core.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.OfficialRate", b =>
+                {
+                    b.HasOne("SARIFF.Core.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SARIFF.Core.Entities.PositionSnapshot", b =>
                 {
                     b.HasOne("SARIFF.Core.Entities.Company", null)
                         .WithMany()

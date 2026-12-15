@@ -615,6 +615,45 @@ export function useReportsEffects(prev: ReturnType<typeof useReportsState> & Ret
             18 + (plCardWidth + 4) * 3,
             yPos + 14,
           );
+
+          // The full statement, as on screen (16 Dec 2026).
+          const st = profitLossData.statement;
+          if (st) {
+            const m = (n: number) => `${baseCode} ${Math.round(n).toLocaleString("en-US")}`;
+            const body: (string | { content: string; styles: any })[][] = [];
+            const bold = (label: string, value: string) => [
+              { content: label, styles: { fontStyle: "bold" } },
+              { content: value, styles: { fontStyle: "bold", halign: "right" } },
+            ];
+            body.push(bold("Realised exchange profit", m(st.totalExchangeProfit)));
+            st.exchangeProfit.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            body.push(bold("Other income", m(st.totalOtherIncome)));
+            st.otherIncome.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            body.push(bold("Total revenue", m(st.totalRevenue)));
+            st.expenses.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            body.push(bold("Total expenses", m(st.totalExpenses)));
+            body.push(bold("Operating profit (can be settled out)", m(st.operatingProfit)));
+            if (st.revaluation.available) {
+              body.push(["Revaluation of foreign stock this period", m(st.revaluation.periodChange || 0)]);
+            } else {
+              body.push([{ content: `Revaluation: ${st.revaluation.reason}`, styles: { fontStyle: "italic" } }, ""]);
+            }
+            if (st.profitIncludingRevaluation !== null)
+              body.push(bold("Profit including revaluation (never settled)", m(st.profitIncludingRevaluation)));
+            body.push([{ content: st.check.message, styles: { textColor: st.check.ok ? [22, 101, 52] : [185, 28, 28] } }, ""]);
+            st.notes.forEach((n) => body.push([{ content: n, styles: { textColor: [146, 64, 14] } }, ""]));
+
+            autoTable(doc, {
+              startY: yPos + 26,
+              head: [[`Statement ${st.from.slice(0, 10)} to ${st.to.slice(0, 10)}`, `Amount (${baseCode})`]],
+              body,
+              theme: "plain",
+              headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: "bold", fontSize: 8 },
+              bodyStyles: { fontSize: 8, textColor: [55, 65, 81] },
+              columnStyles: { 0: { cellWidth: "auto" }, 1: { halign: "right", cellWidth: 45 } },
+              margin: { left: 14, right: 14 },
+            });
+          }
         }
 
         // ========== FOOTER ==========
