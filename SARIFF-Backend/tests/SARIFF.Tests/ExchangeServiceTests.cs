@@ -294,8 +294,10 @@ public class ExchangeTradeTests
         Assert.Equal("A1234567", ex.ClientIdNumber);                    // taken from the client's record
         Assert.NotNull(ex.ClientSourceTransactionId);
         Assert.NotNull(ex.ClientDestTransactionId);
+        // Since 16 Dec 2026 the float does not move: no money crossed the counter (it used to
+        // take USD 100 in and pay KES 12,850 out, so the dollars were on the books twice).
         var f = await b.Db.ExchangeFloats.SingleAsync();
-        Assert.Equal((100m, 128.5m, 1_000_000m - 12_850m), (f.UsdBalance, f.UsdAverageCost, f.KesBalance));
+        Assert.Equal((0m, 0m, 1_000_000m), (f.UsdBalance, f.UsdAverageCost, f.KesBalance));
     }
 
     [Fact]

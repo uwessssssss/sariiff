@@ -730,3 +730,4 @@ The per-trade profit itself (average cost, booked on sales) was already right.
 - **New tests.**
   - .NET: conversion and void with the net-worth check clean; an old-style exchange flagged (difference 100), previewed (nothing written), corrected (check clean, nothing left), then voided without touching the float.
   - Screens: X1–X3, proven to fail on 553eeb8.
+- **Found by the first CI run:** a void of a client-account exchange no longer writes `VOID-` float movements, so the P&L, which dated voids by those movements, missed it and kept its profit. Voids are now also dated by the client reversal lines (`REV-EXC-<code>`), taking the earlier date when both exist. One older test still expected the float to move on a client conversion; it is updated with the reason.

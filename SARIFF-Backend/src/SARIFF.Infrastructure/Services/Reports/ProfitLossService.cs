@@ -64,6 +64,18 @@ public partial class ProfitLossService
             .ToListAsync();
         var voidDates = voidMoves.GroupBy(v => v.Reference!.Substring(5))
             .ToDictionary(g => g.Key, g => g.Min(x => x.MovementDate));
+        // A client-account exchange's void moves no float (since 16 Dec 2026); its client
+        // reversal lines (REV-EXC-<code>) date it.
+        var clientVoids = await _db.Transactions.AsNoTracking()
+            .Where(t => t.CompanyId == companyId && t.Reference != null && t.Reference.StartsWith("REV-EXC-")
+                        && t.TransactionDate >= fromUtc && t.TransactionDate < toUtc)
+            .Select(t => new { t.Reference, t.TransactionDate })
+            .ToListAsync();
+        foreach (var g in clientVoids.GroupBy(v => v.Reference!.Substring(8)))
+        {
+            var when = g.Min(x => x.TransactionDate);
+            voidDates[g.Key] = voidDates.TryGetValue(g.Key, out var d) && d < when ? d : when;
+        }
         var voidCodes = voidDates.Keys.ToList();
         var voided = voidCodes.Count == 0
             ? new List<Trade>()
