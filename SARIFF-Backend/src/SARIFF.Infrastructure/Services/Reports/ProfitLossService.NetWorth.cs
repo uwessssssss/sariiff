@@ -280,13 +280,13 @@ public partial class ProfitLossService
                 "Needs the float's position at the start of the period, which is on record from the day after daily positions began.",
                 0, 0, 0, operating, 0, 0, 0, false, "Not available for this period yet."));
 
-        var opening = NetWorth(openDay, startUtc);
-        var closing = NetWorth(toLocal, endUtc);
-        if (opening is null || closing is null)
+        var nwStart = NetWorth(openDay, startUtc);
+        var nwEnd = NetWorth(toLocal, endUtc);
+        if (nwStart is null || nwEnd is null)
             return (revaluation, new NetWorthCheckDto(false, "A foreign balance has no rate to value it.",
                 0, 0, 0, operating, 0, 0, 0, false, "Not available: set a rate for every currency held."));
 
-        var moved = closing.Value - opening.Value;
+        var moved = nwEnd.Value - nwStart.Value;
         var revalued = Round(floatChange + otherChange);
         var explained = Round(operating + revalued + openings);
         var diff = Round(moved - explained);
@@ -302,7 +302,7 @@ public partial class ProfitLossService
             if (accountExchanges > 0)
                 message += $" This period has {accountExchanges} exchange{(accountExchanges == 1 ? "" : "s")} against a client's account, which move both the client's balances and the float.";
         }
-        return (revaluation, new NetWorthCheckDto(true, null, opening.Value, closing.Value, Round(moved), operating, revalued, Round(openings), diff, ok, message));
+        return (revaluation, new NetWorthCheckDto(true, null, nwStart.Value, nwEnd.Value, Round(moved), operating, revalued, Round(openings), diff, ok, message));
     }
 
     /// <summary>Cost added to (+) or taken from (−) the float's stock of a currency by trades:
