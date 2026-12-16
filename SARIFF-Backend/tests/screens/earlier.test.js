@@ -165,7 +165,10 @@ suite(async () => {
     statistics: zeros, base: UGX, baseCode: "UGX", reportType: "transactions", accountSummary: null, dailyReport: null, exchangeSummary: null, profitLossData: null, clientBalances: [], clientCurrencies: [], selectedDate: "2026-11-14", ...extra });
 
   await proof("W24", "Reports: the Date Range picker (Today) filters the transactions", (expect) => {
-    const data = hook(app("components/office/reports/hooks/useReportsData").useReportsData, reportState({}));
+    world.context = { user: { staffRole: null } };   // the report reads who is signed in (16 Dec: managers-only P&L)
+    let data;
+    try { data = hook(app("components/office/reports/hooks/useReportsData").useReportsData, reportState({})); }
+    finally { world.context = undefined; }
     expect(data.filteredTransactions.length === 2, `"Today" lists ${data.filteredTransactions.length} of 3 (one is from January): ${data.filteredTransactions.map((t) => t.description).join(" | ")}`);
   });
 

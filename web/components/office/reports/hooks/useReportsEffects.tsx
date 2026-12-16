@@ -627,6 +627,10 @@ export function useReportsEffects(prev: ReturnType<typeof useReportsState> & Ret
             ];
             body.push(bold("Realised exchange profit", m(st.totalExchangeProfit)));
             st.exchangeProfit.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            if ((st.currencySpread ?? []).length > 0) {
+              body.push(bold("Spread on cross-currency postings", m(st.totalCurrencySpread ?? 0)));
+              (st.currencySpread ?? []).forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            }
             body.push(bold("Other income", m(st.totalOtherIncome)));
             st.otherIncome.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
             body.push(bold("Total revenue", m(st.totalRevenue)));
@@ -641,6 +645,11 @@ export function useReportsEffects(prev: ReturnType<typeof useReportsState> & Ret
             if (st.profitIncludingRevaluation !== null)
               body.push(bold("Profit including revaluation (never settled)", m(st.profitIncludingRevaluation)));
             body.push([{ content: st.check.message, styles: { textColor: st.check.ok ? [22, 101, 52] : [185, 28, 28] } }, ""]);
+            const nw = st.netWorth;
+            if (nw && nw.available) {
+              body.push(bold("Net worth: start → end", `${m(nw.opening)} → ${m(nw.closing)}`));
+              body.push([{ content: `${nw.message} Not explained: ${m(nw.difference)}.`, styles: { textColor: nw.ok ? [22, 101, 52] : [185, 28, 28] } }, ""]);
+            }
             st.notes.forEach((n) => body.push([{ content: n, styles: { textColor: [146, 64, 14] } }, ""]));
 
             autoTable(doc, {

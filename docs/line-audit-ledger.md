@@ -680,3 +680,33 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - The statement's amounts were cut off: its 320 px minimum width is more than a 390 px phone leaves inside the page and card padding. The table now has no minimum width, amounts never wrap, and labels indent less on a phone.
   - "5 entrys" now reads "5 entries".
   - PL3 checks both.
+
+### 16 Dec (second step): the spread on cross-currency postings, and the P&L for managers only (owner: "Go")
+- **Spread.** A posting with a different currency on each side (a client credited USD 100 for KES 13,300 in cash) earns, or gives away, the gap between the counter rate and mid. Nothing in Sarif booked it.
+  - Now each such posting is valued side by side at the mid in force when posted: a debit adds to the bureau's worth, a credit takes away. The difference is a revenue line per currency pair ("KES/USD postings").
+  - Same-currency postings cancel to zero. Exchange legs, float transfers and settlements are single-account postings, so they never appear.
+  - Postings with an income or expense account are left to those lines.
+  - A reversal is the opposite posting, so it takes the spread back on its own day.
+- **Managers only.** `GET /api/report/profit-loss` now requires `ManagerOnly`. The web hides the Profit & Loss card from cashiers and never asks for it (it used to pop an error).
+- **Bug found on the way:** the P&L card read "+{baseCode} 355,308.2" (a missing `$` in the template). Visible in the owner's own screenshots.
+- **Older server:** the web treats a missing spread as none, so the page survives the minutes between the Vercel and Render deploys.
+- **Tests.**
+  - .NET: the spread (KES 13,300 for USD 100 at mid 131 = 200; same-currency 0; reversal back to 0); exchange and settlement never counted as spread; the controller policy.
+  - Screens PL6–PL8, proven to fail on cefe8b9.
+- **Net-worth reconciliation: still not built, and why.** Foreign money held outside the exchange float (USD in tills and banks, client USD balances) has no cost basis, and moving USD from the float to a till takes it out of cost tracking. A reconciliation needs one valuation rule for all foreign balances first. The owner is asked to choose.
+
+### 16 Dec (third step): every foreign balance revalued at mid, and the net-worth check (owner: "choose the appropriate one")
+- **Choice:** revalue every foreign balance at mid, the same as the float. It is the only choice under which a net-worth check can close, and it shows the bureau's real exposure (client USD balances offset till USD).
+- **Net worth** at a day's end = float home money + float stock + cash, bank and mobile-money balances − what clients are owed, each foreign amount at that day's valuation rate (official, else closing mid). Balances at a past day = today's balance less every later posting, which handles back-dated entries. An account exists from its creation or its earliest entry, whichever is first.
+- **What must explain its change:**
+  - operating profit;
+  - float revaluation, now including the gain carried in or out with stock moved other than by trading;
+  - the new "other foreign balances" revaluation (drift since each amount was posted);
+  - opening balances of accounts, clients and the float set up in the period.
+- **Not explained** above KES 1 is a red warning. It names client-account exchanges when the period has any, since they move both the client's balances and the float.
+- **Ledger note:** a cash, bank or mobile-money balance that differs from its last posting is reported as changed without a posting.
+- **Needs** the float's opening position, so like revaluation it is available from the day after daily positions began.
+- **Tests.**
+  - .NET: the worked example (closing 1,003,250 = 1,000,000 opening + 1,000 + 2,250); a day of income, expenses and client money (closing 222,000); a cross-currency posting and its reversal; a USD withdrawal from the float (carried gain 750); and a client-account exchange (checks whether the books double-count it).
+  - Screens: PL9.
+- **Defect found by the check (first CI run): client-account exchanges count the bureau's currency twice.** Example: Amina deposits USD 100 (USD till), then converts it to KES 12,900 in her account at 129 (mid 130). The real gain is the KES 100 spread. But the exchange also puts USD 100 into the float's stock and takes KES 12,900 out of the float, with no money moving there. The USD is then on the books in the till and in the float, and net worth rises by 200. The check flags exactly 100. The test `Net_worth_check_flags_the_double_count_in_client_account_exchanges` pins this until the owner chooses a fix. All other net-worth cases close to 0.

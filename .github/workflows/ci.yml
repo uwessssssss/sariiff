@@ -215,6 +215,15 @@ jobs:
           git fetch --depth=1 origin 0e4dd53ab345eef4b103686c8904dccba78ca82f
           mkdir -p "$RUNNER_TEMP/before6" && git archive FETCH_HEAD web | tar -x -C "$RUNNER_TEMP/before6"
           node SARIFF-Backend/tests/screens/profit-loss-web.test.js "$RUNNER_TEMP/before6/web" "$PWD/web" --expect-fail
+      - name: Screen tests, 16 Dec spread and managers-only P&L (every one must pass)
+        if: success() || failure()
+        run: node SARIFF-Backend/tests/screens/profit-loss-2-web.test.js "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin cefe8b98f689801373a36a4f503f5048fcc4379e
+          mkdir -p "$RUNNER_TEMP/before7" && git archive FETCH_HEAD web | tar -x -C "$RUNNER_TEMP/before7"
+          node SARIFF-Backend/tests/screens/profit-loss-2-web.test.js "$RUNNER_TEMP/before7/web" "$PWD/web" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04

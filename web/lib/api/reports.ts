@@ -50,18 +50,27 @@ export interface ProfitLossStatement {
   homeCurrency: number;
   exchangeProfit: ProfitLossLine[];
   totalExchangeProfit: number;
+  currencySpread: ProfitLossLine[];
+  totalCurrencySpread: number;
   otherIncome: ProfitLossLine[];
   totalOtherIncome: number;
   totalRevenue: number;
   expenses: ProfitLossLine[];
   totalExpenses: number;
   operatingProfit: number;
-  revaluation: { available: boolean; reason: string | null; closingUnrealised: number; periodChange: number | null; lines: RevaluationLine[] };
+  revaluation: {
+    available: boolean; reason: string | null; closingUnrealised: number; periodChange: number | null; lines: RevaluationLine[];
+    otherBalances?: { currency: number; netHeld: number; rate: number; rateSource: string; change: number | null }[];
+  };
   profitIncludingRevaluation: number | null;
   check: { ok: boolean; storedUnsettled: number; expectedUnsettled: number; difference: number; message: string };
   notes: string[];
   trend: { date: string; profit: number }[];
   trendByMonth: boolean;
+  netWorth?: {
+    available: boolean; reason: string | null; opening: number; closing: number; change: number;
+    operatingProfit: number; revaluation: number; openingBalances: number; difference: number; ok: boolean; message: string;
+  };
 }
 export interface OfficialRate { date: string; currency: number; rate: number }
 

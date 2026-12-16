@@ -92,6 +92,18 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
               <Heading>Revenue</Heading>
               <tr><td className="py-2 font-medium text-slate-800">Realised exchange profit</td><td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalExchangeProfit)}</td></tr>
               <Lines lines={s.exchangeProfit} unit={["trade", "trades"]} />
+              {(s.currencySpread ?? []).length > 0 && (
+                <>
+                  <tr className="border-t border-slate-100">
+                    <td className="py-2 pr-2 font-medium text-slate-800">
+                      Spread on cross-currency postings
+                      <span className="block text-xs font-normal text-slate-500">Client money taken in one currency and booked in another, against the mid rate</span>
+                    </td>
+                    <td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalCurrencySpread ?? 0)}</td>
+                  </tr>
+                  <Lines lines={s.currencySpread ?? []} unit={["posting", "postings"]} />
+                </>
+              )}
               <tr className="border-t border-slate-100"><td className="py-2 font-medium text-slate-800">Other income</td><td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalOtherIncome)}</td></tr>
               <Lines lines={s.otherIncome} unit={["entry", "entries"]} />
               <Total label="Total revenue" value={s.totalRevenue} />
@@ -183,6 +195,78 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
               </div>
               <p className="mt-2 text-xs text-slate-500">Leave it empty or save 0 to use the bureau&apos;s own mid.</p>
             </div>
+          )}
+        </div>
+      )}
+
+      {(s.revaluation.otherBalances ?? []).length > 0 && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <h3 className="mb-1 text-base font-semibold text-slate-900">Other foreign balances at {to}</h3>
+          <p className="mb-3 text-sm text-slate-600">
+            Tills, banks and mobile money held in a foreign currency, less what clients are owed in it. Revalued at the same rate as the stock.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-slate-600">
+                  <th className="pb-2">Currency</th>
+                  <th className="pb-2 text-right">Net held</th>
+                  <th className="pb-2 text-right">Rate</th>
+                  <th className="pb-2 text-right">This period</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(s.revaluation.otherBalances ?? []).map((l) => (
+                  <tr key={l.currency} className="border-t border-slate-100">
+                    <td className="py-2 font-medium text-slate-900">{currencyCode(l.currency)}</td>
+                    <td className={`py-2 text-right tabular-nums ${l.netHeld < 0 ? "text-red-700" : ""}`}>{formatMoney(l.netHeld, l.currency)}</td>
+                    <td className="py-2 text-right tabular-nums">
+                      {l.rate.toLocaleString("en-US", { maximumFractionDigits: 4 })}
+                      <span className="block text-xs text-slate-500">{l.rateSource}</span>
+                    </td>
+                    <td className="py-2 text-right tabular-nums">{l.change === null ? "—" : money(l.change)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {s.netWorth && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <h3 className="mb-1 text-base font-semibold text-slate-900">Net worth check</h3>
+          {!s.netWorth.available ? (
+            <p className="text-sm text-slate-600">{s.netWorth.reason}</p>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-slate-600">Everything the bureau holds at the valuation rate, less what clients are owed.</p>
+              <table className="w-full text-sm">
+                <tbody>
+                  {([
+                    ["Net worth at the start", s.netWorth.opening],
+                    ["Net worth at the end", s.netWorth.closing],
+                    ["Change", s.netWorth.change],
+                    ["Explained by operating profit", s.netWorth.operatingProfit],
+                    ["Explained by revaluation", s.netWorth.revaluation],
+                    ["Explained by opening balances", s.netWorth.openingBalances],
+                    ["Not explained", s.netWorth.difference],
+                  ] as [string, number][]).map(([label, value]) => (
+                    <tr key={label} className="border-t border-slate-100">
+                      <td className="py-2 pr-2 text-slate-700">{label}</td>
+                      <td className={`whitespace-nowrap py-2 text-right tabular-nums ${label === "Not explained" && Math.abs(value) > 1 ? "font-semibold text-red-700" : "text-slate-900"}`}>{money(value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p
+                role={s.netWorth.ok ? undefined : "alert"}
+                className={`mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${s.netWorth.ok ? "bg-emerald-50 text-emerald-800" : "border border-red-200 bg-red-50 text-red-800"}`}
+              >
+                {s.netWorth.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+                {s.netWorth.message}
+              </p>
+            </>
           )}
         </div>
       )}
