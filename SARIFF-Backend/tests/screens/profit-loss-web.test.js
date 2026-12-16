@@ -33,13 +33,14 @@ async function loadFor(range, from = "", to = "") {
   let got = null;
   const data = app("components/office/reports/hooks/useReportsData").useReportsData;
   const zeros = new Proxy({}, { get: () => 0 });
+  world.context = { user: { staffRole: null } };   // a manager (the P&L is managers only since 16 Dec)
   const api = hook(data, vm({
     dateRange: range, dateFrom: from, dateTo: to, reportType: "profit", transactions: [],
     statistics: zeros, dailyReport: null, accountSummary: null, exchangeSummary: null, profitLossData: null,
     clientBalances: [], clientCurrencies: [], setProfitLossData: (d) => { got = d; },
   }));
-  await api.fetchProfitLoss();
-  await tick(20);
+  try { await api.fetchProfitLoss(); await tick(20); }
+  finally { world.context = undefined; }
   return got;
 }
 
