@@ -246,14 +246,17 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
     () => ex({ exchangeType: 0, direction: 0, amount: 33.33, clientName: "Walk In Customer" }),
     [{ label: "float USD", read: () => bal.float(USD), delta: 33.33 }, { label: "float UGX", read: () => bal.float(UGX), delta: -121654.5 }]);
   check("…customer receives exactly UGX 121,654.50", eq(odd?.data?.amountReceived, 121654.5), odd?.data?.amountReceived);
-  const fx = await op("Client A converts UGX 37,000 → USD 10 from his account",
+  // Since 16 Dec 2026 a conversion inside a client's account moves only the client's balances:
+  // no money crosses the counter, so the float stays put (it used to move too, putting the
+  // bureau's currency on the books twice).
+  const fx = await op("Client A converts UGX 37,000 → USD 10 from his account (the float does not move)",
     () => ex({ clientId: A, exchangeType: 1, direction: 1, amount: 37000 }),
     [{ label: "client A UGX", read: () => bal.client(A, UGX), delta: -37000 }, { label: "client A USD", read: () => bal.client(A, USD), delta: 10 },
-     { label: "float UGX", read: () => bal.float(UGX), delta: 37000 }, { label: "float USD", read: () => bal.float(USD), delta: -10 }]);
+     { label: "float UGX", read: () => bal.float(UGX), delta: 0 }, { label: "float USD", read: () => bal.float(USD), delta: 0 }]);
   if (fx?.data?.id)
     await op("Void that exchange (exact reversal)", () => api("POST", `/api/exchange/transaction/${fx.data.id}/void`, T, { reason: "Customer changed mind" }),
       [{ label: "client A UGX", read: () => bal.client(A, UGX), delta: 37000 }, { label: "client A USD", read: () => bal.client(A, USD), delta: -10 },
-       { label: "float UGX", read: () => bal.float(UGX), delta: -37000 }, { label: "float USD", read: () => bal.float(USD), delta: 10 }]);
+       { label: "float UGX", read: () => bal.float(UGX), delta: 0 }, { label: "float USD", read: () => bal.float(USD), delta: 0 }]);
   const fUsd = await bal.float(USD);
   await refused("Selling more USD than the float holds",
     () => ex({ exchangeType: 0, direction: 1, amount: round2((fUsd + 100) * 3700), clientName: "Walk In Customer" }),

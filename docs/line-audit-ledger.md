@@ -710,3 +710,24 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - .NET: the worked example (closing 1,003,250 = 1,000,000 opening + 1,000 + 2,250); a day of income, expenses and client money (closing 222,000); a cross-currency posting and its reversal; a USD withdrawal from the float (carried gain 750); and a client-account exchange (checks whether the books double-count it).
   - Screens: PL9.
 - **Defect found by the check (first CI run): client-account exchanges count the bureau's currency twice.** Example: Amina deposits USD 100 (USD till), then converts it to KES 12,900 in her account at 129 (mid 130). The real gain is the KES 100 spread. But the exchange also puts USD 100 into the float's stock and takes KES 12,900 out of the float, with no money moving there. The USD is then on the books in the till and in the float, and net worth rises by 200. The check flags exactly 100. The test `Net_worth_check_flags_the_double_count_in_client_account_exchanges` pins this until the owner chooses a fix. All other net-worth cases close to 0.
+
+### 16 Dec (fourth step): client-account exchanges no longer touch the float (owner: "Ok" to option A)
+- **Rule now:** an exchange inside a client's account converts what the bureau owes them, with no money crossing the counter. The float does not move, and the profit is the spread against mid at that moment: what the client gives up, less what they get, both at (buy + sell) / 2. Cash exchanges are unchanged.
+- **Voids** reverse the float only for an exchange that moved it: a cash exchange, or an uncorrected one from before the fix. Client legs are always reversed.
+- **Correction** `POST /api/admin/maintenance/account-exchanges` (preview; `?apply=true` writes), plus a super-admin System page card with Preview, then Apply behind the confirm pop-up. For every completed client-account exchange that moved its float and has no `FIX-` movement:
+  - undo the float movement as a void would, recorded as two `FIX-<code>` Adjustment movements;
+  - re-book the profit as the spread against the mid in force on the trade day, with the stored unsettled profit adjusted by the difference;
+  - warn when a float balance would go below zero.
+  The client's balances and statement are untouched.
+- **Net-worth check:**
+  - float cost from trades counts only trades that moved the float;
+  - `FIX-` movements are a "Corrections to earlier records" line;
+  - the red message names uncorrected client-account exchanges and points to the correction.
+- **Tests updated with the reason written in.**
+  - Selling beyond stock from an account: profit 50, the spread against mid 129, was 100 against the float.
+  - The profit report round trip: the walk-in's dollars now come from funded float stock; total 150.
+  - The accuracy suite: client A's conversion and its void leave the float unchanged.
+- **New tests.**
+  - .NET: conversion and void with the net-worth check clean; an old-style exchange flagged (difference 100), previewed (nothing written), corrected (check clean, nothing left), then voided without touching the float.
+  - Screens: X1–X3, proven to fail on 553eeb8.
+- **Found by the first CI run:** a void of a client-account exchange no longer writes `VOID-` float movements, so the P&L, which dated voids by those movements, missed it and kept its profit. Voids are now also dated by the client reversal lines (`REV-EXC-<code>`), taking the earlier date when both exist. One older test still expected the float to move on a client conversion; it is updated with the reason.

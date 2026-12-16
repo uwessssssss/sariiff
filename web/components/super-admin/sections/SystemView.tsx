@@ -3,6 +3,7 @@
 import { AlertTriangle, Database, Server, ShieldCheck, Zap } from "lucide-react";
 import { getHealthColor, getLogLevelColor, timeAgo } from "../helpers";
 import { type SuperAdminDashboardVM } from "../useSuperAdminDashboard";
+import { AccountExchangeCorrection } from "./AccountExchangeCorrection";
 
 export function SystemView({ vm }: { vm: SuperAdminDashboardVM }) {
   const { activeTab, loading, logLevel, resolveLog, resolvingId, setLogLevel, setShowResolved, setSystemLogsPage, showResolved, systemHealth, systemLogs } = vm;
@@ -15,6 +16,7 @@ export function SystemView({ vm }: { vm: SuperAdminDashboardVM }) {
                       <h1 className="text-2xl font-semibold tracking-tight text-slate-900">System</h1>
                       <p className="mt-1 text-sm text-slate-500">API, database and server health, plus recent logs</p>
                     </div>
+                    <AccountExchangeCorrection />
                     <div className="rounded-xl bg-white border border-slate-200 p-6">
                       <div className="flex items-center gap-4 mb-6">
                         <div

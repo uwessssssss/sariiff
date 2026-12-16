@@ -79,6 +79,12 @@ public partial class ProfitLossService
             .Where(m => m.CompanyId == companyId)
             .Select(m => new { m.MovementDate, m.MovementType, m.Currency, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
+        // Trades that moved the float (cash exchanges, and client-account ones made before the
+        // 16 Dec 2026 fix); corrections are FIX- movements that took old ones back out.
+        var tradedCodes = floatMoves.Where(m => m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut)
+            .Select(m => m.Reference ?? "").ToHashSet();
+        var movedTrades = trades.Where(t => tradedCodes.Contains(t.Code)).ToList();
+        var movedVoids = voided.Where(t => tradedCodes.Contains(t.Code)).ToList();
         // Float home money at a day's end: today's balance less every later movement.
         decimal FloatHome(DateTime utcEnd)
         {
@@ -197,7 +203,7 @@ public partial class ProfitLossService
                     opening = Round(oq * or1 - oc);
                     // Cost that came or went other than by trading (funding, withdrawals), against
                     // the value that moved with it: the gain carried in or out of the float.
-                    var costByTrades = TradeCost(cur, trades, home) - TradeCost(cur, voided, home);
+                    var costByTrades = TradeCost(cur, movedTrades, home) - TradeCost(cur, movedVoids, home);
                     var otherMoves = floatMoves.Where(m => m.Currency == cur && m.MovementDate >= startUtc && m.MovementDate < endUtc
                                                             && m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
                                                             && !(m.Reference ?? "").StartsWith("VOID-"))
@@ -248,6 +254,12 @@ public partial class ProfitLossService
         if (f != null && f.CreatedAt >= startUtc && f.CreatedAt < endUtc)
             openings += f.KesBalance - floatMoves.Where(m => m.Currency == home).Sum(m => m.Delta);
 
+        // Corrections to earlier records: money taken out of (or put back in) the float with no
+        // trade or posting behind it, valued at mid when made.
+        var corrections = Round(floatMoves
+            .Where(m => (m.Reference ?? "").StartsWith("FIX-") && m.MovementDate >= startUtc && m.MovementDate < endUtc)
+            .Sum(m => m.Delta * Mid(m.Currency, m.MovementDate)));
+
         foreach (var c in missingRate.Distinct())
             notes.Add($"{c} holdings are not valued: no {c} rate has ever been set.");
 
@@ -278,31 +290,34 @@ public partial class ProfitLossService
         if (!openingKnown)
             return (revaluation, new NetWorthCheckDto(false,
                 "Needs the float's position at the start of the period, which is on record from the day after daily positions began.",
-                0, 0, 0, operating, 0, 0, 0, false, "Not available for this period yet."));
+                0, 0, 0, operating, 0, 0, 0, 0, false, "Not available for this period yet."));
 
         var nwStart = NetWorth(openDay, startUtc);
         var nwEnd = NetWorth(toLocal, endUtc);
         if (nwStart is null || nwEnd is null)
             return (revaluation, new NetWorthCheckDto(false, "A foreign balance has no rate to value it.",
-                0, 0, 0, operating, 0, 0, 0, false, "Not available: set a rate for every currency held."));
+                0, 0, 0, operating, 0, 0, 0, 0, false, "Not available: set a rate for every currency held."));
 
         var moved = nwEnd.Value - nwStart.Value;
         var revalued = Round(floatChange + otherChange);
-        var explained = Round(operating + revalued + openings);
+        var explained = Round(operating + revalued + openings + corrections);
         var diff = Round(moved - explained);
         var ok = Math.Abs(diff) <= 1m;
         string message;
-        if (ok) message = "Every change in net worth is explained by the profit and loss, revaluation and opening balances.";
+        if (ok) message = "Every change in net worth is explained by the profit and loss, revaluation, opening balances and corrections.";
         else
         {
-            var accountExchanges = await _db.ExchangeTransactions.AsNoTracking()
-                .CountAsync(e => e.CompanyId == companyId && !e.IsDeleted && e.ExchangeType == ExchangeType.FromAccount
-                                 && e.TransactionDate >= startUtc && e.TransactionDate < endUtc);
-            message = $"Net worth moved by {home} {moved:N2}, but the profit and loss, revaluation and opening balances explain {home} {explained:N2} (difference {home} {diff:N2}): money moved without a trade or posting that accounts for it.";
-            if (accountExchanges > 0)
-                message += $" This period has {accountExchanges} exchange{(accountExchanges == 1 ? "" : "s")} against a client's account, which move both the client's balances and the float.";
+            var fixedCodes = floatMoves.Where(m => (m.Reference ?? "").StartsWith("FIX-")).Select(m => m.Reference!.Substring(4)).ToHashSet();
+            var accountCodes = await _db.ExchangeTransactions.AsNoTracking()
+                .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.Status == "Completed" && e.ExchangeType == ExchangeType.FromAccount
+                            && e.TransactionDate >= startUtc && e.TransactionDate < endUtc)
+                .Select(e => e.Code).ToListAsync();
+            var stillMoving = accountCodes.Count(c => tradedCodes.Contains(c) && !fixedCodes.Contains(c));
+            message = $"Net worth moved by {home} {moved:N2}, but the profit and loss, revaluation, opening balances and corrections explain {home} {explained:N2} (difference {home} {diff:N2}): money moved without a trade or posting that accounts for it.";
+            if (stillMoving > 0)
+                message += $" {stillMoving} exchange{(stillMoving == 1 ? "" : "s")} against a client's account in this period still move{(stillMoving == 1 ? "s" : "")} the float (made before the 16 Dec fix): the super admin's correction takes {(stillMoving == 1 ? "it" : "them")} out.";
         }
-        return (revaluation, new NetWorthCheckDto(true, null, nwStart.Value, nwEnd.Value, Round(moved), operating, revalued, Round(openings), diff, ok, message));
+        return (revaluation, new NetWorthCheckDto(true, null, nwStart.Value, nwEnd.Value, Round(moved), operating, revalued, Round(openings), corrections, diff, ok, message));
     }
 
     /// <summary>Cost added to (+) or taken from (−) the float's stock of a currency by trades:

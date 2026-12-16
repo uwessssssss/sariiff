@@ -305,3 +305,19 @@ public record LegacyProfitCorrectionDto(
     decimal FloatProfitBefore,
     decimal FloatProfitAfter,
     string? Warning);
+
+/// <summary>
+/// One bureau's client-account exchanges from before 16 Dec 2026 that also moved the float.
+/// The correction takes them out of the float again and re-books their profit as the spread
+/// against mid on the day of the trade.
+/// </summary>
+public record AccountExchangeCorrectionDto(
+    Guid CompanyId,
+    string CompanyName,
+    int ExchangesCorrected,
+    List<string> Codes,
+    decimal ProfitBefore,
+    decimal ProfitAfter,
+    decimal FloatHomeChange,
+    string ForeignStockChange,
+    string? Warning);

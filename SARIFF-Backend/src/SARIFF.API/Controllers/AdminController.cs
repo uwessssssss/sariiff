@@ -99,6 +99,20 @@ public class AdminController : BaseApiController
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    /// <summary>
+    /// One-off (16 Dec 2026): take client-account exchanges made before the fix back out of the
+    /// float, and re-book their profit as the spread against mid.
+    /// POST /api/admin/maintenance/account-exchanges            → preview only
+    /// POST /api/admin/maintenance/account-exchanges?apply=true → write it
+    /// </summary>
+    [HttpPost("maintenance/account-exchanges")]
+    public async Task<IActionResult> CorrectAccountExchanges(
+        [FromServices] IExchangeService exchangeService, [FromQuery] Guid? companyId = null, [FromQuery] bool apply = false)
+    {
+        var result = await exchangeService.CorrectAccountExchangesAsync(companyId, apply, UserId ?? Guid.Empty);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
   
 
     /// <summary>

@@ -69,7 +69,7 @@ export interface ProfitLossStatement {
   trendByMonth: boolean;
   netWorth?: {
     available: boolean; reason: string | null; opening: number; closing: number; change: number;
-    operatingProfit: number; revaluation: number; openingBalances: number; difference: number; ok: boolean; message: string;
+    operatingProfit: number; revaluation: number; openingBalances: number; corrections?: number; difference: number; ok: boolean; message: string;
   };
 }
 export interface OfficialRate { date: string; currency: number; rate: number }

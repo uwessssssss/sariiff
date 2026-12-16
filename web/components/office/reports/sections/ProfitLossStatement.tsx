@@ -250,6 +250,7 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
                     ["Explained by operating profit", s.netWorth.operatingProfit],
                     ["Explained by revaluation", s.netWorth.revaluation],
                     ["Explained by opening balances", s.netWorth.openingBalances],
+                    ...(s.netWorth.corrections ? [["Explained by corrections to earlier records", s.netWorth.corrections]] : []),
                     ["Not explained", s.netWorth.difference],
                   ] as [string, number][]).map(([label, value]) => (
                     <tr key={label} className="border-t border-slate-100">
