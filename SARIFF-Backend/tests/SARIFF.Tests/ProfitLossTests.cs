@@ -373,16 +373,8 @@ public class ProfitLossTests
         Assert.Equal(2_250m, r.Revaluation.PeriodChange);
     }
 
-    /// <summary>
-    /// KNOWN DEFECT, found by this check (16 Dec 2026). Amina deposits USD 100 (into the USD till)
-    /// and converts it to KES in her account at 129 (mid 130). Truly the bureau gained the KES 100
-    /// spread. But Sarif also adds the USD 100 to the float's stock and takes KES 12,900 out of the
-    /// float, though no money moved there: the same USD is now in the till AND the float, and net
-    /// worth rises by 200. The check must flag exactly that 100 until client-account exchanges are
-    /// fixed; then this test flips to expect a clean check.
-    /// </summary>
-    [Fact]
-    public async Task Net_worth_check_flags_the_double_count_in_client_account_exchanges()
+    /// <summary>Amina deposits USD 100 (USD till), converts it to KES in her account at 129 (mid 130).</summary>
+    private static async Task<(Bureau B, ExchangeResponseDto Ex)> AccountExchangeAsync()
     {
         var b = await Bureau.CreateAsync(Currency.KES);
         b.Db.PositionSnapshots.Add(new PositionSnapshot { CompanyId = b.Co, Currency = Currency.USD, Date = Today.AddDays(-1), Quantity = 0, TotalCost = 0 });
@@ -390,17 +382,88 @@ public class ProfitLossTests
         await b.FloatAsync(home: 1_000_000);
         var fx = b.Exchange();
         Assert.True((await fx.SetRateAsync(b.Co, b.UserId, new SetExchangeRateDto(129m, 131m, Currency.USD))).Success);
-        // Amina deposits USD 100 into her account (cash in), then converts it to KES there.
-        b.CashUsd.Balance = 0; await b.Db.SaveChangesAsync();
         Assert.True((await b.Transactions().CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, 100m, Currency.USD))).Success);
         var r = await fx.CreateExchangeAsync(b.Co, b.UserId, new CreateExchangeDto(b.Amina.Id, ExchangeType.FromAccount, ExchangeDirection.ForeignToKes, 100m, null, null, null, null, null));
         Assert.True(r.Success, r.Message);
+        return (b, r.Data!);
+    }
 
-        var n = (await Report(b)).NetWorth;
-        Assert.True(n.Available, n.Reason);
-        Assert.False(n.Ok);
-        Assert.Equal(1_000_200m, n.Closing);
-        Assert.Equal(100m, n.Difference);
-        Assert.Contains("against a client's account", n.Message);
+    /// <summary>
+    /// The net-worth check found (16 Dec 2026) that a client-account exchange also moved the
+    /// float, so the USD was on the books twice. Fixed: it converts the client's balances only,
+    /// and its profit is the spread against mid: 100 × 130 − 12,900 = 100.
+    /// </summary>
+    [Fact]
+    public async Task Net_worth_a_client_account_exchange_converts_balances_only_and_earns_the_spread()
+    {
+        var (b, ex) = await AccountExchangeAsync();
+        Assert.Equal(100m, ex.Profit);
+        var f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
+        Assert.Equal((0m, 1_000_000m, 100m), (f.UsdBalance, f.KesBalance, f.KesProfit));
+
+        var r = await Report(b);
+        Assert.Equal(100m, r.TotalExchangeProfit);
+        var n = r.NetWorth;
+        Assert.True(n.Ok, $"{n.Message} | difference {n.Difference}");
+        Assert.Equal(1_000_100m, n.Closing);                  // float 1,000,000 + USD 100 in the till at 130 − KES 12,900 owed
+        Assert.True(r.Check.Ok, r.Check.Message);
+
+        // A void hands the client back their dollars; the float never moved, so it stays put.
+        Assert.True((await b.Exchange().VoidExchangeAsync(b.Co, b.UserId, ex.Id, "wrong amount")).Success);
+        f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
+        Assert.Equal((0m, 1_000_000m, 0m), (f.UsdBalance, f.KesBalance, f.KesProfit));
+        Assert.Equal((100m, 0m), (b.Amina.BalanceUSD, b.Amina.BalanceKES));
+        Assert.True((await Report(b)).NetWorth.Ok);
+    }
+
+    /// <summary>
+    /// An exchange made before the fix: rebuild the float movement the old code made (USD 100 in at
+    /// cost 12,900, KES 12,900 out, profit 0). The check flags it; the correction's preview lists
+    /// it and changes nothing; applying it takes it out of the float, books the spread, and the
+    /// check is clean again (with the correction shown as such).
+    /// </summary>
+    [Fact]
+    public async Task The_correction_takes_old_client_account_exchanges_out_of_the_float()
+    {
+        var (b, ex) = await AccountExchangeAsync();
+        var f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
+        var row = b.Db.ExchangeTransactions.Single(e => e.Id == ex.Id);
+        row.Profit = 0;                                    // the old code booked nothing on a buy
+        f.KesProfit = 0;
+        f.UsdBalance = 100; f.UsdTotalCost = 12_900; f.UsdAverageCost = 129;
+        f.KesBalance = 1_000_000 - 12_900;
+        b.Db.FloatMovements.Add(new FloatMovement { CompanyId = b.Co, ExchangeFloatId = f.Id, MovementDate = DateTime.UtcNow, MovementType = FloatMovementType.ExchangeIn, Currency = Currency.USD, Amount = 100, BalanceBefore = 0, BalanceAfter = 100, Reference = ex.Code });
+        b.Db.FloatMovements.Add(new FloatMovement { CompanyId = b.Co, ExchangeFloatId = f.Id, MovementDate = DateTime.UtcNow, MovementType = FloatMovementType.ExchangeOut, Currency = Currency.KES, Amount = -12_900, BalanceBefore = 1_000_000, BalanceAfter = 987_100, Reference = ex.Code });
+        await b.Db.SaveChangesAsync();
+
+        var flagged = (await Report(b)).NetWorth;
+        Assert.False(flagged.Ok);
+        Assert.Equal(100m, flagged.Difference);
+        Assert.Contains("super admin's correction", flagged.Message);
+
+        var fx = b.Exchange();
+        var preview = await fx.CorrectAccountExchangesAsync(b.Co, apply: false, b.UserId);
+        Assert.True(preview.Success, preview.Message);
+        var line = Assert.Single(preview.Data!);
+        Assert.Equal(1, line.ExchangesCorrected);
+        Assert.Equal(new[] { ex.Code }, line.Codes);
+        Assert.Equal((0m, 100m, 12_900m), (line.ProfitBefore, line.ProfitAfter, line.FloatHomeChange));
+        Assert.Contains("USD 100.00 → 0.00", line.ForeignStockChange);
+        f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
+        Assert.Equal((100m, 987_100m), (f.UsdBalance, f.KesBalance));   // a preview writes nothing
+
+        Assert.True((await fx.CorrectAccountExchangesAsync(b.Co, apply: true, b.UserId)).Success);
+        f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
+        Assert.Equal((0m, 1_000_000m, 100m), (f.UsdBalance, f.KesBalance, f.KesProfit));
+        Assert.Equal(100m, b.Db.ExchangeTransactions.Single(e => e.Id == ex.Id).Profit);
+        var r = await Report(b);
+        Assert.True(r.NetWorth.Ok, $"{r.NetWorth.Message} | difference {r.NetWorth.Difference}");
+        Assert.True(r.Check.Ok, r.Check.Message);
+        Assert.Empty((await fx.CorrectAccountExchangesAsync(b.Co, apply: false, b.UserId)).Data!);   // nothing left to correct
+
+        // A void after the correction must not touch the float again.
+        Assert.True((await fx.VoidExchangeAsync(b.Co, b.UserId, ex.Id, "wrong")).Success);
+        f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
+        Assert.Equal((0m, 1_000_000m), (f.UsdBalance, f.KesBalance));
     }
 }

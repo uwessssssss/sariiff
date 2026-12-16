@@ -208,58 +208,74 @@ public partial class ExchangeService
                 client!.UpdatedAt = DateTime.UtcNow;
             }
 
-            // The bureau's position changes the same way for Cash and FromAccount:
-            // it receives currencyGiven and pays out currencyReceived.
-            var givenFloatBefore = FloatBalance(float_, other, currencyGiven, baseCur);
-            var receivedFloatBefore = FloatBalance(float_, other, currencyReceived, baseCur);
-
-            if (bureauBuys)
+            if (dto.ExchangeType == ExchangeType.Cash)
             {
-                AddForeign(float_, other, foreign, dto.Amount, kesAmount);   // cost = KES paid out
-                float_.KesBalance -= amountReceived;
+                // A cash exchange: the notes cross the counter, so the float's stock moves:
+                // it receives currencyGiven and pays out currencyReceived.
+                var givenFloatBefore = FloatBalance(float_, other, currencyGiven, baseCur);
+                var receivedFloatBefore = FloatBalance(float_, other, currencyReceived, baseCur);
+
+                if (bureauBuys)
+                {
+                    AddForeign(float_, other, foreign, dto.Amount, kesAmount);   // cost = KES paid out
+                    float_.KesBalance -= amountReceived;
+                }
+                else
+                {
+                    float_.KesBalance += dto.Amount;
+                    var inStock = FloatBalance(float_, other, foreign, baseCur);
+                    var costOut = RemoveForeign(float_, other, foreign, amountReceived);
+                    // Units sold beyond the stock on hand (possible for account exchanges)
+                    // have no recorded cost: value them at today's buy rate, never at zero.
+                    var uncovered = Math.Max(0m, amountReceived - Math.Max(0m, inStock));
+                    costOut += uncovered * rate.BuyRate;
+                    profit = Math.Round(dto.Amount - costOut, 2, MidpointRounding.AwayFromZero);
+                }
+                exchange.Profit = profit;
+
+                var how = dto.ExchangeType == ExchangeType.Cash ? "" : " (client account)";
+                _context.FloatMovements.Add(new FloatMovement
+                {
+                    CompanyId = companyId,
+                    ExchangeFloatId = float_.Id,
+                    MovementDate = DateTime.UtcNow,
+                    MovementType = FloatMovementType.ExchangeIn,
+                    Currency = currencyGiven,
+                    Amount = dto.Amount,
+                    BalanceBefore = givenFloatBefore,
+                    BalanceAfter = FloatBalance(float_, other, currencyGiven, baseCur),
+                    Reference = code,
+                    Notes = $"Exchange {code} - Received from {clientName}{how}",
+                    CreatedByUserId = userId
+                });
+                _context.FloatMovements.Add(new FloatMovement
+                {
+                    CompanyId = companyId,
+                    ExchangeFloatId = float_.Id,
+                    MovementDate = DateTime.UtcNow,
+                    MovementType = FloatMovementType.ExchangeOut,
+                    Currency = currencyReceived,
+                    Amount = -amountReceived,
+                    BalanceBefore = receivedFloatBefore,
+                    BalanceAfter = FloatBalance(float_, other, currencyReceived, baseCur),
+                    Reference = code,
+                    Notes = $"Exchange {code} - Given to {clientName}{how}",
+                    CreatedByUserId = userId
+                });
             }
             else
             {
-                float_.KesBalance += dto.Amount;
-                var inStock = FloatBalance(float_, other, foreign, baseCur);
-                var costOut = RemoveForeign(float_, other, foreign, amountReceived);
-                // Units sold beyond the stock on hand (possible for account exchanges)
-                // have no recorded cost: value them at today's buy rate, never at zero.
-                var uncovered = Math.Max(0m, amountReceived - Math.Max(0m, inStock));
-                costOut += uncovered * rate.BuyRate;
-                profit = Math.Round(dto.Amount - costOut, 2, MidpointRounding.AwayFromZero);
+                // An exchange against the client's own account converts what the bureau owes
+                // them; no money crosses the counter, so the float does not move (owner, 16 Dec
+                // 2026). It used to move the float as well, so the bureau's currency was on the
+                // books twice: in the till that took the client's deposit, and in the float.
+                // Profit is the spread against mid: what the client gives up less what they get,
+                // both at the mid rate now.
+                var mid = (rate.BuyRate + rate.SellRate) / 2m;
+                decimal Value(decimal amount, Currency c) => c == baseCur ? amount : amount * mid;
+                profit = Math.Round(Value(dto.Amount, currencyGiven) - Value(amountReceived, currencyReceived), 2, MidpointRounding.AwayFromZero);
+                exchange.Profit = profit;
             }
-            exchange.Profit = profit;
-
-            var how = dto.ExchangeType == ExchangeType.Cash ? "" : " (client account)";
-            _context.FloatMovements.Add(new FloatMovement
-            {
-                CompanyId = companyId,
-                ExchangeFloatId = float_.Id,
-                MovementDate = DateTime.UtcNow,
-                MovementType = FloatMovementType.ExchangeIn,
-                Currency = currencyGiven,
-                Amount = dto.Amount,
-                BalanceBefore = givenFloatBefore,
-                BalanceAfter = FloatBalance(float_, other, currencyGiven, baseCur),
-                Reference = code,
-                Notes = $"Exchange {code} - Received from {clientName}{how}",
-                CreatedByUserId = userId
-            });
-            _context.FloatMovements.Add(new FloatMovement
-            {
-                CompanyId = companyId,
-                ExchangeFloatId = float_.Id,
-                MovementDate = DateTime.UtcNow,
-                MovementType = FloatMovementType.ExchangeOut,
-                Currency = currencyReceived,
-                Amount = -amountReceived,
-                BalanceBefore = receivedFloatBefore,
-                BalanceAfter = FloatBalance(float_, other, currencyReceived, baseCur),
-                Reference = code,
-                Notes = $"Exchange {code} - Given to {clientName}{how}",
-                CreatedByUserId = userId
-            });
 
             // Add profit to float
             float_.KesProfit += profit;
@@ -349,6 +365,132 @@ public partial class ExchangeService
 
         return new ApiResponse<List<LegacyProfitCorrectionDto>>(true,
             apply ? "Correction applied" : "Dry run — nothing written. Call again with apply=true to write it.", report);
+    }
+
+    /// <summary>
+    /// One-off (16 Dec 2026): client-account exchanges made before the fix also moved the float,
+    /// so the bureau's currency was on the books twice (in the till and in the float). For each
+    /// completed one that did and was not corrected yet: undo its float movement exactly as a
+    /// void would, and re-book its profit as the spread against the mid rate in force that day.
+    /// The client's balances and statement lines are untouched: they were right.
+    /// Dry run unless apply is true.
+    /// </summary>
+    public async Task<ApiResponse<List<AccountExchangeCorrectionDto>>> CorrectAccountExchangesAsync(Guid? companyId, bool apply, Guid userId)
+    {
+        var candidates = await _context.ExchangeTransactions
+            .Where(e => !e.IsDeleted && e.Status == "Completed" && e.ExchangeType == ExchangeType.FromAccount
+                        && (companyId == null || e.CompanyId == companyId))
+            .OrderBy(e => e.TransactionDate)
+            .ToListAsync();
+        var codes = candidates.Select(e => e.Code).ToList();
+        var moved = await _context.FloatMovements
+            .Where(m => m.Reference != null && codes.Contains(m.Reference)
+                        && (m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut))
+            .Select(m => new { m.CompanyId, m.Reference }).Distinct().ToListAsync();
+        var fixedAlready = await _context.FloatMovements
+            .Where(m => m.Reference != null && m.Reference.StartsWith("FIX-"))
+            .Select(m => new { m.CompanyId, Code = m.Reference!.Substring(4) }).Distinct().ToListAsync();
+        var todo = candidates
+            .Where(e => moved.Any(m => m.CompanyId == e.CompanyId && m.Reference == e.Code)
+                        && !fixedAlready.Any(x => x.CompanyId == e.CompanyId && x.Code == e.Code))
+            .ToList();
+
+        var report = new List<AccountExchangeCorrectionDto>();
+        foreach (var group in todo.GroupBy(e => e.CompanyId))
+        {
+            var co = group.Key;
+            var baseCur = await _context.BaseCurrencyAsync(co);
+            var float_ = await _context.ExchangeFloats.FirstOrDefaultAsync(f => f.CompanyId == co);
+            var name = await _context.Companies.Where(c => c.Id == co).Select(c => c.Name).FirstOrDefaultAsync() ?? "?";
+            var rates = await _context.ExchangeRates.Where(r => r.CompanyId == co && !r.IsDeleted).OrderBy(r => r.EffectiveFrom).ToListAsync();
+            if (float_ == null)
+            {
+                report.Add(new AccountExchangeCorrectionDto(co, name, 0, new(), 0, 0, 0, "", "No float record: nothing to undo."));
+                continue;
+            }
+
+            var homeBefore = float_.KesBalance;
+            var stockBefore = new Dictionary<Currency, decimal>();
+            var profitBefore = group.Sum(e => e.Profit);
+            decimal profitAfter = 0;
+            var warnings = new List<string>();
+            foreach (var e in group)
+            {
+                var foreign = e.CurrencyGiven == baseCur ? e.CurrencyReceived : e.CurrencyGiven;
+                var other = IsOtherCurrency(foreign, baseCur) ? await GetOrCreateOtherFloatAsync(co, foreign) : null;
+                if (!stockBefore.ContainsKey(foreign)) stockBefore[foreign] = FloatBalance(float_, other, foreign, baseCur);
+
+                var mine = rates.Where(r => r.ForeignCurrency == foreign).ToList();
+                var rate = mine.LastOrDefault(r => r.EffectiveFrom <= e.TransactionDate) ?? mine.FirstOrDefault();
+                if (rate == null) { warnings.Add($"{e.Code}: no {foreign} rate on record, skipped."); continue; }
+                var mid = (rate.BuyRate + rate.SellRate) / 2m;
+                decimal Value(decimal amount, Currency c) => c == baseCur ? amount : amount * mid;
+                var newProfit = Math.Round(Value(e.AmountGiven, e.CurrencyGiven) - Value(e.AmountReceived, e.CurrencyReceived), 2, MidpointRounding.AwayFromZero);
+                profitAfter += newProfit;
+
+                var givenBefore = FloatBalance(float_, other, e.CurrencyGiven, baseCur);
+                var receivedBefore = FloatBalance(float_, other, e.CurrencyReceived, baseCur);
+                if (e.CurrencyGiven != baseCur)
+                {
+                    RemoveForeign(float_, other, foreign, e.AmountGiven);
+                    float_.KesBalance += e.AmountReceived;
+                }
+                else
+                {
+                    float_.KesBalance -= e.AmountGiven;
+                    AddForeign(float_, other, foreign, e.AmountReceived, Math.Max(0m, e.AmountGiven - e.Profit));
+                }
+                _context.FloatMovements.Add(new FloatMovement
+                {
+                    CompanyId = co, ExchangeFloatId = float_.Id, MovementDate = DateTime.UtcNow,
+                    MovementType = FloatMovementType.Adjustment, Currency = e.CurrencyGiven, Amount = -e.AmountGiven,
+                    BalanceBefore = givenBefore, BalanceAfter = FloatBalance(float_, other, e.CurrencyGiven, baseCur),
+                    Reference = $"FIX-{e.Code}", Notes = $"Correction: client-account exchange {e.Code} no longer moves the float",
+                    CreatedByUserId = userId
+                });
+                _context.FloatMovements.Add(new FloatMovement
+                {
+                    CompanyId = co, ExchangeFloatId = float_.Id, MovementDate = DateTime.UtcNow,
+                    MovementType = FloatMovementType.Adjustment, Currency = e.CurrencyReceived, Amount = e.AmountReceived,
+                    BalanceBefore = receivedBefore, BalanceAfter = FloatBalance(float_, other, e.CurrencyReceived, baseCur),
+                    Reference = $"FIX-{e.Code}", Notes = $"Correction: client-account exchange {e.Code} no longer moves the float",
+                    CreatedByUserId = userId
+                });
+                float_.KesProfit += newProfit - e.Profit;
+                e.Notes = $"{e.Notes} [Corrected {BureauClock.TodayLocal:yyyy-MM-dd}: no longer moves the float; profit {e.Profit:N2} → {newProfit:N2}, the spread against mid {mid:0.####}]".Trim();
+                e.Profit = newProfit;
+                e.UpdatedAt = DateTime.UtcNow;
+            }
+
+            var stockChange = new List<string>();
+            foreach (var (cur, before) in stockBefore)
+            {
+                var other = IsOtherCurrency(cur, baseCur) ? await GetOrCreateOtherFloatAsync(co, cur) : null;
+                var after = FloatBalance(float_, other, cur, baseCur);
+                stockChange.Add($"{cur} {before:N2} → {after:N2}");
+                if (after < 0) warnings.Add($"The float's {cur} goes below zero ({after:N2}): that currency was already sold or withdrawn. Count the {cur} drawer and adjust.");
+            }
+            if (float_.KesBalance < 0) warnings.Add($"The float's {baseCur} goes below zero ({float_.KesBalance:N2}). Count the drawer and adjust.");
+            float_.UpdatedAt = DateTime.UtcNow;
+
+            report.Add(new AccountExchangeCorrectionDto(co, name, group.Count(), group.Select(e => e.Code).ToList(),
+                profitBefore, profitAfter, float_.KesBalance - homeBefore, string.Join(", ", stockChange),
+                warnings.Count == 0 ? null : string.Join(" ", warnings)));
+        }
+
+        if (apply && report.Any(r => r.ExchangesCorrected > 0))
+        {
+            await _context.SaveChangesAsync();
+            await _systemLog.LogInfoAsync("ExchangeService",
+                $"Client-account exchanges taken out of the float for {report.Count} bureau(s), {report.Sum(r => r.ExchangesCorrected)} exchanges.");
+        }
+        else
+        {
+            _context.ChangeTracker.Clear();   // a dry run changes nothing
+        }
+
+        return new ApiResponse<List<AccountExchangeCorrectionDto>>(true,
+            apply ? "Correction applied" : "Dry run — nothing written. Apply it to write the correction.", report);
     }
 
     /// <summary>
@@ -475,48 +617,56 @@ public partial class ExchangeService
             var other = IsOtherCurrency(foreign, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, foreign) : null;
             bool bureauBought = exchange.CurrencyGiven != baseCur;
 
-            // Reverse float balances — applies to BOTH Cash and FromAccount.
-            // Original: float received CurrencyGiven and paid out CurrencyReceived.
-            var givenFloatBefore = FloatBalance(float_, other, exchange.CurrencyGiven, baseCur);
-            var receivedFloatBefore = FloatBalance(float_, other, exchange.CurrencyReceived, baseCur);
+            // Only an exchange that moved the float is reversed in it: a cash exchange, or a
+            // client-account exchange from before 16 Dec 2026 that has not been corrected yet.
+            // Since then a client-account exchange only converts the client's balances.
+            var movedFloat = exchange.ExchangeType == ExchangeType.Cash
+                || (await _context.FloatMovements.AnyAsync(m => m.CompanyId == companyId && m.Reference == exchange.Code)
+                    && !await _context.FloatMovements.AnyAsync(m => m.CompanyId == companyId && m.Reference == "FIX-" + exchange.Code));
+            if (movedFloat)
+            {
+                // Original: float received CurrencyGiven and paid out CurrencyReceived.
+                var givenFloatBefore = FloatBalance(float_, other, exchange.CurrencyGiven, baseCur);
+                var receivedFloatBefore = FloatBalance(float_, other, exchange.CurrencyReceived, baseCur);
 
-            // Voiding a cash exchange hands the customer back what they gave. If the float no
-            // longer holds it (it was sold on, or withdrawn), there is nothing to hand back:
-            // the void used to go through anyway and leave the float below zero.
-            if (exchange.ExchangeType == ExchangeType.Cash && givenFloatBefore < exchange.AmountGiven)
-                return new ApiResponse<bool>(false,
-                    $"The float holds {exchange.CurrencyGiven} {givenFloatBefore:N2}, not the {exchange.CurrencyGiven} {exchange.AmountGiven:N2} this void gives back. Fund the float first.", false);
-            if (bureauBought)
-            {
-                RemoveForeign(float_, other, foreign, exchange.AmountGiven);
-                float_.KesBalance += exchange.AmountReceived;
-            }
-            else
-            {
-                float_.KesBalance -= exchange.AmountGiven;
-                // Put the units back at what they cost (KES received minus the profit booked),
-                // not at the sale price, so the average cost returns to where it was.
-                AddForeign(float_, other, foreign, exchange.AmountReceived, Math.Max(0m, exchange.AmountGiven - exchange.Profit));
-            }
+                // Voiding a cash exchange hands the customer back what they gave. If the float no
+                // longer holds it (it was sold on, or withdrawn), there is nothing to hand back:
+                // the void used to go through anyway and leave the float below zero.
+                if (exchange.ExchangeType == ExchangeType.Cash && givenFloatBefore < exchange.AmountGiven)
+                    return new ApiResponse<bool>(false,
+                        $"The float holds {exchange.CurrencyGiven} {givenFloatBefore:N2}, not the {exchange.CurrencyGiven} {exchange.AmountGiven:N2} this void gives back. Fund the float first.", false);
+                if (bureauBought)
+                {
+                    RemoveForeign(float_, other, foreign, exchange.AmountGiven);
+                    float_.KesBalance += exchange.AmountReceived;
+                }
+                else
+                {
+                    float_.KesBalance -= exchange.AmountGiven;
+                    // Put the units back at what they cost (KES received minus the profit booked),
+                    // not at the sale price, so the average cost returns to where it was.
+                    AddForeign(float_, other, foreign, exchange.AmountReceived, Math.Max(0m, exchange.AmountGiven - exchange.Profit));
+                }
 
-            _context.FloatMovements.Add(new FloatMovement
-            {
-                CompanyId = companyId, ExchangeFloatId = float_.Id, MovementDate = DateTime.UtcNow,
-                MovementType = FloatMovementType.Adjustment, Currency = exchange.CurrencyGiven,
-                Amount = -exchange.AmountGiven,
-                BalanceBefore = givenFloatBefore, BalanceAfter = FloatBalance(float_, other, exchange.CurrencyGiven, baseCur),
-                Reference = $"VOID-{exchange.Code}", Notes = $"Void of exchange {exchange.Code}: {reason}",
-                CreatedByUserId = userId
-            });
-            _context.FloatMovements.Add(new FloatMovement
-            {
-                CompanyId = companyId, ExchangeFloatId = float_.Id, MovementDate = DateTime.UtcNow,
-                MovementType = FloatMovementType.Adjustment, Currency = exchange.CurrencyReceived,
-                Amount = exchange.AmountReceived,
-                BalanceBefore = receivedFloatBefore, BalanceAfter = FloatBalance(float_, other, exchange.CurrencyReceived, baseCur),
-                Reference = $"VOID-{exchange.Code}", Notes = $"Void of exchange {exchange.Code}: {reason}",
-                CreatedByUserId = userId
-            });
+                _context.FloatMovements.Add(new FloatMovement
+                {
+                    CompanyId = companyId, ExchangeFloatId = float_.Id, MovementDate = DateTime.UtcNow,
+                    MovementType = FloatMovementType.Adjustment, Currency = exchange.CurrencyGiven,
+                    Amount = -exchange.AmountGiven,
+                    BalanceBefore = givenFloatBefore, BalanceAfter = FloatBalance(float_, other, exchange.CurrencyGiven, baseCur),
+                    Reference = $"VOID-{exchange.Code}", Notes = $"Void of exchange {exchange.Code}: {reason}",
+                    CreatedByUserId = userId
+                });
+                _context.FloatMovements.Add(new FloatMovement
+                {
+                    CompanyId = companyId, ExchangeFloatId = float_.Id, MovementDate = DateTime.UtcNow,
+                    MovementType = FloatMovementType.Adjustment, Currency = exchange.CurrencyReceived,
+                    Amount = exchange.AmountReceived,
+                    BalanceBefore = receivedFloatBefore, BalanceAfter = FloatBalance(float_, other, exchange.CurrencyReceived, baseCur),
+                    Reference = $"VOID-{exchange.Code}", Notes = $"Void of exchange {exchange.Code}: {reason}",
+                    CreatedByUserId = userId
+                });
+            }
 
             // Reverse profit
             if (exchange.ProfitCurrency == Currency.USD) float_.UsdProfit -= exchange.Profit;

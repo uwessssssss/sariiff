@@ -42,6 +42,7 @@ public record NetWorthCheckDto(
     decimal OperatingProfit,
     decimal Revaluation,
     decimal OpeningBalances,
+    decimal Corrections,          // records put right in the period (client-account exchanges taken out of the float)
     decimal Difference,
     bool Ok,
     string Message);

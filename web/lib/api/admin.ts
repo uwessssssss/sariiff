@@ -290,3 +290,22 @@ export async function exportAuditLogs(): Promise<Blob | null> {
     return null;
   }
 }
+
+// ---------------- Correction: client-account exchanges out of the float (16 Dec 2026) ----------------
+
+export interface AccountExchangeCorrection {
+  companyId: string;
+  companyName: string;
+  exchangesCorrected: number;
+  codes: string[];
+  profitBefore: number;
+  profitAfter: number;
+  floatHomeChange: number;
+  foreignStockChange: string;
+  warning: string | null;
+}
+
+/** Preview (apply = false) or write the correction, for every bureau. */
+export async function correctAccountExchanges(apply: boolean): Promise<ApiResponse<AccountExchangeCorrection[]>> {
+  return apiRequest<AccountExchangeCorrection[]>(`/api/admin/maintenance/account-exchanges?apply=${apply}`, { method: "POST" });
+}

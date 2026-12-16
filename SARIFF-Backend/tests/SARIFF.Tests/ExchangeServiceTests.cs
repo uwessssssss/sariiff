@@ -383,8 +383,13 @@ public class ExchangeTradeTests
         var r = await b.Exchange().CreateExchangeAsync(b.Co, b.UserId, Trade(ExchangeType.FromAccount, ExchangeDirection.KesToForeign, 12_950, b.Amina.Id));
 
         Assert.True(r.Success, r.Message);
-        Assert.Equal(100m, r.Data!.Profit);                         // never "free" units
+        // Since 16 Dec 2026 a client-account exchange never touches the float, so there is no
+        // stock to cost: its profit is the spread against mid (128.5 + 129.5) / 2 = 129,
+        // 12,950 − 100 × 129 = 50 (it was 100, costed at the buy rate against the float).
+        Assert.Equal(50m, r.Data!.Profit);
         Assert.Equal((50m, 100m), (b.Amina.BalanceKES, b.Amina.BalanceUSD));
+        var f = await b.Db.ExchangeFloats.SingleAsync();
+        Assert.Equal((0m, 1_000_000m), (f.UsdBalance, f.KesBalance));   // the float did not move
     }
 
     [Fact]
@@ -544,7 +549,9 @@ public class ExchangeReportTests
     {
         var b = await CreateAsync();
         await b.RateAsync(Currency.USD, 128.5m, 129.5m);
-        await b.FloatAsync(home: 1_000_000);
+        // USD 100 in the float at 128.5 for the walk-in to buy: since 16 Dec 2026 Amina's
+        // conversion no longer puts her dollars into the float (they are in the till).
+        await b.FloatAsync(home: 1_000_000, usd: 100, usdCostPerUnit: 128.5m);
         b.Amina.BalanceUSD = 100; await b.Db.SaveChangesAsync();
         var fx = b.Exchange();
         await fx.CreateExchangeAsync(b.Co, b.UserId, new CreateExchangeDto(b.Amina.Id, ExchangeType.FromAccount, ExchangeDirection.ForeignToKes, 100, null, null, null, null));
@@ -557,8 +564,10 @@ public class ExchangeReportTests
     {
         var (b, fx) = await RoundTripAsync();
         var r = (await fx.GetProfitReportAsync(b.Co, BureauClock.TodayLocal.AddDays(-1), BureauClock.TodayLocal.AddDays(1))).Data!;
-        Assert.Equal((100m, 2, 1m), (r.TotalKesProfit, r.TotalTransactions, r.AverageSpread));
-        Assert.Equal(100m, r.TotalProfitInKes);
+        // Amina's conversion: spread against mid 129, 100 × 129 − 12,850 = 50; the walk-in
+        // sale: 12,950 − 100 × 128.5 = 100.
+        Assert.Equal((150m, 2, 1m), (r.TotalKesProfit, r.TotalTransactions, r.AverageSpread));
+        Assert.Equal(150m, r.TotalProfitInKes);
         Assert.Equal(2, Assert.Single(r.DailyBreakdown).Transactions);
         Assert.Equal(0, (await fx.GetProfitReportAsync(b.Co, new DateTime(2020, 1, 1), new DateTime(2020, 1, 2))).Data!.TotalTransactions);
     }

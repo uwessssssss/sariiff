@@ -179,6 +179,7 @@ public interface IExchangeService
     /// Dry run unless apply is true.
     /// </summary>
     Task<ApiResponse<List<LegacyProfitCorrectionDto>>> CorrectLegacyBuyProfitAsync(Guid? companyId, bool apply);
+    Task<ApiResponse<List<AccountExchangeCorrectionDto>>> CorrectAccountExchangesAsync(Guid? companyId, bool apply, Guid userId);
 }
 
 public interface IInvoiceService
