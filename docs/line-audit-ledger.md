@@ -680,3 +680,17 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - The statement's amounts were cut off: its 320 px minimum width is more than a 390 px phone leaves inside the page and card padding. The table now has no minimum width, amounts never wrap, and labels indent less on a phone.
   - "5 entrys" now reads "5 entries".
   - PL3 checks both.
+
+### 16 Dec (second step): the spread on cross-currency postings, and the P&L for managers only (owner: "Go")
+- **Spread.** A posting with a different currency on each side (a client credited USD 100 for KES 13,300 in cash) earns, or gives away, the gap between the counter rate and mid. Nothing in Sarif booked it.
+  - Now each such posting is valued side by side at the mid in force when posted: a debit adds to the bureau's worth, a credit takes away. The difference is a revenue line per currency pair ("KES/USD postings").
+  - Same-currency postings cancel to zero. Exchange legs, float transfers and settlements are single-account postings, so they never appear.
+  - Postings with an income or expense account are left to those lines.
+  - A reversal is the opposite posting, so it takes the spread back on its own day.
+- **Managers only.** `GET /api/report/profit-loss` now requires `ManagerOnly`. The web hides the Profit & Loss card from cashiers and never asks for it (it used to pop an error).
+- **Bug found on the way:** the P&L card read "+{baseCode} 355,308.2" (a missing `$` in the template). Visible in the owner's own screenshots.
+- **Older server:** the web treats a missing spread as none, so the page survives the minutes between the Vercel and Render deploys.
+- **Tests.**
+  - .NET: the spread (KES 13,300 for USD 100 at mid 131 = 200; same-currency 0; reversal back to 0); exchange and settlement never counted as spread; the controller policy.
+  - Screens PL6–PL8, proven to fail on cefe8b9.
+- **Net-worth reconciliation: still not built, and why.** Foreign money held outside the exchange float (USD in tills and banks, client USD balances) has no cost basis, and moving USD from the float to a till takes it out of cost tracking. A reconciliation needs one valuation rule for all foreign balances first. The owner is asked to choose.

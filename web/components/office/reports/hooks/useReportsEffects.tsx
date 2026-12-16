@@ -627,6 +627,10 @@ export function useReportsEffects(prev: ReturnType<typeof useReportsState> & Ret
             ];
             body.push(bold("Realised exchange profit", m(st.totalExchangeProfit)));
             st.exchangeProfit.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            if ((st.currencySpread ?? []).length > 0) {
+              body.push(bold("Spread on cross-currency postings", m(st.totalCurrencySpread ?? 0)));
+              (st.currencySpread ?? []).forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
+            }
             body.push(bold("Other income", m(st.totalOtherIncome)));
             st.otherIncome.forEach((l) => body.push([`   ${l.name} (${l.count})`, m(l.amount)]));
             body.push(bold("Total revenue", m(st.totalRevenue)));

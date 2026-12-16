@@ -23,8 +23,12 @@ public class ReportController : BaseApiController
         _profitLoss = profitLoss;
     }
 
-    /// <summary>Profit and loss for a period (bureau-local dates, both included). Default: this month to date.</summary>
+    /// <summary>
+    /// Profit and loss for a period (bureau-local dates, both included). Default: this month to
+    /// date. Managers only (owner, 16 Dec 2026): what the bureau earns is not for cashiers.
+    /// </summary>
     [HttpGet("profit-loss")]
+    [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> GetProfitLoss([FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
     {
         if (!CompanyId.HasValue) return Unauthorized();

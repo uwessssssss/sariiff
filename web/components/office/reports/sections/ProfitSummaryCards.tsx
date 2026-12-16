@@ -26,7 +26,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           </p>
                           <div className="mt-2 flex items-center gap-1 text-emerald-100 text-sm">
                             <TrendingUp className="w-4 h-4" />
-                            <span>Exchange profit + other income</span>
+                            <span>Exchange profit, spread and other income</span>
                           </div>
                         </div>
                       </div>

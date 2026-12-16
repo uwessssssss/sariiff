@@ -32,7 +32,7 @@ public record ProfitCheckDto(bool Ok, decimal StoredUnsettled, decimal ExpectedU
 
 /// <summary>
 /// Profit and loss for a period, in the home currency (16 Dec 2026).
-///   Realised exchange profit + other income = revenue; less expenses = operating profit
+///   Realised exchange profit + spread on cross-currency postings + other income = revenue; less expenses = operating profit
 ///   (what may be settled out); plus the period's revaluation of foreign stock = profit
 ///   including revaluation (shown, never settled).
 /// </summary>
@@ -42,6 +42,8 @@ public record ProfitLossReportDto(
     Currency HomeCurrency,
     List<ProfitLossLineDto> ExchangeProfit,
     decimal TotalExchangeProfit,
+    List<ProfitLossLineDto> CurrencySpread,
+    decimal TotalCurrencySpread,
     List<ProfitLossLineDto> OtherIncome,
     decimal TotalOtherIncome,
     decimal TotalRevenue,

@@ -11,6 +11,9 @@ namespace SARIFF.Infrastructure.Services;
 ///
 ///   Realised exchange profit  sales − average cost of the units sold (booked per trade);
 ///                             a void takes its profit back on the day of the void
+/// + Currency spread           postings with a different currency on each side (a USD deposit
+///                             credited in KES at the counter's rate): what the bureau received
+///                             less what it gave, both at the mid rate when posted
 /// + Other income              postings that credit an income account (debits take it back)
 /// = Revenue
 /// − Expenses                  postings that debit an expense category (reversals credit it)
@@ -143,6 +146,35 @@ public class ProfitLossService
             }
         }
 
+        // ---------------- Spread on cross-currency postings ----------------
+        // Each side moves the bureau's worth: a debit adds (cash in, or a client owed less), a
+        // credit takes away. Valued at mid when posted, the two sides of a same-currency posting
+        // cancel; a cross-currency one leaves the spread the counter rate earned (or gave away).
+        // Exchange legs and float transfers are single-account postings, so they never count here.
+        var crossCurrency = await _db.Transactions.AsNoTracking()
+            .Where(t => t.CompanyId == companyId && !t.IsDeleted
+                        && t.TransactionDate >= fromUtc && t.TransactionDate < toUtc
+                        && t.CounterCurrency != null && t.CounterAmount != null && t.CounterCurrency != t.Currency
+                        && t.SourceAccountType != AccountType.Expense && t.DestAccountType != AccountType.Expense
+                        && t.SourceAccountType != AccountType.Income && t.DestAccountType != AccountType.Income)
+            .Select(t => new { t.TransactionDate, t.TransactionType, t.Amount, t.Currency, t.CounterAmount, t.CounterCurrency })
+            .ToListAsync();
+        var spread = new SortedDictionary<string, (decimal Amount, int Count)>();
+        foreach (var t in crossCurrency)
+        {
+            var sourceValue = rates.ToHome(t.Amount, t.Currency, t.TransactionDate);
+            var destValue = rates.ToHome(t.CounterAmount!.Value, t.CounterCurrency!.Value, t.TransactionDate);
+            if (sourceValue is null || destValue is null) continue;
+            var sign = t.TransactionType == TransactionType.Debit ? 1m : -1m;   // source side; the destination takes the other
+            var gain = sign * sourceValue.Value - sign * destValue.Value;
+            var a = t.Currency.ToString(); var b2 = t.CounterCurrency.Value.ToString();
+            var key = string.CompareOrdinal(a, b2) < 0 ? $"{a}/{b2} postings" : $"{b2}/{a} postings";
+            spread.TryGetValue(key, out var v);
+            spread[key] = (v.Amount + gain, v.Count + 1);
+            Trend(t.TransactionDate, gain);
+        }
+        var spreadLines = spread.Select(kv => new ProfitLossLineDto(kv.Key, Round(kv.Value.Amount), kv.Value.Count)).ToList();
+
         var expenseIds = expense.Keys.ToList();
         var incomeIds = income.Keys.ToList();
         var expenseNames = await _db.ExpenseCategories.IgnoreQueryFilters().AsNoTracking()
@@ -162,7 +194,8 @@ public class ProfitLossService
         var totalExchange = exchangeLines.Sum(l => l.Amount);
         var totalIncome = incomeLines.Sum(l => l.Amount);
         var totalExpenses = expenseLines.Sum(l => l.Amount);
-        var revenue = totalExchange + totalIncome;
+        var totalSpread = spreadLines.Sum(l => l.Amount);
+        var revenue = totalExchange + totalSpread + totalIncome;
         var operating = revenue - totalExpenses;
 
         // ---------------- Revaluation ----------------
@@ -180,6 +213,7 @@ public class ProfitLossService
         var dto = new ProfitLossReportDto(
             fromLocal, toLocal, home,
             exchangeLines, totalExchange,
+            spreadLines, totalSpread,
             incomeLines, totalIncome, revenue,
             expenseLines, totalExpenses, operating,
             revaluation, including is null ? null : Round(including.Value),

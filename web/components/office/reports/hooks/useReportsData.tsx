@@ -3,6 +3,7 @@
 import { Activity, ArrowLeftRight, BarChart3, Building2, TrendingUp, Users, Wallet } from "lucide-react";
 import { toKes } from "../helpers";
 import { getProfitLoss } from "@/lib/api";
+import { useAuth } from "@/providers/AuthProvider";
 import { inDateRange, rangeBounds } from "@/lib/dates";
 import { toast } from "sonner";
 import { useCallback, useState } from "react";
@@ -10,12 +11,16 @@ import { type useReportsState } from "./useReportsState";
 
 /** Reports: data (part 2 of 3 of useReports). */
 export function useReportsData(prev: ReturnType<typeof useReportsState>) {
+  // Profit and loss is for managers only (owner, 16 Dec 2026); the server refuses cashiers too.
+  const { user } = useAuth();
+  const isCashier = user?.staffRole === "Cashier";
   const { accountSummary, baseCode, clientBalances, currencyFilter, dateFrom, dateRange, dateTo, currentPage, dailyReport, exchangeSummary, fetchAccountSummary, fetchClientBalances, fetchDailyReport, fetchExchangeSummary, fetchTransactions, itemsPerPage, profitLossData, reportType, searchTerm, selectedDate, setCurrentPage, setLoading, setProfitLossData, statistics, transactionTypeFilter, transactions } = prev;
   // Fetch profit and loss data
   // Profit and loss for the chosen period, worked out by the server (16 Dec 2026). It used to
   // be put together here from this month's trades and EXP- postings only: income accounts
   // never reached it, past months moved with today's rate, and no other period was possible.
   const fetchProfitLoss = useCallback(async () => {
+    if (isCashier) { setProfitLossData(null); return; }
     try {
       const { from, to } = rangeBounds(dateRange, dateFrom, dateTo);
       const res = await getProfitLoss(from, to);
@@ -34,6 +39,7 @@ export function useReportsData(prev: ReturnType<typeof useReportsState>) {
         netProfit: s.operatingProfit,
         profitByCategory: [
           ...s.exchangeProfit.map((l) => ({ category: l.name, amount: l.amount })),
+          ...(s.currencySpread ?? []).map((l) => ({ category: `Spread: ${l.name}`, amount: l.amount })),
           ...s.otherIncome.map((l) => ({ category: l.name, amount: l.amount })),
           ...s.expenses.map((l) => ({ category: l.name, amount: -l.amount })),
         ].map((x, i) => ({ ...x, color: colors[i % colors.length] })),
@@ -52,7 +58,7 @@ export function useReportsData(prev: ReturnType<typeof useReportsState>) {
       console.error("Error fetching profit/loss data:", error);
       toast.error("Failed to load profit & loss data");
     }
-  }, [dateRange, dateFrom, dateTo, setProfitLossData]);
+  }, [dateRange, dateFrom, dateTo, setProfitLossData, isCashier]);
   // Main fetch function
   const fetchReportData = useCallback(async () => {
     setLoading(true);
@@ -103,7 +109,7 @@ export function useReportsData(prev: ReturnType<typeof useReportsState>) {
     fetchExchangeSummary,
     fetchProfitLoss,
   ]);
-  const reportCards = [
+  const allReportCards = [
     {
       id: "daily" as const,
       title: "Daily Summary",
@@ -180,12 +186,13 @@ export function useReportsData(prev: ReturnType<typeof useReportsState>) {
       count: profitLossData
         ? `${
             profitLossData.netProfit >= 0 ? "+" : ""
-          }{baseCode} ${profitLossData.netProfit.toLocaleString()}`
+          }${baseCode} ${profitLossData.netProfit.toLocaleString()}`
         : "P&L Statement",
       bgColor: "bg-emerald-50",
       borderColor: "border-green-200",
     },
   ];
+  const reportCards = allReportCards.filter((c) => !(isCashier && c.id === "profit"));
   // Filter transactions
   const filteredTransactions = transactions.filter((txn) => {
     const matchesSearch =

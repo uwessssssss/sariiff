@@ -16,6 +16,7 @@ const lastMonthLast = local(new Date(now.getFullYear(), now.getMonth(), 0));
 const statement = (over = {}) => ({
   from: monthStart + "T00:00:00", to: today + "T00:00:00", homeCurrency: 0,
   exchangeProfit: [{ name: "USD trades", amount: 1000, count: 3 }], totalExchangeProfit: 1000,
+  currencySpread: [], totalCurrencySpread: 0,
   otherIncome: [{ name: "Commission", amount: 5000, count: 1 }], totalOtherIncome: 5000, totalRevenue: 6000,
   expenses: [{ name: "Rent", amount: 20000, count: 1 }], totalExpenses: 20000, operatingProfit: -14000,
   revaluation: { available: true, reason: null, closingUnrealised: 2250, periodChange: 2250,

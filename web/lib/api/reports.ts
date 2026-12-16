@@ -50,6 +50,8 @@ export interface ProfitLossStatement {
   homeCurrency: number;
   exchangeProfit: ProfitLossLine[];
   totalExchangeProfit: number;
+  currencySpread: ProfitLossLine[];
+  totalCurrencySpread: number;
   otherIncome: ProfitLossLine[];
   totalOtherIncome: number;
   totalRevenue: number;

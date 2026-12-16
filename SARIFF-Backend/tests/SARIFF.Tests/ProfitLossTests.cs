@@ -241,4 +241,56 @@ public class ProfitLossTests
         Assert.Equal(0m, r.OperatingProfit);
         Assert.True(r.Check.Ok, r.Check.Message);
     }
+
+    [Fact]
+    public async Task A_cross_currency_posting_earns_its_spread_against_mid_and_its_reversal_takes_it_back()
+    {
+        var b = await Bureau.CreateAsync(Currency.KES);
+        await b.RateAsync(Currency.USD, 130m, 132m);                       // mid 131
+        var txns = b.Transactions();
+
+        // A client sells the bureau USD 100 into their account: credited USD 100 (owed to them),
+        // and pays KES 13,300 in cash: the bureau received 13,300 for what is worth 13,100.
+        var buy = await txns.CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id,
+            100m, Currency.USD, counterAmount: 13_300m, counterCurrency: Currency.KES, rate: 133m));
+        Assert.True(buy.Success, buy.Message);
+        // A same-currency deposit earns nothing.
+        Assert.True((await txns.CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 5_000m))).Success);
+
+        var r = await Report(b);
+        var line = Assert.Single(r.CurrencySpread);
+        Assert.Equal("KES/USD postings", line.Name);
+        Assert.Equal(1, line.Count);
+        Assert.Equal(200m, line.Amount);
+        Assert.Equal(200m, r.TotalCurrencySpread);
+        Assert.Equal(200m, r.TotalRevenue);
+        Assert.Equal(200m, r.OperatingProfit);
+        Assert.Equal(200m, Assert.Single(r.Trend).Profit);
+
+        Assert.True((await txns.DeleteAsync(b.Co, buy.Data!.Id, b.UserId, new DeleteTransactionDto("entered twice"), b.Amina.Id)).Success);
+        var after = await Report(b);
+        Assert.Equal(0m, after.TotalCurrencySpread);
+        Assert.Equal(2, Assert.Single(after.CurrencySpread).Count);
+    }
+
+    [Fact]
+    public async Task Exchange_legs_and_float_transfers_are_never_counted_as_spread()
+    {
+        var b = await Bureau.CreateAsync(Currency.KES);
+        await WorkedExampleAsync(b);
+        var fx = b.Exchange();
+        Assert.True((await fx.SettleProfitAsync(b.Co, b.UserId, new SettleProfitDto(Currency.KES, 400, AccountType.Cash, b.Cash.Id, null))).Success);
+        var r = await Report(b);
+        Assert.Empty(r.CurrencySpread);
+        Assert.Equal(1_000m, r.OperatingProfit);
+    }
+
+    [Fact]
+    public void Only_a_manager_can_see_the_profit_and_loss()
+    {
+        var m = typeof(SARIFF.API.Controllers.ReportController).GetMethod(nameof(SARIFF.API.Controllers.ReportController.GetProfitLoss))!;
+        var policies = m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true)
+            .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Select(a => a.Policy).ToList();
+        Assert.Contains("ManagerOnly", policies);
+    }
 }

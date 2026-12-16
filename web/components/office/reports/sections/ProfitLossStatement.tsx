@@ -92,6 +92,18 @@ export function ProfitLossStatement({ vm }: { vm: ReportsVM }) {
               <Heading>Revenue</Heading>
               <tr><td className="py-2 font-medium text-slate-800">Realised exchange profit</td><td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalExchangeProfit)}</td></tr>
               <Lines lines={s.exchangeProfit} unit={["trade", "trades"]} />
+              {(s.currencySpread ?? []).length > 0 && (
+                <>
+                  <tr className="border-t border-slate-100">
+                    <td className="py-2 pr-2 font-medium text-slate-800">
+                      Spread on cross-currency postings
+                      <span className="block text-xs font-normal text-slate-500">Client money taken in one currency and booked in another, against the mid rate</span>
+                    </td>
+                    <td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalCurrencySpread ?? 0)}</td>
+                  </tr>
+                  <Lines lines={s.currencySpread ?? []} unit={["posting", "postings"]} />
+                </>
+              )}
               <tr className="border-t border-slate-100"><td className="py-2 font-medium text-slate-800">Other income</td><td className="whitespace-nowrap py-2 text-right tabular-nums text-slate-900">{money(s.totalOtherIncome)}</td></tr>
               <Lines lines={s.otherIncome} unit={["entry", "entries"]} />
               <Total label="Total revenue" value={s.totalRevenue} />
