@@ -15,8 +15,40 @@ namespace SARIFF.API.Controllers;
 public class ReportController : BaseApiController
 {
     private readonly IReportService _reportService;
+    private readonly ProfitLossService _profitLoss;
 
-    public ReportController(IReportService reportService) => _reportService = reportService;
+    public ReportController(IReportService reportService, ProfitLossService profitLoss)
+    {
+        _reportService = reportService;
+        _profitLoss = profitLoss;
+    }
+
+    /// <summary>Profit and loss for a period (bureau-local dates, both included). Default: this month to date.</summary>
+    [HttpGet("profit-loss")]
+    public async Task<IActionResult> GetProfitLoss([FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        var today = BureauClock.TodayLocal;
+        var result = await _profitLoss.GetAsync(CompanyId.Value, from ?? new DateTime(today.Year, today.Month, 1), to ?? today);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpGet("official-rates")]
+    public async Task<IActionResult> GetOfficialRates([FromQuery] DateTime? date = null)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        return Ok(await _profitLoss.GetOfficialRatesAsync(CompanyId.Value, date ?? BureauClock.TodayLocal));
+    }
+
+    /// <summary>The manager enters the central bank's rate for a day; cashiers can't.</summary>
+    [HttpPut("official-rates")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> SetOfficialRate([FromBody] SetOfficialRateDto dto)
+    {
+        if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
+        var result = await _profitLoss.SetOfficialRateAsync(CompanyId.Value, UserId.Value, dto);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
 
     [HttpGet("daily")]
     public async Task<IActionResult> GetDailyReport([FromQuery] DateTime? date = null)

@@ -15,7 +15,7 @@ export function ProfitCharts({ vm }: { vm: ReportsVM }) {
       <div className="bg-white border border-slate-200 p-6 rounded-xl">
         <h4 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-blue-600" />
-          Daily Profit Trend
+          {profitLossData.statement?.trendByMonth ? "Operating profit by month" : "Operating profit by day"}
         </h4>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
@@ -86,7 +86,14 @@ export function ProfitCharts({ vm }: { vm: ReportsVM }) {
           <PieChart className="w-5 h-5 text-blue-600" />
           Profit by Category
         </h4>
-        <div className="h-64">
+        {/* The drawing is for the eye; screen readers get the same figures as a list (its
+            slices are unlabelled images, which the design check flags). */}
+        <ul className="sr-only">
+          {profitLossData.profitByCategory.map((c) => (
+            <li key={c.category}>{c.category}: {baseCode} {c.amount.toLocaleString()}</li>
+          ))}
+        </ul>
+        <div className="h-64" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             <RechartsPieChart>
               <Pie

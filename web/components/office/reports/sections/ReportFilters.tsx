@@ -36,6 +36,7 @@ export function ReportFilters({ vm }: { vm: ReportsVM }) {
             <option value="today">Today</option>
             <option value="week">This Week</option>
             <option value="month">This Month</option>
+            <option value="lastmonth">Last Month</option>
             <option value="year">This Year</option>
             <option value="custom">Custom Range</option>
           </select>

@@ -5,7 +5,7 @@
 # 1. Builds the schema exactly as it was BEFORE this release (up to ClientIdentities).
 # 2. Puts data in it the old way: a Ugandan bureau, three wallets with no currency
 #    column at all (it doesn't exist yet), a cash till, transactions.
-# 3. Starts the NEW API on it — start-up applies the WalletCurrency, IncomeAccounts, Cashiers and OfficeAlerts migrations and the
+# 3. Starts the NEW API on it — start-up applies the WalletCurrency, IncomeAccounts, Cashiers, OfficeAlerts and ProfitLoss migrations and the
 #    wallet backfill, exactly as on Render.
 # 4. Checks: migration recorded, column added, right currencies filled in, the wallet
 #    holding money left alone, not one balance or amount changed, API healthy.
@@ -57,6 +57,10 @@ w 22222222-0000-0000-0000-000000000002 OLD-MP-MONEY 0 350000    # M-Pesa holding
 w 22222222-0000-0000-0000-000000000003 OLD-MTN      1 1250000   # MTN -> UGX
 q "SELECT ins('CashAccounts', '{\"Id\":\"33333333-0000-0000-0000-000000000001\",\"Code\":\"OLD-CASH\",\"CompanyId\":\"$CO\",\"Name\":\"Old till\",\"Currency\":\"2\",\"Balance\":\"4200000\",\"IsActive\":\"true\",\"IsDeleted\":\"false\"}')" >/dev/null \
   || echo "        cash till insert failed (see the error above)"
+# An exchange float holding USD 1,500 that cost UGX 5,400,000: the ProfitLoss migration must
+# record it as yesterday's closing position, so the P&L can revalue it from day one.
+q "SELECT ins('ExchangeFloats', '{\"CompanyId\":\"$CO\",\"KesBalance\":\"9000000\",\"UsdBalance\":\"1500\",\"UsdTotalCost\":\"5400000\",\"UsdAverageCost\":\"3600\",\"IsDeleted\":\"false\"}')" >/dev/null \
+  || echo "        exchange float insert failed (see the error above)"
 for i in 1 2 3; do
   q "SELECT ins('Transactions', '{\"CompanyId\":\"$CO\",\"Code\":\"OLD-TXN-$i\",\"Amount\":\"$((i*1000))\",\"Currency\":\"2\",\"IsDeleted\":\"false\"}')" >/dev/null
 done
@@ -94,7 +98,11 @@ check "StaffMembers table created, empty" "$(q 'SELECT count(*) FROM "StaffMembe
 check "Existing bureaus start with 0 cashier seats and the rate unlocked" "$(q 'SELECT count(*) FROM "Companies" WHERE "CashierSeats" <> 0 OR "IsRateLocked"')" "0"
 check "OfficeAlerts migration recorded" "$(q "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%_OfficeAlerts'")" "1"
 check "OfficeAlerts table created, empty" "$(q 'SELECT count(*) FROM "OfficeAlerts"')" "0"
-check "No migration left pending (history = 6 entries)" "$(q 'SELECT count(*) FROM "__EFMigrationsHistory"')" "6"
+check "ProfitLoss migration recorded" "$(q "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%_ProfitLoss'")" "1"
+check "OfficialRates table created, empty" "$(q 'SELECT count(*) FROM "OfficialRates"')" "0"
+check "The float's USD is recorded as yesterday's closing position (1500 at 5400000)" \
+  "$(q "SELECT \"Quantity\"::numeric(18,0) || ' at ' || \"TotalCost\"::numeric(18,0) || ' on ' || (\"Date\"::date = (timezone('UTC', now()) + interval '3 hours')::date - 1) FROM \"PositionSnapshots\" WHERE \"CompanyId\"='$CO' AND \"Currency\"=1 ORDER BY \"Date\" LIMIT 1")" "1500 at 5400000 on true"
+check "No migration left pending (history = 7 entries)" "$(q 'SELECT count(*) FROM "__EFMigrationsHistory"')" "7"
 cur() { q "SELECT coalesce(\"Currency\"::text,'NULL') FROM \"MpesaAgents\" WHERE \"Code\"='$1'"; }
 check "Unused old M-Pesa wallet -> KES" "$(cur OLD-MP-EMPTY)" "0"
 check "Old M-Pesa wallet holding 350,000 is NOT relabelled (still home UGX)" "$(cur OLD-MP-MONEY)" "NULL"

@@ -1,11 +1,9 @@
 "use client";
 
 import { Activity, ArrowLeftRight, BarChart3, Building2, TrendingUp, Users, Wallet } from "lucide-react";
-import { CURRENCY_CODES, loadKesRates, toKes } from "../helpers";
-import { allPages, apiRequest, getExchangeTodaySummary, getExchangeTransactions } from "@/lib/api";
-import { bureauFlow } from "@/lib/moneyflow";
-import { exchangeProfitBetween } from "@/lib/exchangeProfit";
-import { inDateRange, localDate } from "@/lib/dates";
+import { toKes } from "../helpers";
+import { getProfitLoss } from "@/lib/api";
+import { inDateRange, rangeBounds } from "@/lib/dates";
 import { toast } from "sonner";
 import { useCallback, useState } from "react";
 import { type useReportsState } from "./useReportsState";
@@ -14,152 +12,47 @@ import { type useReportsState } from "./useReportsState";
 export function useReportsData(prev: ReturnType<typeof useReportsState>) {
   const { accountSummary, baseCode, clientBalances, currencyFilter, dateFrom, dateRange, dateTo, currentPage, dailyReport, exchangeSummary, fetchAccountSummary, fetchClientBalances, fetchDailyReport, fetchExchangeSummary, fetchTransactions, itemsPerPage, profitLossData, reportType, searchTerm, selectedDate, setCurrentPage, setLoading, setProfitLossData, statistics, transactionTypeFilter, transactions } = prev;
   // Fetch profit and loss data
+  // Profit and loss for the chosen period, worked out by the server (16 Dec 2026). It used to
+  // be put together here from this month's trades and EXP- postings only: income accounts
+  // never reached it, past months moved with today's rate, and no other period was possible.
   const fetchProfitLoss = useCallback(async () => {
     try {
-      await loadKesRates();
-      const excluded = new Set<string>();
-      // Fetch all required data for P&L calculation
-      // This month's trades only (the P&L below is for this month); it used to download every
-      // trade the bureau ever made and throw most of them away.
-      const now = new Date();
-      const monthFirst = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-      // The 7-day trend below can reach back into last month, so fetch from whichever is earlier.
-      const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
-      const tradesFrom = weekStart < new Date(now.getFullYear(), now.getMonth(), 1) ? localDate(weekStart) : monthFirst;
-      const [exchangeRes, summaryRes, txnRes] = await Promise.all([
-        allPages((p, n) => getExchangeTransactions(p, n, undefined, undefined, tradesFrom)),
-        getExchangeTodaySummary(),
-        // This month only, and all of it: the endpoint's default page is 10 rows,
-        // so the P&L used to be built from the last 10 transactions.
-        allPages((p, n) => apiRequest<any>(
-          `/api/report/transactions?page=${p}&pageSize=${n}&startDate=${(() => {
-            const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0);
-            return encodeURIComponent(d.toISOString());
-          })()}`,
-        )),
-      ]);
-
-      const exchangeTransactions =
-        exchangeRes.success && exchangeRes.data
-          ? exchangeRes.data.items || exchangeRes.data
-          : [];
-      const todaySummary =
-        summaryRes.success && summaryRes.data ? summaryRes.data : null;
-      const allTransactions =
-        txnRes.success && txnRes.data
-          ? Array.isArray(txnRes.data)
-            ? txnRes.data
-            : (txnRes.data as any).items || []
-          : [];
-
-      // PROFIT & LOSS, this calendar month, in the home currency.
-      //   Income   = realised exchange profit (booked on sales, average cost).
-      //   Expenses = recorded expenses (EXP- postings, less any reversed).
-      // Client deposits and withdrawals are NOT income or expenses — the bureau
-      // holds that money for the client (a liability). This report used to count
-      // every deposit as income and every withdrawal as an expense.
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      monthStart.setHours(0, 0, 0, 0);
-      const inMonth = (d: any) => d && new Date(d) >= monthStart;
-
-      const exchangeProfit = exchangeProfitBetween(
-        Array.isArray(exchangeTransactions) ? exchangeTransactions : [],
-        monthStart,
-      );
-
-      let totalIncome = 0;
-      let totalExpenses = 0;
-      const categoryMap: { [key: string]: number } = {};
-
-      if (Array.isArray(allTransactions)) {
-        allTransactions.forEach((txn: any) => {
-          const ref: string = txn.reference || "";
-          const isExpense = ref.startsWith("EXP-");
-          const isExpenseReversal = ref.startsWith("REV-EXP-");
-          if (!isExpense && !isExpenseReversal) return;
-          if (!inMonth(txn.transactionDate || txn.createdAt)) return;
-
-          const flow = bureauFlow(txn);
-          const kes = toKes(flow.amount, flow.currency);
-          if (kes === null) {
-            excluded.add(CURRENCY_CODES[flow.currency] || String(flow.currency));
-            return;
-          }
-          // An expense takes money out of a till; its reversal puts it back.
-          const signed = flow.kind === "out" ? kes : flow.kind === "in" ? -kes : 0;
-          totalExpenses += signed;
-          const category = txn.destAccountName && txn.destAccountName !== "Unknown" ? txn.destAccountName : "Expenses";
-          categoryMap[category] = (categoryMap[category] || 0) - signed; // shown as a loss
-        });
+      const { from, to } = rangeBounds(dateRange, dateFrom, dateTo);
+      const res = await getProfitLoss(from, to);
+      if (!res.success || !res.data) {
+        toast.error(res.message || "Failed to load profit & loss");
+        setProfitLossData(null);
+        return;
       }
-
-      totalIncome += exchangeProfit;
-
-      // Create profit by category with colors
-      const categoryColors = [
-        "#10B981",
-        "#3B82F6",
-        "#8B5CF6",
-        "#F59E0B",
-        "#EF4444",
-        "#EC4899",
-        "#06B6D4",
-      ];
-      const profitByCategory = Object.entries(categoryMap)
-        .filter(([_, amount]) => amount !== 0)
-        .map(([category, amount], idx) => ({
-          category,
-          amount,
-          color: categoryColors[idx % categoryColors.length],
-        }))
-        .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
-
-      // Add exchange profit as a category
-      if (exchangeProfit > 0) {
-        profitByCategory.unshift({
-          category: "Exchange Profit",
-          amount: exchangeProfit,
-          color: "#10B981",
-        });
-      }
-
-      // Daily profit, last 7 days, from the trades themselves. It used to chart six
-      // days of 0 (a placeholder) plus today, so every past day read as no profit.
-      const dailyProfits = [];
-      for (let i = 6; i >= 0; i--) {
-        const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-        const profit = exchangeProfitBetween(
-          Array.isArray(exchangeTransactions) ? exchangeTransactions : [],
-          date,
-          new Date(now.getFullYear(), now.getMonth(), now.getDate() - i + 1),
-        );
-        dailyProfits.push({
-          date: date.toLocaleDateString("en-KE", { weekday: "short" }),
-          profit,
-        });
-      }
-      // Today's figure: the server's own summary when it has one.
-      if (todaySummary) {
-        dailyProfits[dailyProfits.length - 1].profit =
-          todaySummary.kesProfit || 0;
-      }
-
+      const s = res.data;
+      const colors = ["#10B981", "#3B82F6", "#8B5CF6", "#F59E0B", "#EF4444", "#EC4899", "#06B6D4"];
       setProfitLossData({
-        period: "This Month",
-        exchangeProfit, // this month's realised profit — the same figure inside totalIncome
-        totalIncome,
-        totalExpenses,
-        netProfit: totalIncome - totalExpenses,
-        profitByCategory,
-        dailyProfits,
-        excludedCurrencies: [...excluded],
+        period: `${from} to ${to}`,
+        exchangeProfit: s.totalExchangeProfit,
+        totalIncome: s.totalRevenue,
+        totalExpenses: s.totalExpenses,
+        netProfit: s.operatingProfit,
+        profitByCategory: [
+          ...s.exchangeProfit.map((l) => ({ category: l.name, amount: l.amount })),
+          ...s.otherIncome.map((l) => ({ category: l.name, amount: l.amount })),
+          ...s.expenses.map((l) => ({ category: l.name, amount: -l.amount })),
+        ].map((x, i) => ({ ...x, color: colors[i % colors.length] })),
+        dailyProfits: s.trend.map((p) => {
+          const d = new Date(p.date.slice(0, 10) + "T00:00:00");
+          return {
+            date: s.trendByMonth
+              ? d.toLocaleDateString("en-KE", { month: "short", year: "2-digit" })
+              : d.toLocaleDateString("en-KE", { day: "numeric", month: "short" }),
+            profit: p.profit,
+          };
+        }),
+        statement: s,
       });
     } catch (error) {
       console.error("Error fetching profit/loss data:", error);
       toast.error("Failed to load profit & loss data");
     }
-  }, []);
+  }, [dateRange, dateFrom, dateTo, setProfitLossData]);
   // Main fetch function
   const fetchReportData = useCallback(async () => {
     setLoading(true);

@@ -29,3 +29,53 @@ export async function getClientStatementReport(
     `/api/client/${clientId}/statement?startDate=${startDate}&endDate=${endDate}`,
   );
 }
+
+// ---------------- Profit and loss (server, 16 Dec 2026) ----------------
+
+export interface ProfitLossLine { name: string; amount: number; count: number }
+export interface RevaluationLine {
+  currency: number;
+  quantity: number;
+  averageCost: number;
+  rate: number;
+  rateSource: string;
+  marketValue: number;
+  unrealised: number;
+  openingUnrealised: number | null;
+  change: number | null;
+}
+export interface ProfitLossStatement {
+  from: string;
+  to: string;
+  homeCurrency: number;
+  exchangeProfit: ProfitLossLine[];
+  totalExchangeProfit: number;
+  otherIncome: ProfitLossLine[];
+  totalOtherIncome: number;
+  totalRevenue: number;
+  expenses: ProfitLossLine[];
+  totalExpenses: number;
+  operatingProfit: number;
+  revaluation: { available: boolean; reason: string | null; closingUnrealised: number; periodChange: number | null; lines: RevaluationLine[] };
+  profitIncludingRevaluation: number | null;
+  check: { ok: boolean; storedUnsettled: number; expectedUnsettled: number; difference: number; message: string };
+  notes: string[];
+  trend: { date: string; profit: number }[];
+  trendByMonth: boolean;
+}
+export interface OfficialRate { date: string; currency: number; rate: number }
+
+/** Profit and loss for bureau-local dates (YYYY-MM-DD), both included. */
+export async function getProfitLoss(from: string, to: string): Promise<ApiResponse<ProfitLossStatement>> {
+  return apiRequest<ProfitLossStatement>(`/api/report/profit-loss?from=${from}&to=${to}`);
+}
+export async function getOfficialRates(date: string): Promise<ApiResponse<OfficialRate[]>> {
+  return apiRequest<OfficialRate[]>(`/api/report/official-rates?date=${date}`);
+}
+/** Manager only. Rate 0 removes the day's official rate. */
+export async function setOfficialRate(date: string, currency: number, rate: number): Promise<ApiResponse<OfficialRate>> {
+  return apiRequest<OfficialRate>("/api/report/official-rates", {
+    method: "PUT",
+    body: JSON.stringify({ date, currency, rate }),
+  });
+}

@@ -409,6 +409,12 @@ function watch(page, who) {
       const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage(); watch(page, `${size} office`);
       if (await signIn(page, S.ugOffice)) {
         for (const t of office) await screen(page, `${size} · Office ${t}`, `${WEB}/office/${t}`, { modals: true });
+        // The profit and loss statement (16 Dec 2026): one of the report cards, not its own address.
+        await page.goto(`${WEB}/office/reports`); await settle(page);
+        await page.getByRole("button", { name: /Profit & Loss/ }).first().click().catch(() => {});
+        await page.getByText("Operating profit").first().waitFor({ timeout: 15000 }).catch(() => {});
+        await settle(page);
+        await screen(page, `${size} · Office reports – profit and loss`, null);
       } else report.errors.push(`${size}: office could not sign in`);
       await ctx.close();
     }

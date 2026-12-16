@@ -18,7 +18,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           <div className="flex items-center gap-2 mb-2">
                             <ArrowUpRight className="w-5 h-5 text-emerald-100" />
                             <span className="text-sm font-medium text-emerald-100">
-                              Total Income
+                              Total revenue
                             </span>
                           </div>
                           <p className="text-3xl font-semibold">
@@ -26,7 +26,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           </p>
                           <div className="mt-2 flex items-center gap-1 text-emerald-100 text-sm">
                             <TrendingUp className="w-4 h-4" />
-                            <span>All revenue sources</span>
+                            <span>Exchange profit + other income</span>
                           </div>
                         </div>
                       </div>
@@ -39,7 +39,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           <div className="flex items-center gap-2 mb-2">
                             <ArrowDownRight className="w-5 h-5 text-red-200" />
                             <span className="text-sm font-medium text-white">
-                              Total Expenses
+                              Total expenses
                             </span>
                           </div>
                           <p className="text-3xl font-semibold">
@@ -47,7 +47,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           </p>
                           <div className="mt-2 flex items-center gap-1 text-white text-sm">
                             <TrendingDown className="w-4 h-4" />
-                            <span>All outflows</span>
+                            <span>Rent, salaries and other costs</span>
                           </div>
                         </div>
                       </div>
@@ -68,7 +68,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           </p>
                           <div className="mt-2 flex items-center gap-1 text-amber-100 text-sm">
                             <Coins className="w-4 h-4" />
-                            <span>Currency exchange</span>
+                            <span>Realised on sales (average cost)</span>
                           </div>
                         </div>
                       </div>
@@ -87,7 +87,7 @@ export function ProfitSummaryCards({ vm }: { vm: ReportsVM }) {
                           <div className="flex items-center gap-2 mb-2">
                             <Target className="w-5 h-5 text-white" />
                             <span className="text-sm font-medium text-white">
-                              Net Profit
+                              Operating profit
                             </span>
                           </div>
                           <p className="text-3xl font-semibold">

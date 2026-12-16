@@ -635,3 +635,48 @@ The three big separate buttons wrapped onto three lines on a phone. They are rep
 
 Used on Clients, Bank accounts and M-Pesa agents.
 - **Follow-up from the first screenshot run:** on a 390 px phone the tabs read "With cr…" and "With de…". On a phone they now show short labels (Credit / Debit / Balance), and each tab sizes to its text (`flex-auto`). Wide screens keep the full labels.
+
+### 16 Dec: profit and loss, worked out by the server (owner: "how is profit and loss calculated … how should it work?", then "Go")
+**What was wrong.** The P&L was put together in the browser:
+- this calendar month only;
+- income was the month's exchange profit alone, so postings to the bureau's income accounts (commission, fees, rent) never reached it, and "Other income" was always 0;
+- expenses were found by an `EXP-` reference prefix;
+- every amount was converted at today's rate, so past months moved;
+- currencies without a rate were dropped silently;
+- there was no revaluation of stock held.
+
+The per-trade profit itself (average cost, booked on sales) was already right.
+
+**Now.** `GET /api/report/profit-loss?from&to` (bureau-local days, both included; default this month), from `ProfitLossService`.
+- **Realised exchange profit** per foreign currency. A void takes the profit back on the day of the void, dated by its `VOID-` float movement.
+- **Other income:** postings that credit an income account. **Expenses:** postings that debit an expense category. The direction comes from the posting rule: the source takes the posting's type and the destination takes the opposite. Reversals are their own dated rows, so they land in the period they happen.
+- Every foreign amount is converted at the **mid rate in force when it was posted**, taken from the rate history (`EffectiveFrom`). Before a currency's first rate, the first rate is used, with a note. A currency that has never had a rate is left out, also with a note.
+- **Operating profit** = revenue − expenses: what may be settled.
+- **Revaluation** = the change in unrealised gain on the float's foreign stock over the period:
+  - at the **official rate** for the day when the manager entered one (new `OfficialRates`, `PUT /api/report/official-rates`, manager only, 0 removes it), else the bureau's closing mid (buy + sell) / 2;
+  - positions at any day come from the new `PositionSnapshots`: `AppDbContext.SaveChangesAsync` records the day's closing units and cost whenever `ExchangeFloat` or `ExchangeFloatBalance` changes;
+  - the migration seeds today's float as yesterday's close;
+  - when the opening position isn't on record, the revaluation is shown as the closing position only and is not added to profit.
+- **Check:** the float's stored unsettled profit must equal profit on completed trades less settlements. A gap is a red warning not to settle (the old buy-side double count is exactly such a gap).
+- **Trend:** operating profit per day, or per month for periods over 62 days, feeding the existing chart.
+
+**Web.**
+- The report's date range drives the period; "Last month" was added.
+- A new `ProfitLossStatement` shows the lines, totals, revaluation table, check, notes and the manager's official-rate entry.
+- The summary cards are relabelled (Total revenue, Operating profit).
+- The PDF prints the full statement.
+- The old browser table (`ProfitLossTable`) is removed.
+
+**Not done (said to the owner).**
+- The full net-worth reconciliation. Cross-currency client postings (USD in, KES credited at the bureau's rate) earn a spread that no part of Sarif books as profit; that needs its own line first.
+- Flagging sales beyond stock on hand. Those units are costed at that day's buy rate and are not marked on the trade.
+- The phone app has no P&L screen.
+
+**Tests.**
+- .NET `ProfitLossTests`: the worked example (profit 1,000; 1,500 USD at 130; mid 131.5; unrealised 2,250; total 3,250), official rate, income, expenses and reversal, client money excluded, period filter, void, the check, month trend, Uganda.
+- Screens `profit-loss-web.test.js` PL1–PL5, proven to fail on 0e4dd53.
+- **Found by the design walk on the first P&L screenshot:** `svg-img-alt` (serious). The "Profit by Category" pie slices are unlabelled `role=img` paths. The drawing is now `aria-hidden`, and the same figures are given to screen readers as a hidden list. The upgrade test also needed updating for the 7th migration, and now checks that the existing float's USD 1,500 / UGX 5,400,000 is recorded as yesterday's closing position.
+- **Seen on the phone screenshot:**
+  - The statement's amounts were cut off: its 320 px minimum width is more than a 390 px phone leaves inside the page and card padding. The table now has no minimum width, amounts never wrap, and labels indent less on a phone.
+  - "5 entrys" now reads "5 entries".
+  - PL3 checks both.
