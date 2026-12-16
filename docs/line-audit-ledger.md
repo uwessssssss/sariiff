@@ -694,3 +694,18 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - .NET: the spread (KES 13,300 for USD 100 at mid 131 = 200; same-currency 0; reversal back to 0); exchange and settlement never counted as spread; the controller policy.
   - Screens PL6–PL8, proven to fail on cefe8b9.
 - **Net-worth reconciliation: still not built, and why.** Foreign money held outside the exchange float (USD in tills and banks, client USD balances) has no cost basis, and moving USD from the float to a till takes it out of cost tracking. A reconciliation needs one valuation rule for all foreign balances first. The owner is asked to choose.
+
+### 16 Dec (third step): every foreign balance revalued at mid, and the net-worth check (owner: "choose the appropriate one")
+- **Choice:** revalue every foreign balance at mid, the same as the float. It is the only choice under which a net-worth check can close, and it shows the bureau's real exposure (client USD balances offset till USD).
+- **Net worth** at a day's end = float home money + float stock + cash, bank and mobile-money balances − what clients are owed, each foreign amount at that day's valuation rate (official, else closing mid). Balances at a past day = today's balance less every later posting, which handles back-dated entries. An account exists from its creation or its earliest entry, whichever is first.
+- **What must explain its change:**
+  - operating profit;
+  - float revaluation, now including the gain carried in or out with stock moved other than by trading;
+  - the new "other foreign balances" revaluation (drift since each amount was posted);
+  - opening balances of accounts, clients and the float set up in the period.
+- **Not explained** above KES 1 is a red warning. It names client-account exchanges when the period has any, since they move both the client's balances and the float.
+- **Ledger note:** a cash, bank or mobile-money balance that differs from its last posting is reported as changed without a posting.
+- **Needs** the float's opening position, so like revaluation it is available from the day after daily positions began.
+- **Tests.**
+  - .NET: the worked example (closing 1,003,250 = 1,000,000 opening + 1,000 + 2,250); a day of income, expenses and client money (closing 222,000); a cross-currency posting and its reversal; a USD withdrawal from the float (carried gain 750); and a client-account exchange (checks whether the books double-count it).
+  - Screens: PL9.

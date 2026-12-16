@@ -37,6 +37,20 @@ suite(async () => {
     } finally { world.context = undefined; }
   }); });
 
+  await proof("PL9", "The net-worth check shows start, end and what explains the change; an unexplained gap is a red warning", async (expect) => { await withBrowser(async () => {
+    world.context = { user: { staffRole: null } };
+    try {
+      const View = app("components/office/reports/sections/ProfitLossStatement").ProfitLossStatement;
+      const nw = { available: true, reason: null, opening: 0, closing: 1003250, change: 1003250, operatingProfit: 1000, revaluation: 2250, openingBalances: 1000000, difference: 0, ok: true, message: "Every change in net worth is explained by the profit and loss, revaluation and opening balances." };
+      const good = text(mount(View, { vm: vm({ profitLossData: { statement: { ...statement(), netWorth: nw } } }) }).tree);
+      expect(good.includes("Net worth check"), "no net-worth check on the statement");
+      expect(/Net worth at the end/.test(good) && /KES 1,003,250/.test(good) && /Explained by opening balances/.test(good), `figures missing: ${good.slice(-600)}`);
+      const bad = mount(View, { vm: vm({ profitLossData: { statement: { ...statement(), netWorth: { ...nw, ok: false, difference: 13000, message: "Net worth moved by … (difference KES 13,000.00)" } } } }) });
+      const alerts = require("./kit").find(bad.tree, (e) => e.props.role === "alert");
+      expect(alerts.some((a) => /difference KES 13,000/.test(text(a))), "an unexplained gap is not a visible warning");
+    } finally { world.context = undefined; }
+  }); });
+
   await proof("PL7", "A cashier has no Profit & Loss card and never asks the server for it", async (expect) => {
     try {
       server.reply(() => statement());

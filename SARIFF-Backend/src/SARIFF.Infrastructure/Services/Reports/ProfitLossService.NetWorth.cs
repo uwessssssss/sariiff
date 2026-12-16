@@ -1,0 +1,320 @@
+using Microsoft.EntityFrameworkCore;
+using SARIFF.Core.DTOs;
+using SARIFF.Core.Entities;
+using SARIFF.Core.Enums;
+
+namespace SARIFF.Infrastructure.Services;
+
+/// <summary>
+/// Revaluation of every foreign balance and the net-worth check (owner, 16 Dec 2026: "choose the
+/// appropriate one" → every foreign balance at mid).
+///
+/// Net worth at a day's end, in the home currency at that day's valuation rate (official rate,
+/// else the bureau's closing mid):
+///   float home money + float foreign stock + cash, bank and mobile-money balances
+///   − what clients are owed.
+///
+/// Its change over the period must be explained by
+///   operating profit                 (the P&L above)
+/// + revaluation of the float         (change in unrealised gain on stock held at cost,
+///                                     including the gain carried with stock moved out of it)
+/// + revaluation of other balances    (tills, banks, mobile money and client accounts held in a
+///                                     foreign currency: rate drift since each amount was posted)
+/// + opening balances                 (accounts, clients and the float opened in the period)
+/// Anything left over is money that moved without a trade or a posting that explains it.
+/// </summary>
+public partial class ProfitLossService
+{
+    private static readonly AccountType[] Held = { AccountType.Cash, AccountType.Bank, AccountType.Mpesa, AccountType.Client };
+
+    /// <summary>One side of a posting on a balance-sheet account: Delta is the change in the
+    /// bureau's net position in Cur (a debit adds: cash in, or a client owed less).</summary>
+    private sealed record Leg(DateTime When, DateTime Created, AccountType Type, Guid Id, Currency Cur, decimal Delta, decimal Before);
+
+    private sealed record Holding(AccountType Type, Guid Id, Currency Cur, decimal Live, DateTime Created);
+
+    private async Task<(RevaluationDto Revaluation, NetWorthCheckDto NetWorth)> BooksAsync(
+        Guid companyId, Currency home, DateTime fromLocal, DateTime toLocal, DateTime fromUtc, DateTime toUtc,
+        RateBook rates, List<string> notes, decimal operating, List<Trade> trades, List<Trade> voided)
+    {
+        var today = BureauClock.TodayLocal;
+        var openDay = fromLocal.AddDays(-1);
+        var endIsLive = toLocal >= today;
+
+        // ---------------- valuation at a day's end ----------------
+        var officials = await _db.OfficialRates.AsNoTracking()
+            .Where(o => o.CompanyId == companyId && !o.IsDeleted && (o.Date == toLocal || o.Date == openDay))
+            .OrderBy(o => o.UpdatedAt).ToListAsync();
+        (decimal? Rate, string Source) ValueOn(Currency cur, DateTime day)
+        {
+            if (cur == home) return (1m, "");
+            var o = officials.LastOrDefault(x => x.Currency == cur && x.Date == day);
+            if (o != null) return (o.Rate, "Official rate");
+            return (rates.MidAt(cur, BureauClock.DayStartUtc(day.AddDays(1)).AddTicks(-1)), "Bureau mid");
+        }
+        decimal Mid(Currency cur, DateTime utc) => cur == home ? 1m : rates.MidAt(cur, utc) ?? 0m;
+
+        // ---------------- the float ----------------
+        var f = await _db.ExchangeFloats.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == companyId);
+        var snaps = await _db.PositionSnapshots.AsNoTracking()
+            .Where(s => s.CompanyId == companyId && !s.IsDeleted && s.Date <= toLocal)
+            .OrderBy(s => s.Date).ThenBy(s => s.UpdatedAt).ToListAsync();
+        var firstSnap = await _db.PositionSnapshots.AsNoTracking()
+            .Where(s => s.CompanyId == companyId && !s.IsDeleted)
+            .OrderBy(s => s.Date).Select(s => (DateTime?)s.Date).FirstOrDefaultAsync();
+        var liveStock = new Dictionary<Currency, (decimal Qty, decimal Cost)>();
+        if (f != null && home != Currency.USD) liveStock[Currency.USD] = (f.UsdBalance, f.UsdTotalCost);
+        foreach (var b in await _db.ExchangeFloatBalances.AsNoTracking().Where(x => x.CompanyId == companyId).ToListAsync())
+            if (b.Currency != home) liveStock[b.Currency] = (b.Balance, b.TotalCost);
+        (decimal Qty, decimal Cost) Stock(Currency cur, DateTime day)
+        {
+            if (day >= today && endIsLive) return liveStock.TryGetValue(cur, out var l) ? l : (0m, 0m);
+            var s = snaps.LastOrDefault(x => x.Currency == cur && x.Date <= day);
+            return s == null ? (0m, 0m) : (s.Quantity, s.TotalCost);
+        }
+        var hasStock = liveStock.Values.Any(v => v.Qty != 0 || v.Cost != 0) || snaps.Count > 0;
+        var openingKnown = !hasStock || (firstSnap.HasValue && firstSnap.Value <= openDay);
+
+        var floatMoves = await _db.FloatMovements.AsNoTracking()
+            .Where(m => m.CompanyId == companyId)
+            .Select(m => new { m.MovementDate, m.MovementType, m.Currency, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
+            .ToListAsync();
+        // Float home money at a day's end: today's balance less every later movement.
+        decimal FloatHome(DateTime utcEnd)
+        {
+            if (f == null || f.CreatedAt >= utcEnd) return 0m;
+            return f.KesBalance - floatMoves.Where(m => m.Currency == home && m.MovementDate >= utcEnd).Sum(m => m.Delta);
+        }
+
+        // ---------------- accounts and clients ----------------
+        var holdings = new List<Holding>();
+        foreach (var a in await _db.CashAccounts.IgnoreQueryFilters().AsNoTracking().Where(x => x.CompanyId == companyId).ToListAsync())
+            holdings.Add(new(AccountType.Cash, a.Id, a.Currency, a.Balance, a.CreatedAt));
+        foreach (var a in await _db.BankAccounts.IgnoreQueryFilters().AsNoTracking().Where(x => x.CompanyId == companyId).ToListAsync())
+            holdings.Add(new(AccountType.Bank, a.Id, a.Currency, a.Balance, a.CreatedAt));
+        foreach (var a in await _db.MpesaAgents.IgnoreQueryFilters().AsNoTracking().Where(x => x.CompanyId == companyId).ToListAsync())
+            holdings.Add(new(AccountType.Mpesa, a.Id, MobileMoney.CurrencyOf(a, home), a.Balance, a.CreatedAt));
+        var clients = await _db.Users.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => u.CompanyId == companyId && u.Role == UserRole.Client)
+            .Select(u => new { u.Id, u.BalanceKES, u.BalanceUSD, u.CreatedAt }).ToListAsync();
+        var clientCreated = clients.ToDictionary(c => c.Id, c => c.CreatedAt);
+        foreach (var c in clients)
+        {
+            holdings.Add(new(AccountType.Client, c.Id, Currency.KES, c.BalanceKES, c.CreatedAt));   // storage slots, not the base
+            holdings.Add(new(AccountType.Client, c.Id, Currency.USD, c.BalanceUSD, c.CreatedAt));
+        }
+        foreach (var r in await _db.ClientCurrencyBalances.IgnoreQueryFilters().AsNoTracking().Where(x => x.CompanyId == companyId).ToListAsync())
+            holdings.Add(new(AccountType.Client, r.ClientId, r.Currency, r.Balance,
+                clientCreated.TryGetValue(r.ClientId, out var cc) ? cc : r.CreatedAt));
+
+        var posts = await _db.Transactions.AsNoTracking()
+            .Where(t => t.CompanyId == companyId && !t.IsDeleted)
+            .OrderBy(t => t.CreatedAt)
+            .Select(t => new
+            {
+                t.TransactionDate, t.CreatedAt, t.TransactionType, t.Amount, t.Currency, t.CounterAmount, t.CounterCurrency,
+                t.SourceAccountType, t.SourceAccountId, t.SourceBalanceBefore, t.SourceBalanceAfter,
+                t.DestAccountType, t.DestAccountId, t.DestBalanceBefore, t.DestBalanceAfter
+            })
+            .ToListAsync();
+        var legs = new List<Leg>();
+        var lastAfter = new Dictionary<(AccountType, Guid, Currency), decimal>();
+        foreach (var p in posts)
+        {
+            // A posting from an account to itself (float transfers, client-account exchange legs)
+            // moves that one balance once.
+            var single = p.SourceAccountType == p.DestAccountType && p.SourceAccountId == p.DestAccountId;
+            if (Held.Contains(p.SourceAccountType))
+            {
+                legs.Add(new Leg(p.TransactionDate, p.CreatedAt, p.SourceAccountType, p.SourceAccountId, p.Currency,
+                    p.TransactionType == TransactionType.Debit ? p.Amount : -p.Amount, p.SourceBalanceBefore));
+                lastAfter[(p.SourceAccountType, p.SourceAccountId, p.Currency)] = p.SourceBalanceAfter;
+            }
+            if (!single && Held.Contains(p.DestAccountType))
+            {
+                var amt = p.CounterAmount ?? p.Amount;
+                var cur = p.CounterCurrency ?? p.Currency;
+                legs.Add(new Leg(p.TransactionDate, p.CreatedAt, p.DestAccountType, p.DestAccountId, cur,
+                    p.TransactionType == TransactionType.Debit ? -amt : amt, p.DestBalanceBefore));
+                lastAfter[(p.DestAccountType, p.DestAccountId, cur)] = p.DestBalanceAfter;
+            }
+        }
+        var legsBy = legs.GroupBy(l => (l.Type, l.Id, l.Cur)).ToDictionary(g => g.Key, g => g.ToList());
+        // An account exists from its creation or its earliest entry, whichever is first: an entry
+        // back-dated before the account was set up in Sarif is still part of its history.
+        holdings = holdings.Select(h => legsBy.TryGetValue((h.Type, h.Id, h.Cur), out var ls) && ls.Min(l => l.When) < h.Created
+            ? h with { Created = ls.Min(l => l.When) } : h).ToList();
+        foreach (var h in holdings)
+        {
+            if (h.Type == AccountType.Client) continue;   // client slots are checked through their legs below
+            if (lastAfter.TryGetValue((h.Type, h.Id, h.Cur), out var after) && after != h.Live)
+                notes.Add($"A {h.Type} account's {h.Cur} balance ({h.Live:N2}) differs from its last posting ({after:N2}): it was changed without a posting.");
+        }
+
+        // Net position of one holding at a day's end: today's balance less every later posting,
+        // with a client's balance counted against the bureau.
+        decimal Position(Holding h, DateTime utcEnd)
+        {
+            if (h.Created >= utcEnd) return 0m;
+            var later = legsBy.TryGetValue((h.Type, h.Id, h.Cur), out var ls) ? ls.Where(l => l.When >= utcEnd).Sum(l => l.Delta) : 0m;
+            var sign = h.Type == AccountType.Client ? -1m : 1m;
+            return sign * h.Live - later;
+        }
+        // Opening of a holding = its position before any posting.
+        decimal Opening(Holding h)
+        {
+            var all = legsBy.TryGetValue((h.Type, h.Id, h.Cur), out var ls) ? ls.Sum(l => l.Delta) : 0m;
+            var sign = h.Type == AccountType.Client ? -1m : 1m;
+            return sign * h.Live - all;
+        }
+
+        var startUtc = fromUtc;              // end of the day before the period
+        var endUtc = toUtc;
+        var currencies = holdings.Select(h => h.Cur).Concat(liveStock.Keys).Concat(snaps.Select(s => s.Currency))
+            .Where(c => c != home).Distinct().OrderBy(c => c).ToList();
+
+        // ---------------- revaluation of the float ----------------
+        var floatLines = new List<RevaluationLineDto>();
+        decimal floatChange = 0m;
+        var missingRate = new List<Currency>();
+        foreach (var cur in currencies)
+        {
+            var (qty, cost) = Stock(cur, toLocal);
+            var (rate, source) = ValueOn(cur, toLocal);
+            if (rate is null)
+            {
+                if (qty != 0) missingRate.Add(cur);
+                continue;
+            }
+            var unrealised = qty * rate.Value - cost;
+            decimal? opening = null, change = null;
+            if (openingKnown)
+            {
+                var (oq, oc) = Stock(cur, openDay);
+                var (orate, _) = ValueOn(cur, openDay);
+                if (orate is { } or1)
+                {
+                    opening = Round(oq * or1 - oc);
+                    // Cost that came or went other than by trading (funding, withdrawals), against
+                    // the value that moved with it: the gain carried in or out of the float.
+                    var costByTrades = TradeCost(cur, trades, home) - TradeCost(cur, voided, home);
+                    var otherMoves = floatMoves.Where(m => m.Currency == cur && m.MovementDate >= startUtc && m.MovementDate < endUtc
+                                                            && m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
+                                                            && !(m.Reference ?? "").StartsWith("VOID-"))
+                        .Sum(m => m.Delta * Mid(cur, m.MovementDate));
+                    var carry = (cost - oc - costByTrades) - otherMoves;
+                    change = Round(Round(unrealised) - opening.Value + carry);
+                    floatChange += change.Value;
+                }
+            }
+            if (qty == 0 && (opening ?? 0) == 0 && (change ?? 0) == 0) continue;
+            floatLines.Add(new RevaluationLineDto(cur, qty, qty == 0 ? 0 : Math.Round(cost / qty, 4), rate.Value, source,
+                Round(qty * rate.Value), Round(unrealised), opening, change));
+        }
+
+        // ---------------- revaluation of other foreign balances ----------------
+        var otherLines = new List<OtherRevaluationLineDto>();
+        decimal otherChange = 0m, openings = 0m;
+        foreach (var cur in currencies.Prepend(home))
+        {
+            var mine = holdings.Where(h => h.Cur == cur).ToList();
+            var keys = mine.Select(h => (h.Type, h.Id, h.Cur)).ToHashSet();
+            var endPos = mine.Sum(h => Position(h, endUtc));
+            var startPos = mine.Sum(h => Position(h, startUtc));
+            var opened = mine.Where(h => h.Created >= startUtc && h.Created < endUtc).ToList();
+            var openingValue = opened.Sum(h => Opening(h) * Mid(cur, h.Created));
+            openings += openingValue;
+            if (cur == home) continue;
+            var (endRate, source) = ValueOn(cur, toLocal);
+            var (startRate, _) = ValueOn(cur, openDay);
+            if (endRate is null)
+            {
+                if (endPos != 0) missingRate.Add(cur);
+                continue;
+            }
+            var flows = legs.Where(l => l.Cur == cur && keys.Contains((l.Type, l.Id, l.Cur)) && l.When >= startUtc && l.When < endUtc)
+                .Sum(l => l.Delta * Mid(cur, l.When));
+            decimal? change = null;
+            if (startRate is { } sr)
+            {
+                change = Round(endPos * endRate.Value - startPos * sr - flows - openingValue);
+                otherChange += change.Value;
+            }
+            if (endPos == 0 && (change ?? 0) == 0) continue;
+            otherLines.Add(new OtherRevaluationLineDto(cur, endPos, endRate.Value, source, change));
+        }
+
+        // Float opened in the period: its first money is an opening balance too.
+        if (f != null && f.CreatedAt >= startUtc && f.CreatedAt < endUtc)
+            openings += f.KesBalance - floatMoves.Where(m => m.Currency == home).Sum(m => m.Delta);
+
+        foreach (var c in missingRate.Distinct())
+            notes.Add($"{c} holdings are not valued: no {c} rate has ever been set.");
+
+        // ---------------- net worth ----------------
+        decimal? NetWorth(DateTime day, DateTime utcEnd)
+        {
+            decimal total = FloatHome(utcEnd) + holdings.Where(h => h.Cur == home).Sum(h => Position(h, utcEnd));
+            foreach (var cur in currencies)
+            {
+                var (rate, _) = ValueOn(cur, day);
+                var held = Stock(cur, day).Qty + holdings.Where(h => h.Cur == cur).Sum(h => Position(h, utcEnd));
+                if (held == 0) continue;
+                if (rate is null) return null;
+                total += held * rate.Value;
+            }
+            return Round(total);
+        }
+
+        var revalAvailable = openingKnown;
+        var revaluation = new RevaluationDto(
+            revalAvailable,
+            revalAvailable ? null : $"The foreign stock held at the start of this period is not on record (daily positions are kept from {(firstSnap.HasValue ? firstSnap.Value.ToString("d MMM yyyy") : "the first exchange")}). The unrealised gain below is the position at the end of the period, not this period's share of it.",
+            floatLines.Sum(l => l.Unrealised),
+            revalAvailable ? Round(floatChange + otherChange) : null,
+            floatLines,
+            otherLines);
+
+        if (!openingKnown)
+            return (revaluation, new NetWorthCheckDto(false,
+                "Needs the float's position at the start of the period, which is on record from the day after daily positions began.",
+                0, 0, 0, operating, 0, 0, 0, false, "Not available for this period yet."));
+
+        var opening = NetWorth(openDay, startUtc);
+        var closing = NetWorth(toLocal, endUtc);
+        if (opening is null || closing is null)
+            return (revaluation, new NetWorthCheckDto(false, "A foreign balance has no rate to value it.",
+                0, 0, 0, operating, 0, 0, 0, false, "Not available: set a rate for every currency held."));
+
+        var moved = closing.Value - opening.Value;
+        var revalued = Round(floatChange + otherChange);
+        var explained = Round(operating + revalued + openings);
+        var diff = Round(moved - explained);
+        var ok = Math.Abs(diff) <= 1m;
+        string message;
+        if (ok) message = "Every change in net worth is explained by the profit and loss, revaluation and opening balances.";
+        else
+        {
+            var accountExchanges = await _db.ExchangeTransactions.AsNoTracking()
+                .CountAsync(e => e.CompanyId == companyId && !e.IsDeleted && e.ExchangeType == ExchangeType.FromAccount
+                                 && e.TransactionDate >= startUtc && e.TransactionDate < endUtc);
+            message = $"Net worth moved by {home} {moved:N2}, but the profit and loss, revaluation and opening balances explain {home} {explained:N2} (difference {home} {diff:N2}): money moved without a trade or posting that accounts for it.";
+            if (accountExchanges > 0)
+                message += $" This period has {accountExchanges} exchange{(accountExchanges == 1 ? "" : "s")} against a client's account, which move both the client's balances and the float.";
+        }
+        return (revaluation, new NetWorthCheckDto(true, null, opening.Value, closing.Value, Round(moved), operating, revalued, Round(openings), diff, ok, message));
+    }
+
+    /// <summary>Cost added to (+) or taken from (−) the float's stock of a currency by trades:
+    /// a buy adds what was paid; a sale takes the price less the profit.</summary>
+    private static decimal TradeCost(Currency cur, List<Trade> list, Currency home)
+    {
+        decimal total = 0;
+        foreach (var t in list)
+        {
+            if (t.Received == home && t.Given == cur) total += t.AmountReceived;                 // bureau bought cur
+            else if (t.Given == home && t.Received == cur) total -= t.AmountGiven - t.Profit;    // bureau sold cur
+        }
+        return total;
+    }
+}

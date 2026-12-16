@@ -27,7 +27,7 @@ namespace SARIFF.Infrastructure.Services;
 /// never changes when today's rate moves. Client deposits and withdrawals are never income
 /// or expenses: that money belongs to the client.
 /// </summary>
-public class ProfitLossService
+public partial class ProfitLossService
 {
     private readonly AppDbContext _db;
     public ProfitLossService(AppDbContext db) => _db = db;
@@ -54,7 +54,7 @@ public class ProfitLossService
             .Where(e => e.CompanyId == companyId && !e.IsDeleted
                         && (e.Status == "Completed" || e.Status == "Voided")
                         && e.TransactionDate >= fromUtc && e.TransactionDate < toUtc)
-            .Select(e => new Trade(e.Code, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived))
+            .Select(e => new Trade(e.Code, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived, e.AmountGiven, e.AmountReceived))
             .ToListAsync();
 
         var voidMoves = await _db.FloatMovements.AsNoTracking()
@@ -69,7 +69,7 @@ public class ProfitLossService
             ? new List<Trade>()
             : await _db.ExchangeTransactions.AsNoTracking()
                 .Where(e => e.CompanyId == companyId && e.Status == "Voided" && voidCodes.Contains(e.Code))
-                .Select(e => new Trade(e.Code, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived))
+                .Select(e => new Trade(e.Code, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived, e.AmountGiven, e.AmountReceived))
                 .ToListAsync();
 
         // Operating profit per day (per month when the period is longer than 62 days).
@@ -199,7 +199,7 @@ public class ProfitLossService
         var operating = revenue - totalExpenses;
 
         // ---------------- Revaluation ----------------
-        var revaluation = await RevalueAsync(companyId, home, fromLocal, toLocal, rates, notes);
+        var (revaluation, netWorth) = await BooksAsync(companyId, home, fromLocal, toLocal, fromUtc, toUtc, rates, notes, operating, trades, voided);
         decimal? including = revaluation.PeriodChange is { } change ? operating + change : null;
 
         // ---------------- Check ----------------
@@ -217,7 +217,7 @@ public class ProfitLossService
             incomeLines, totalIncome, revenue,
             expenseLines, totalExpenses, operating,
             revaluation, including is null ? null : Round(including.Value),
-            check, notes, TrendPoints(), byMonth);
+            check, notes, TrendPoints(), byMonth, netWorth);
         return new ApiResponse<ProfitLossReportDto>(true, "Success", dto);
 
         // Every day (or month) of the period, zero where nothing happened.
@@ -232,85 +232,6 @@ public class ProfitLossService
             }
             return points;
         }
-    }
-
-    private async Task<RevaluationDto> RevalueAsync(Guid companyId, Currency home, DateTime fromLocal, DateTime toLocal, RateBook rates, List<string> notes)
-    {
-        var today = BureauClock.TodayLocal;
-        var openDay = fromLocal.AddDays(-1);
-        var snaps = await _db.PositionSnapshots.AsNoTracking()
-            .Where(s => s.CompanyId == companyId && !s.IsDeleted && s.Date <= toLocal)
-            .OrderBy(s => s.Date).ThenBy(s => s.UpdatedAt)
-            .ToListAsync();
-        var firstDay = await _db.PositionSnapshots.AsNoTracking()
-            .Where(s => s.CompanyId == companyId && !s.IsDeleted)
-            .OrderBy(s => s.Date).Select(s => (DateTime?)s.Date).FirstOrDefaultAsync();
-
-        // The live float is the closing position when the period runs to today.
-        var live = new Dictionary<Currency, (decimal Qty, decimal Cost)>();
-        if (toLocal >= today)
-        {
-            var f = await _db.ExchangeFloats.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == companyId);
-            if (f != null && home != Currency.USD) live[Currency.USD] = (f.UsdBalance, f.UsdTotalCost);
-            foreach (var b in await _db.ExchangeFloatBalances.AsNoTracking().Where(x => x.CompanyId == companyId).ToListAsync())
-                if (b.Currency != home) live[b.Currency] = (b.Balance, b.TotalCost);
-        }
-
-        (decimal Qty, decimal Cost) At(Currency cur, DateTime day)
-        {
-            var s = snaps.LastOrDefault(x => x.Currency == cur && x.Date <= day);
-            return s == null ? (0m, 0m) : (s.Quantity, s.TotalCost);
-        }
-
-        var officials = await _db.OfficialRates.AsNoTracking()
-            .Where(o => o.CompanyId == companyId && !o.IsDeleted && (o.Date == toLocal || o.Date == openDay))
-            .OrderBy(o => o.UpdatedAt).ToListAsync();
-        (decimal? Rate, string Source) RateOn(Currency cur, DateTime day)
-        {
-            var o = officials.LastOrDefault(x => x.Currency == cur && x.Date == day);
-            if (o != null) return (o.Rate, "Official rate");
-            return (rates.MidAt(cur, BureauClock.DayStartUtc(day.AddDays(1)).AddTicks(-1)), "Bureau mid");
-        }
-
-        var currencies = snaps.Select(s => s.Currency).Concat(live.Keys).Where(c => c != home).Distinct().OrderBy(c => c).ToList();
-        var openingKnown = firstDay.HasValue && firstDay.Value <= openDay;
-        var lines = new List<RevaluationLineDto>();
-        foreach (var cur in currencies)
-        {
-            var (qty, cost) = live.TryGetValue(cur, out var l) ? l : At(cur, toLocal);
-            var (rate, source) = RateOn(cur, toLocal);
-            if (rate is null)
-            {
-                if (qty != 0) notes.Add($"{cur} stock is not revalued: no {cur} rate has ever been set.");
-                continue;
-            }
-            var market = qty * rate.Value;
-            var unrealised = market - cost;
-            decimal? opening = null, change = null;
-            if (openingKnown)
-            {
-                var (oq, oc) = At(cur, openDay);
-                var (orate, _) = RateOn(cur, openDay);
-                if (orate is { } or1)
-                {
-                    opening = Round(oq * or1 - oc);
-                    change = Round(unrealised) - opening;
-                }
-            }
-            if (qty == 0 && (opening ?? 0) == 0 && (change ?? 0) == 0) continue;
-            lines.Add(new RevaluationLineDto(cur, qty, qty == 0 ? 0 : Math.Round(cost / qty, 4), rate.Value, source,
-                Round(market), Round(unrealised), opening, change));
-        }
-
-        var closing = lines.Sum(x => x.Unrealised);
-        if (!openingKnown)
-        {
-            var since = firstDay.HasValue ? firstDay.Value.ToString("d MMM yyyy") : "the first exchange";
-            return new RevaluationDto(false,
-                $"The foreign stock held at the start of this period is not on record (daily positions are kept from {since}). The unrealised gain below is the position at the end of the period, not this period's share of it.",
-                closing, null, lines);
-        }
-        return new RevaluationDto(true, null, closing, lines.Sum(x => x.Change ?? 0), lines);
     }
 
     /// <summary>
@@ -382,7 +303,7 @@ public class ProfitLossService
 
     private static decimal Round(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
-    private sealed record Trade(string Code, DateTime Date, decimal Profit, Currency ProfitCurrency, Currency Given, Currency Received);
+    private sealed record Trade(string Code, DateTime Date, decimal Profit, Currency ProfitCurrency, Currency Given, Currency Received, decimal AmountGiven, decimal AmountReceived);
 
     /// <summary>The bureau's own rates over time: mid (buy + sell) / 2 in force at a moment.</summary>
     private sealed class RateBook

@@ -17,12 +17,34 @@ public record RevaluationLineDto(
     decimal? OpeningUnrealised,   // at the end of the day before the period
     decimal? Change);             // Unrealised − OpeningUnrealised: this period's revaluation
 
+/// <summary>Foreign money outside the float (tills, banks, mobile money, less what clients are owed
+/// in it), revalued at mid: NetHeld is the bureau's net position at the period's end.</summary>
+public record OtherRevaluationLineDto(Currency Currency, decimal NetHeld, decimal Rate, string RateSource, decimal? Change);
+
 public record RevaluationDto(
     bool Available,               // false when the opening position is not on record
     string? Reason,
     decimal ClosingUnrealised,
-    decimal? PeriodChange,
-    List<RevaluationLineDto> Lines);
+    decimal? PeriodChange,        // float and other balances together
+    List<RevaluationLineDto> Lines,
+    List<OtherRevaluationLineDto> OtherBalances);
+
+/// <summary>
+/// Net worth (everything held at the valuation rate, less what clients are owed) at the start and
+/// end of the period, and how much of its change the P&L, revaluation and opening balances explain.
+/// </summary>
+public record NetWorthCheckDto(
+    bool Available,
+    string? Reason,
+    decimal Opening,
+    decimal Closing,
+    decimal Change,
+    decimal OperatingProfit,
+    decimal Revaluation,
+    decimal OpeningBalances,
+    decimal Difference,
+    bool Ok,
+    string Message);
 
 /// <summary>Operating profit for one day of the period (one month when the period is long).</summary>
 public record ProfitTrendPointDto(DateTime Date, decimal Profit);
@@ -55,7 +77,8 @@ public record ProfitLossReportDto(
     ProfitCheckDto Check,
     List<string> Notes,
     List<ProfitTrendPointDto> Trend,
-    bool TrendByMonth);
+    bool TrendByMonth,
+    NetWorthCheckDto NetWorth);
 
 /// <summary>Rate 0 removes the day's official rate.</summary>
 public record SetOfficialRateDto(DateTime Date, Currency Currency, decimal Rate);
