@@ -233,7 +233,6 @@ public partial class ExchangeService
                 }
                 exchange.Profit = profit;
 
-                var how = dto.ExchangeType == ExchangeType.Cash ? "" : " (client account)";
                 _context.FloatMovements.Add(new FloatMovement
                 {
                     CompanyId = companyId,
@@ -245,7 +244,7 @@ public partial class ExchangeService
                     BalanceBefore = givenFloatBefore,
                     BalanceAfter = FloatBalance(float_, other, currencyGiven, baseCur),
                     Reference = code,
-                    Notes = $"Exchange {code} - Received from {clientName}{how}",
+                    Notes = $"Exchange {code} - Received from {clientName}",
                     CreatedByUserId = userId
                 });
                 _context.FloatMovements.Add(new FloatMovement
@@ -259,7 +258,7 @@ public partial class ExchangeService
                     BalanceBefore = receivedFloatBefore,
                     BalanceAfter = FloatBalance(float_, other, currencyReceived, baseCur),
                     Reference = code,
-                    Notes = $"Exchange {code} - Given to {clientName}{how}",
+                    Notes = $"Exchange {code} - Given to {clientName}",
                     CreatedByUserId = userId
                 });
             }
