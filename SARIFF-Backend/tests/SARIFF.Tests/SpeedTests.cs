@@ -1,5 +1,6 @@
 using SARIFF.Core.DTOs;
 using SARIFF.Core.Enums;
+using SARIFF.Core.Interfaces;
 using SARIFF.Infrastructure.Services;
 using Xunit;
 using static SARIFF.Tests.Bureau;
