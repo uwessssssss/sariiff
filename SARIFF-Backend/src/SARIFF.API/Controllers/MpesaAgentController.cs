@@ -22,6 +22,8 @@ public class MpesaAgentController : BaseApiController
     public async Task<IActionResult> Create([FromBody] CreateMpesaAgentDto dto)
     {
         if (!CompanyId.HasValue) return Unauthorized();
+        // An opening balance is money on the books from nothing: the manager's call (audit, 16 Dec 2026).
+        if (IsCashier && dto.OpeningBalance != 0) return ManagerOnlyResult("open an account with a balance");
         var result = await _mpesaService.CreateAsync(CompanyId.Value, dto);
         return result.Success ? Ok(result) : BadRequest(result);
     }

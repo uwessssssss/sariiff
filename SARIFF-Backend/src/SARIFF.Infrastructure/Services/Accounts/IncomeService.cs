@@ -125,7 +125,7 @@ public class IncomeService : IIncomeService
         var refText = string.IsNullOrWhiteSpace(dto.Reference) ? "" : $" (ref {dto.Reference.Trim()})";
         var text = string.IsNullOrWhiteSpace(dto.Description) ? $"{account.Name}{refText}" : $"{account.Name}: {dto.Description.Trim()}{refText}";
 
-        return await _transactions.CreateAsync(companyId, userId, new CreateTransactionDto(
+        return await _transactions.CreateAsync(companyId, userId, ledgerAccounts: true, dto: new CreateTransactionDto(
             TransactionType.Credit,
             AccountType.Income, account.Id,
             dto.DestAccountType, dto.DestAccountId,

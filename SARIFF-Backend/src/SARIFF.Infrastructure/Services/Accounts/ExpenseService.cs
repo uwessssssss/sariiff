@@ -435,7 +435,7 @@ public class ExpenseService : IExpenseService
     /// FIXED: Delete expense using proper accounting reversal
     /// Creates a reversal transaction instead of just restoring balance
     /// </summary>
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId)
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, string? reason = null)
     {
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
         
@@ -502,7 +502,7 @@ public class ExpenseService : IExpenseService
                 TransactionType = TransactionType.Debit,
                 TransactionDate = DateTime.UtcNow,
                 Description = ValidationHelper.Fit($"REVERSAL: Expense {category?.Name ?? "Unknown"} - {expense.Description}", 500),
-                Notes = $"Reversal of expense {expense.Code}",
+                Notes = string.IsNullOrWhiteSpace(reason) ? $"Reversal of expense {expense.Code}" : ValidationHelper.Fit($"Reversal of expense {expense.Code}. Reason: {reason.Trim()}", 2000),
                 Currency = expense.Currency,
                 Amount = expense.Amount,
                 SourceAccountType = expense.PaymentAccountType,
@@ -533,7 +533,23 @@ public class ExpenseService : IExpenseService
                     // Do NOT set IsDeleted = true — that hides it from statements
                     originalTransaction.DeletedByUserId = userId;
                     originalTransaction.DeletedAt = DateTime.UtcNow;
-                    originalTransaction.DeleteReason = "Expense deleted";
+                    originalTransaction.DeleteReason = string.IsNullOrWhiteSpace(reason) ? "Expense deleted" : ValidationHelper.Fit($"Expense deleted: {reason.Trim()}", 500);
+                    // The posting and its reversal cancel out: neither waits to be matched. Left
+                    // Pending, the bank or till's expected balance in reconciliation was off by the
+                    // whole amount (audit, 16 Dec 2026). TransactionService.DeleteAsync does the same.
+                    if (originalTransaction.ReconciliationStatus == ReconciliationStatus.Pending)
+                    {
+                        originalTransaction.ReconciliationStatus = ReconciliationStatus.Matched;
+                        originalTransaction.ActualAmount = ReconciliationService.TillLeg(originalTransaction).Amount;
+                        originalTransaction.Variance = 0;
+                        originalTransaction.ReconciledAt = DateTime.UtcNow;
+                        originalTransaction.ReconciledByUserId = userId;
+                        originalTransaction.ReconciliationNotes = $"Reversed by {reversalCode}";
+                    }
+                    reversalTransaction.ActualAmount = originalTransaction.ActualAmount;
+                    reversalTransaction.Variance = originalTransaction.Variance;
+                    reversalTransaction.ReconciledAt = DateTime.UtcNow;
+                    reversalTransaction.ReconciledByUserId = userId;
                     originalTransaction.Description = ValidationHelper.Fit($"[REVERSED] {originalTransaction.Description}", 500);
                     originalTransaction.Notes = (originalTransaction.Notes ?? "") + $" [Reversed by: {reversalCode}]";
                     originalTransaction.UpdatedAt = DateTime.UtcNow;

@@ -30,6 +30,11 @@ public class User : BaseEntity
     public decimal BalanceUSD { get; set; } = 0;
     public decimal OpeningBalanceKES { get; set; } = 0;
     public decimal OpeningBalanceUSD { get; set; } = 0;
+
+    // Clients only: may this client's balance go below zero (a credit client)? Set by the
+    // manager. Off by default: a withdrawal, reversal or void that would leave the client
+    // owing the bureau is refused (owner, 17 Dec 2026).
+    public bool AllowCredit { get; set; } = false;
     
     public int FailedLoginAttempts { get; set; } = 0;
     public DateTime? LockedUntil { get; set; }

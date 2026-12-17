@@ -128,6 +128,14 @@ public partial class ExchangeService
                 if (dto.CustomRate.Value < board * 0.9m || dto.CustomRate.Value > board * 1.1m)
                     return new ApiResponse<ExchangeResponseDto>(false,
                         $"Custom rate {dto.CustomRate.Value:0.####} is more than 10% away from today's {(bureauBuys ? "buy" : "sell")} rate {board:0.####}. Check the figure, or update today's rate.", null);
+                // A buy above the bureau's own sell rate (or a sale below its buy rate) locks in a
+                // loss on the round trip: 139 bought against a 132 sell rate (audit, 16 Dec 2026).
+                if (bureauBuys && dto.CustomRate.Value > rate.SellRate)
+                    return new ApiResponse<ExchangeResponseDto>(false,
+                        $"A buy rate of {dto.CustomRate.Value:0.####} is above today's sell rate {rate.SellRate:0.####}: the bureau would lose on it. Use a rate at or below {rate.SellRate:0.####}.", null);
+                if (!bureauBuys && dto.CustomRate.Value < rate.BuyRate)
+                    return new ApiResponse<ExchangeResponseDto>(false,
+                        $"A sell rate of {dto.CustomRate.Value:0.####} is below today's buy rate {rate.BuyRate:0.####}: the bureau would lose on it. Use a rate at or above {rate.BuyRate:0.####}.", null);
                 exchangeRate = dto.CustomRate.Value;
             }
 
@@ -276,8 +284,11 @@ public partial class ExchangeService
                 exchange.Profit = profit;
             }
 
-            // Add profit to float
-            float_.KesProfit += profit;
+            // The float's settleable profit takes only what crossed the counter. A client-account
+            // exchange's spread is in what the bureau owes the client, not in float cash, so Settle
+            // Profit must not pay it out of the float (it took KES 100 the float never had).
+            if (dto.ExchangeType == ExchangeType.Cash) float_.KesProfit += profit;
+            else exchange.ProfitInFloat = false;
             float_.UpdatedAt = DateTime.UtcNow;
 
             _context.ExchangeTransactions.Add(exchange);
@@ -393,18 +404,23 @@ public partial class ExchangeService
             .Where(e => moved.Any(m => m.CompanyId == e.CompanyId && m.Reference == e.Code)
                         && !fixedAlready.Any(x => x.CompanyId == e.CompanyId && x.Code == e.Code))
             .ToList();
+        // Client-account exchanges that no longer move the float (made since 16 Dec, or already
+        // corrected) but whose profit was still added to the float's settleable profit, so Settle
+        // Profit could pay it out of float cash. Their profit comes out of it; nothing else moves.
+        var profitOnly = candidates.Where(e => e.ProfitInFloat && !todo.Contains(e)).ToList();
 
         var report = new List<AccountExchangeCorrectionDto>();
-        foreach (var group in todo.GroupBy(e => e.CompanyId))
+        foreach (var co in todo.Select(e => e.CompanyId).Concat(profitOnly.Select(e => e.CompanyId)).Distinct())
         {
-            var co = group.Key;
+            var group = todo.Where(e => e.CompanyId == co).ToList();
+            var profitGroup = profitOnly.Where(e => e.CompanyId == co).ToList();
             var baseCur = await _context.BaseCurrencyAsync(co);
             var float_ = await _context.ExchangeFloats.FirstOrDefaultAsync(f => f.CompanyId == co);
             var name = await _context.Companies.Where(c => c.Id == co).Select(c => c.Name).FirstOrDefaultAsync() ?? "?";
             var rates = await _context.ExchangeRates.Where(r => r.CompanyId == co && !r.IsDeleted).OrderBy(r => r.EffectiveFrom).ToListAsync();
             if (float_ == null)
             {
-                report.Add(new AccountExchangeCorrectionDto(co, name, 0, new(), 0, 0, 0, "", "No float record: nothing to undo."));
+                report.Add(new AccountExchangeCorrectionDto(co, name, 0, new(), 0, 0, 0, "", "No float record: nothing to undo.", 0));
                 continue;
             }
 
@@ -455,11 +471,25 @@ public partial class ExchangeService
                     Reference = $"FIX-{e.Code}", Notes = $"Correction: client-account exchange {e.Code} no longer moves the float",
                     CreatedByUserId = userId
                 });
-                float_.KesProfit += newProfit - e.Profit;
+                if (e.ProfitInFloat) float_.KesProfit -= e.Profit;
+                e.ProfitInFloat = false;
                 e.Notes = $"{e.Notes} [Corrected {BureauClock.TodayLocal:yyyy-MM-dd}: no longer moves the float; profit {e.Profit:N2} → {newProfit:N2}, the spread against mid {mid:0.####}]".Trim();
                 e.Profit = newProfit;
                 e.UpdatedAt = DateTime.UtcNow;
             }
+
+            // Settleable profit that never reached the float.
+            var profitRemoved = 0m;
+            foreach (var e in profitGroup)
+            {
+                if (e.ProfitCurrency == Currency.USD) float_.UsdProfit -= e.Profit;
+                else float_.KesProfit -= e.Profit;
+                profitRemoved += e.Profit;
+                e.ProfitInFloat = false;
+                e.UpdatedAt = DateTime.UtcNow;
+            }
+            if (float_.KesProfit < 0)
+                warnings.Add($"The float's unsettled profit goes below zero ({float_.KesProfit:N2}): client-account profit was already settled out of float cash. Review the settlements.");
 
             var stockChange = new List<string>();
             foreach (var (cur, before) in stockBefore)
@@ -472,12 +502,12 @@ public partial class ExchangeService
             if (float_.KesBalance < 0) warnings.Add($"The float's {baseCur} goes below zero ({float_.KesBalance:N2}). Count the drawer and adjust.");
             float_.UpdatedAt = DateTime.UtcNow;
 
-            report.Add(new AccountExchangeCorrectionDto(co, name, group.Count(), group.Select(e => e.Code).ToList(),
+            report.Add(new AccountExchangeCorrectionDto(co, name, group.Count, group.Select(e => e.Code).ToList(),
                 profitBefore, profitAfter, float_.KesBalance - homeBefore, string.Join(", ", stockChange),
-                warnings.Count == 0 ? null : string.Join(" ", warnings)));
+                warnings.Count == 0 ? null : string.Join(" ", warnings), profitRemoved));
         }
 
-        if (apply && report.Any(r => r.ExchangesCorrected > 0))
+        if (apply && report.Any(r => r.ExchangesCorrected > 0 || r.SettleableProfitRemoved != 0))
         {
             await _context.SaveChangesAsync();
             await _systemLog.LogInfoAsync("ExchangeService",
@@ -611,6 +641,22 @@ public partial class ExchangeService
             if (exchange.Status != "Completed")
                 return new ApiResponse<bool>(false, $"Cannot void exchange with status '{exchange.Status}'", false);
 
+            // A client-account void takes back what the client received. If they have already
+            // withdrawn it, the void would leave them owing the bureau while handing back what they
+            // gave, which can be paid out again (audit: KES -12,800 with USD 100 back). Refused,
+            // unless the manager allows this client credit.
+            if (exchange.ExchangeType == ExchangeType.FromAccount && exchange.ClientId.HasValue)
+            {
+                var owner = await _context.Users.FindAsync(exchange.ClientId.Value);
+                if (owner != null && !owner.AllowCredit)
+                {
+                    var holds = await ClientBalanceAsync(companyId, owner, exchange.CurrencyReceived);
+                    if (holds < exchange.AmountReceived)
+                        return new ApiResponse<bool>(false,
+                            $"{owner.FullName} now holds {exchange.CurrencyReceived} {holds:N2}, less than the {exchange.CurrencyReceived} {exchange.AmountReceived:N2} this void takes back: it was already used. Take it back from the client first, or let the manager allow this client credit.", false);
+                }
+            }
+
             var float_ = await GetOrCreateFloatAsync(companyId);
             var foreign = exchange.CurrencyGiven == baseCur ? exchange.CurrencyReceived : exchange.CurrencyGiven;
             var other = IsOtherCurrency(foreign, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, foreign) : null;
@@ -667,9 +713,12 @@ public partial class ExchangeService
                 });
             }
 
-            // Reverse profit
-            if (exchange.ProfitCurrency == Currency.USD) float_.UsdProfit -= exchange.Profit;
-            else float_.KesProfit -= exchange.Profit;
+            // Reverse profit, from the float's settleable profit only if it was put there.
+            if (exchange.ProfitInFloat)
+            {
+                if (exchange.ProfitCurrency == Currency.USD) float_.UsdProfit -= exchange.Profit;
+                else float_.KesProfit -= exchange.Profit;
+            }
             float_.UpdatedAt = DateTime.UtcNow;
 
             // Mark exchange as voided

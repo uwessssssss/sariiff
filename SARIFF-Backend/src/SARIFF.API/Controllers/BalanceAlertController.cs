@@ -28,7 +28,9 @@ public class BalanceAlertController : BaseApiController
         return Ok(result);
     }
 
+    // Alert rules watch money on the manager's behalf: only the manager sets them (audit, 16 Dec 2026).
     [HttpPost]
+    [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> CreateRule([FromBody] CreateBalanceAlertDto dto)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
@@ -37,6 +39,7 @@ public class BalanceAlertController : BaseApiController
     }
 
     [HttpPut("{id:guid}/toggle")]
+    [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> ToggleRule(Guid id)
     {
         if (!CompanyId.HasValue) return Unauthorized();
@@ -45,6 +48,7 @@ public class BalanceAlertController : BaseApiController
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> DeleteRule(Guid id)
     {
         if (!CompanyId.HasValue) return Unauthorized();

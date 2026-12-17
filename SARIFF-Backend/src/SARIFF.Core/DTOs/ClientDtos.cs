@@ -22,7 +22,9 @@ public record UpdateClientDto(
     string? Email,
     string WhatsAppNumber,
     string? IdPassport,
-    bool? IsActive
+    bool? IsActive,
+    // May the client go below zero? The manager's call (a cashier is refused).
+    bool? AllowCredit = null
 );
 
 public record ClientResponseDto(
@@ -54,7 +56,9 @@ public record ClientResponseDto(
     // KES/USD-only clients, so existing office views are unaffected.
     List<CurrencyBalanceDto>? OtherBalances = null,
     // Linked to a phone login (yes/no only — never which other bureaus).
-    bool PhoneLoginLinked = false
+    bool PhoneLoginLinked = false,
+    // The manager allows this client to go below zero (a credit client).
+    bool AllowCredit = false
 );
 
 /// <summary>

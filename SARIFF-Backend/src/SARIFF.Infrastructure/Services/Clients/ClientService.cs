@@ -237,7 +237,7 @@ public class ClientService : IClientService
                 debitKES, creditKES, creditKES - debitKES,
                 debitUSD, creditUSD, creditUSD - debitUSD,
                 client.IsActive, client.CreatedAt,
-                others, client.ClientIdentityId != null);
+                others, client.ClientIdentityId != null, client.AllowCredit);
         }).ToList();
 
         return new ApiResponse<PagedResult<ClientResponseDto>>(true, "Success",
@@ -296,6 +296,7 @@ public class ClientService : IClientService
         }
         var deactivated = dto.IsActive == false && client.IsActive;
         if (dto.IsActive.HasValue) client.IsActive = dto.IsActive.Value;
+        if (dto.AllowCredit.HasValue) client.AllowCredit = dto.AllowCredit.Value;
         client.UpdatedAt = DateTime.UtcNow;
 
         if (cutPhoneLogin)
@@ -729,7 +730,8 @@ public class ClientService : IClientService
             client.IsActive,
             client.CreatedAt,
             otherBalances,
-            client.ClientIdentityId != null
+            client.ClientIdentityId != null,
+            client.AllowCredit
         );
     }
 }

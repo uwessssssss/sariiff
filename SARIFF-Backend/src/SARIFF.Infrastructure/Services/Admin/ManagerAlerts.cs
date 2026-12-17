@@ -12,7 +12,10 @@ namespace SARIFF.Infrastructure.Services;
 /// What a cashier does while the manager is away, that the manager should hear about at once:
 ///  - a rate change of more than <see cref="RateAlertPercent"/>% (or any change while the manager
 ///    has locked the rate: that one is refused);
-///  - a reversal.
+///  - a reversal (a posting, an exchange void, an expense deletion);
+///  - a float withdrawal;
+///  - a rate of their own (negotiated, float purchase, two-currency posting) more than
+///    <see cref="RateAlertPercent"/>% off the board.
 /// The manager gets a push on their phone and a line in their alerts list (web and phone). No SMS:
 /// that would cost the bureau money on every alert. Nothing here ever stops the money from saving:
 /// an alert that fails is logged and the work goes on.
@@ -92,6 +95,38 @@ public class ManagerAlerts
             .Where(x => x.Id == exchangeId && x.CompanyId == companyId).Select(x => x.Code).FirstOrDefaultAsync();
         return await TellManagerAsync(companyId, userId, "Void", exchangeId, $"{who} voided an exchange",
             $"{who} voided exchange {code ?? "(unknown)"} at {BureauClock.LocalNow:HH:mm}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
+    }
+
+    /// <summary>After a cashier took money out of the exchange float (owner, 17 Dec 2026: allowed, but the manager hears of it).</summary>
+    public async Task<bool> FloatWithdrawnAsync(Guid companyId, Guid userId, Currency currency, decimal amount, string? notes)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null) return false;
+        var code = CurrencyInfo.Code(currency);
+        return await TellManagerAsync(companyId, userId, "Float", null, $"{who} withdrew {code} {amount:N2} from the float",
+            $"{who} withdrew {code} {amount:N2} from the exchange float at {BureauClock.LocalNow:HH:mm}.{(string.IsNullOrWhiteSpace(notes) ? "" : $" Note: {notes.Trim()}")}");
+    }
+
+    /// <summary>
+    /// After a cashier used a rate of their own (a negotiated exchange rate, a float purchase rate, a
+    /// two-currency posting): tell the manager when it is more than <see cref="RateAlertPercent"/>% from
+    /// the board. <paramref name="offPercent"/> is how far it was.
+    /// </summary>
+    public async Task<bool> OwnRateAsync(Guid companyId, Guid userId, string what, decimal offPercent, string detail)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null || offPercent <= RateAlertPercent) return false;
+        return await TellManagerAsync(companyId, userId, "Rate", null, $"{who}: {what} {offPercent:0.#}% off today's rate",
+            $"{who} {detail} at {BureauClock.LocalNow:HH:mm}: {offPercent:0.#}% away from today's rate.");
+    }
+
+    /// <summary>After a cashier deleted (reversed) an expense.</summary>
+    public async Task<bool> ExpenseDeletedAsync(Guid companyId, Guid userId, Guid expenseId, string code, Currency currency, decimal amount, string? reason)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null) return false;
+        return await TellManagerAsync(companyId, userId, "Reversal", expenseId, $"{who} deleted an expense",
+            $"{who} deleted expense {code} ({CurrencyInfo.Code(currency)} {amount:N2}) at {BureauClock.LocalNow:HH:mm}; the money went back to where it was paid from. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
     }
 
     /// <summary>Keeps the alert for the manager's list, then pushes it to the manager's phones (the bureau's own login).</summary>

@@ -25,6 +25,10 @@ public abstract class BaseApiController : ControllerBase
     /// <summary>A cashier (their own login under the bureau), not the manager.</summary>
     protected bool IsCashier => User.FindFirst(AuthService.StaffRoleClaim)?.Value == AuthService.CashierRole;
 
+    /// <summary>A 403 for a part of a request only the manager may do (the rest of the endpoint is open to cashiers).</summary>
+    protected IActionResult ManagerOnlyResult(string what) =>
+        StatusCode(403, new ApiResponse<object>(false, $"Only the manager can {what}.", null));
+
     /// <summary>
     /// Cap page size to prevent abuse (e.g. pageSize=1000000)
     /// </summary>

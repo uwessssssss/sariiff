@@ -5,7 +5,7 @@
 # 1. Builds the schema exactly as it was BEFORE this release (up to ClientIdentities).
 # 2. Puts data in it the old way: a Ugandan bureau, three wallets with no currency
 #    column at all (it doesn't exist yet), a cash till, transactions.
-# 3. Starts the NEW API on it — start-up applies the WalletCurrency, IncomeAccounts, Cashiers, OfficeAlerts and ProfitLoss migrations and the
+# 3. Starts the NEW API on it — start-up applies the WalletCurrency, IncomeAccounts, Cashiers, OfficeAlerts, ProfitLoss and MoneyGuards migrations and the
 #    wallet backfill, exactly as on Render.
 # 4. Checks: migration recorded, column added, right currencies filled in, the wallet
 #    holding money left alone, not one balance or amount changed, API healthy.
@@ -102,7 +102,10 @@ check "ProfitLoss migration recorded" "$(q "SELECT count(*) FROM \"__EFMigration
 check "OfficialRates table created, empty" "$(q 'SELECT count(*) FROM "OfficialRates"')" "0"
 check "The float's USD is recorded as yesterday's closing position (1500 at 5400000)" \
   "$(q "SELECT \"Quantity\"::numeric(18,0) || ' at ' || \"TotalCost\"::numeric(18,0) || ' on ' || (\"Date\"::date = (timezone('UTC', now()) + interval '3 hours')::date - 1) FROM \"PositionSnapshots\" WHERE \"CompanyId\"='$CO' AND \"Currency\"=1 ORDER BY \"Date\" LIMIT 1")" "1500 at 5400000 on true"
-check "No migration left pending (history = 7 entries)" "$(q 'SELECT count(*) FROM "__EFMigrationsHistory"')" "7"
+check "MoneyGuards migration recorded" "$(q "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%_MoneyGuards'")" "1"
+check "No existing client is given credit by the upgrade" "$(q 'SELECT count(*) FROM "Users" WHERE "AllowCredit"')" "0"
+check "Every existing exchange keeps its profit in the float until the correction runs" "$(q 'SELECT count(*) FROM "ExchangeTransactions" WHERE NOT "ProfitInFloat"')" "0"
+check "No migration left pending (history = 8 entries)" "$(q 'SELECT count(*) FROM "__EFMigrationsHistory"')" "8"
 cur() { q "SELECT coalesce(\"Currency\"::text,'NULL') FROM \"MpesaAgents\" WHERE \"Code\"='$1'"; }
 check "Unused old M-Pesa wallet -> KES" "$(cur OLD-MP-EMPTY)" "0"
 check "Old M-Pesa wallet holding 350,000 is NOT relabelled (still home UGX)" "$(cur OLD-MP-MONEY)" "NULL"

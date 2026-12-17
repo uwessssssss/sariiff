@@ -37,7 +37,10 @@ public partial class ExchangeService
         var openingRows = existing != null ? await DayCurrencyRowsAsync(existing.Id) : null;
         var todayExchanges = await _context.ExchangeTransactions.AsNoTracking()
             .Where(e => e.CompanyId == companyId && e.TransactionDate >= todayStartUtc
-                        && e.Status == "Completed" && !e.IsDeleted)
+                        && e.Status == "Completed" && !e.IsDeleted
+                        // The float sheet counts what crossed the counter: client-account exchanges
+                        // don't move the float since 16 Dec 2026, so they'd break the sheet's sums.
+                        && e.ExchangeType == ExchangeType.Cash)
             .ToListAsync();
 
         var totalTransactions = await _context.Transactions
@@ -196,7 +199,10 @@ public partial class ExchangeService
         // Compute today's exchange volumes
         var todayExchanges = await _context.ExchangeTransactions
             .Where(e => e.CompanyId == companyId && e.TransactionDate >= todayStartUtc
-                        && e.Status == "Completed" && !e.IsDeleted)
+                        && e.Status == "Completed" && !e.IsDeleted
+                        // The float sheet counts what crossed the counter: client-account exchanges
+                        // don't move the float since 16 Dec 2026, so they'd break the sheet's sums.
+                        && e.ExchangeType == ExchangeType.Cash)
             .ToListAsync();
 
         summary.ExchangeCount = todayExchanges.Count;

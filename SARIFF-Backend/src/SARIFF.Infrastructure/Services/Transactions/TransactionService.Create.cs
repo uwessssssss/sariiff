@@ -10,7 +10,10 @@ namespace SARIFF.Infrastructure.Services;
 
 public partial class TransactionService
 {
-    public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto)
+    /// <summary>Most a two-currency posting may differ from the bureau's own mid rates (a typo guard, as for exchanges).</summary>
+    public const decimal CrossRateLimitPercent = 10m;
+
+    public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
     {
         // Input validation
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Transaction amount");
@@ -64,6 +67,19 @@ public partial class TransactionService
 
         if (dto.SourceAccountId == dto.DestAccountId && dto.SourceAccountType == dto.DestAccountType)
             return new ApiResponse<TransactionResponseDto>(false, "Source and destination accounts cannot be the same", null);
+
+        // Expense and income accounts are posted to by their own pages only. Through the general
+        // posting screen a till could gain money "from" an expense category (audit, 16 Dec 2026).
+        if (!ledgerAccounts && (IsLedgerAccount(dto.SourceAccountType) || IsLedgerAccount(dto.DestAccountType)))
+            return new ApiResponse<TransactionResponseDto>(false,
+                "Record expenses on the Expenses page and other income on the Income page, not as a general posting.", null);
+
+        // A two-currency posting is a conversion: its rate must be near the bureau's own. Any rate
+        // used to be accepted (USD 100 against KES 50,000 at a 128/132 board).
+        if (twoCurrencies && await RateGapPercentAsync(_context, companyId, dto.Amount, dto.Currency, dto.CounterAmount!.Value, dto.CounterCurrency!.Value) is { } gap
+            && gap > CrossRateLimitPercent)
+            return new ApiResponse<TransactionResponseDto>(false,
+                $"{dto.Currency} {dto.Amount:N2} against {dto.CounterCurrency} {dto.CounterAmount:N2} is {gap:0.#}% away from today's rates (at most {CrossRateLimitPercent:0}%). Check the amounts, or update today's rate.", null);
 
         // FIX #3: If called from ExchangeRateService (which already opened a dbTransaction),
         // don't open a nested one. PostgreSQL doesn't support nested transactions.
@@ -145,6 +161,12 @@ public partial class TransactionService
             if (IsAssetAccount(dto.DestAccountType) && newDestBalance < 0)
                 return new ApiResponse<TransactionResponseDto>(false,
                     $"Insufficient {dto.DestAccountType} balance. Available: {(dto.CounterCurrency ?? dto.Currency)} {destBalance.Value:N2}, Required: {counterAmount:N2}", null);
+
+            // A client may owe the bureau only if the manager allows them credit (owner, 17 Dec 2026).
+            if (await ClientCreditRefusalAsync(companyId, dto.SourceAccountType, dto.SourceAccountId, primaryCurrency, sourceBalance.Value, newSourceBalance) is { } srcCredit)
+                return new ApiResponse<TransactionResponseDto>(false, srcCredit, null);
+            if (await ClientCreditRefusalAsync(companyId, dto.DestAccountType, dto.DestAccountId, counterCurrency, destBalance.Value, newDestBalance) is { } dstCredit)
+                return new ApiResponse<TransactionResponseDto>(false, dstCredit, null);
             // ================================================================
 
             // ==================== RECONCILIATION STATUS ====================

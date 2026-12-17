@@ -92,7 +92,9 @@ public interface ICashAccountService
 }
 public interface ITransactionService
 {
-    Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto);
+    /// <param name="ledgerAccounts">True only for the Income and Expense services: they post to income and
+    /// expense accounts. The general posting screen may not (a till could gain money "from" an expense).</param>
+    Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false);
     Task<ApiResponse<TransactionResponseDto>> GetByIdAsync(Guid companyId, Guid id);
     Task<ApiResponse<PagedResult<TransactionResponseDto>>> GetAllAsync(Guid companyId, int page, int pageSize, ReportFilterDto? filter = null);
     Task<ApiResponse<TransactionResponseDto>> UpdateAsync(Guid companyId, Guid id, UpdateTransactionDto dto);
@@ -122,7 +124,7 @@ public interface IExpenseService
     Task<ApiResponse<ExpenseResponseDto>> UpdateAsync(Guid companyId, Guid id, UpdateExpenseDto dto);
     
     // FIXED: DeleteAsync now requires userId for proper audit trail
-    Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId);
+    Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, string? reason = null);
 }
 
 public interface IExchangeRateService

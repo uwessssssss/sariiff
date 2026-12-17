@@ -320,4 +320,6 @@ public record AccountExchangeCorrectionDto(
     decimal ProfitAfter,
     decimal FloatHomeChange,
     string ForeignStockChange,
-    string? Warning);
+    string? Warning,
+    // Client-account profit taken out of the float's unsettled profit (it was never float cash).
+    decimal SettleableProfitRemoved);
