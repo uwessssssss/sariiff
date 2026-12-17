@@ -36,6 +36,8 @@ export function AccountExchangeCorrection() {
   };
 
   const total = (rows || []).reduce((n, r) => n + r.exchangesCorrected, 0);
+  // Bureaus whose float holds client-account profit it never received in cash (17 Dec 2026).
+  const profitFixes = (rows || []).filter((r) => (r.settleableProfitRemoved ?? 0) !== 0).length;
   const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
   return (
@@ -46,6 +48,7 @@ export function AccountExchangeCorrection() {
       </div>
       <p className="mb-4 text-sm text-slate-600">
         Before 16 Dec 2026, an exchange inside a client&apos;s account also moved the float, so the same currency was counted in the till and in the float.
+        Until 17 Dec its profit was also added to the float&apos;s unsettled profit, so Settle Profit could pay it out of float cash that never received it.
         Preview shows what would change; nothing is written until you apply it.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -53,10 +56,10 @@ export function AccountExchangeCorrection() {
           className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
           {busy && !applied ? "Working…" : "Preview"}
         </button>
-        {rows && total > 0 && !applied && (
+        {rows && (total > 0 || profitFixes > 0) && !applied && (
           <button type="button" onClick={() => run(true)} disabled={busy}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
-            Apply correction ({total} exchange{total === 1 ? "" : "s"})
+            Apply correction ({total > 0 ? `${total} exchange${total === 1 ? "" : "s"}` : `${profitFixes} bureau${profitFixes === 1 ? "" : "s"}`})
           </button>
         )}
       </div>
@@ -66,7 +69,7 @@ export function AccountExchangeCorrection() {
       )}
       {rows && rows.length > 0 && (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-600">
                 <th className="pb-2">Bureau</th>
@@ -74,6 +77,7 @@ export function AccountExchangeCorrection() {
                 <th className="pb-2 text-right">Profit before → after</th>
                 <th className="pb-2 text-right">Float home money</th>
                 <th className="pb-2">Float stock</th>
+                <th className="pb-2 text-right">Unsettled profit removed</th>
               </tr>
             </thead>
             <tbody>
@@ -88,6 +92,7 @@ export function AccountExchangeCorrection() {
                   <td className="py-2 text-right tabular-nums">{fmt(r.profitBefore)} → {fmt(r.profitAfter)}</td>
                   <td className="py-2 text-right tabular-nums">{r.floatHomeChange >= 0 ? "+" : ""}{fmt(r.floatHomeChange)}</td>
                   <td className="py-2 text-slate-700">{r.foreignStockChange}</td>
+                  <td className="py-2 text-right tabular-nums">{fmt(r.settleableProfitRemoved ?? 0)}</td>
                 </tr>
               ))}
             </tbody>

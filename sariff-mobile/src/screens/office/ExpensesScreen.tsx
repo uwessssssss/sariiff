@@ -115,17 +115,32 @@ export default function ExpensesScreen() {
 
   const resetForm = () => { setCategoryId(''); setDescription(''); setVendor(''); setAmount(''); setReference(''); setPaymentAccountId(''); };
 
+  // Deleting an expense is a reversal: a reason, the PIN when the bureau has one, and the manager is told.
+  const [deleting, setDeleting] = useState<ExpenseDto | null>(null);
+  const [delReason, setDelReason] = useState('');
+  const [delPin, setDelPin] = useState<string | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
   const handleDeleteExpense = (id: string) => {
-    Alert.alert("Delete Expense", "Are you sure?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: async () => {
-        const prev = expenses;
-        setExpenses(l => l.filter(e => e.id !== id)); // optimistic
-        const res = await api.deleteExpense(id);
-        if (res.success) { Toast.show({ type: "success", text1: "Expense deleted" }); load(); }
-        else { setExpenses(prev); Toast.show({ type: "error", text1: "Failed", text2: res.message }); }
-      }},
-    ]);
+    const e = expenses.find((x) => x.id === id) ?? (selectedExpense?.id === id ? selectedExpense : null);
+    if (!e) return;
+    setDelReason(''); setDelPin(null); setDeleting(e);
+  };
+  const confirmDelete = async () => {
+    const e = deleting;
+    if (!e || delReason.trim().length < 3 || delBusy) return;
+    setDelBusy(true);
+    try {
+      if (delPin === null) {
+        const st = await api.getTransactionPinStatus().catch(() => null);
+        if (st?.success && st.data?.isEnabled && st.data?.hasPin) { setDelPin(''); return; }
+      } else {
+        const ok = await api.verifyTransactionPinBackend(delPin);
+        if (!ok.success || ok.data === false) { Toast.show({ type: 'error', text1: 'Wrong PIN', text2: ok.message }); return; }
+      }
+      const res = await api.deleteExpense(e.id, delReason);
+      if (res.success) { Toast.show({ type: 'success', text1: 'Expense deleted' }); setDeleting(null); load(); }
+      else Toast.show({ type: 'error', text1: 'Not deleted', text2: res.message });
+    } finally { setDelBusy(false); }
   };
 
   const openEditExpense = (item: ExpenseDto) => {
@@ -311,14 +326,20 @@ export default function ExpensesScreen() {
               <ActionBtn title="Edit" onPress={() => { setSelectedExpense(null); openEditExpense(selectedExpense); loadAccounts(); }} icon="create-outline" gradient={['#D97706', '#F59E0B']} />
             </View>
             <View style={{ flex: 1 }}>
-              <ActionBtn title="Delete" onPress={() => {
-                Alert.alert('Delete Expense', 'Are you sure?', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Delete', style: 'destructive', onPress: () => { handleDeleteExpense(selectedExpense.id); setSelectedExpense(null); } },
-                ]);
-              }} icon="trash-outline" gradient={['#DC2626', '#EF4444']} />
+              <ActionBtn title="Delete" onPress={() => { handleDeleteExpense(selectedExpense.id); setSelectedExpense(null); }} icon="trash-outline" gradient={['#DC2626', '#EF4444']} />
             </View>
           </View>
+        </>)}
+      </ModalSheet>
+
+      <ModalSheet visible={!!deleting} onClose={() => setDeleting(null)} title="Delete expense" icon="trash-outline" iconColor={colors.danger} iconBg="rgba(239,68,68,0.12)">
+        {deleting && (<>
+          <Text style={{ color: colors.textSecondary, fontSize: fontSize.sm, marginBottom: spacing.md }}>
+            {deleting.description}: {formatCurrency(deleting.amount, deleting.currency)} goes back to where it was paid from. The manager sees the reason.
+          </Text>
+          <Input label="Reason" value={delReason} onChangeText={setDelReason} icon="create-outline" placeholder="At least 3 letters" />
+          {delPin !== null && <Input label="Transaction PIN" value={delPin} onChangeText={setDelPin} keyboardType="numeric" secureTextEntry icon="lock-closed-outline" placeholder="••••" />}
+          <ActionBtn title={delPin !== null ? 'Confirm with PIN' : 'Delete expense'} onPress={confirmDelete} loading={delBusy} disabled={delReason.trim().length < 3} icon="trash-outline" gradient={['#DC2626', '#EF4444']} />
         </>)}
       </ModalSheet>
     </View>

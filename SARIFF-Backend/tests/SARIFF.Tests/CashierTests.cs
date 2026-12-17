@@ -432,6 +432,7 @@ public class CashierTests
         var hired = (await new StaffService(b.Db).CreateAsync(b.Co, new CreateStaffDto("Fatuma Ali", CashierPhone, CashierPassword))).Data!;
         var client = b.Amina;
         b.Db.CashAccounts.Single(c => c.Id == b.Cash.Id).Balance = 10_000m;
+        client.BalanceKES = 2_000m;   // a payout from what the client holds (no client goes below zero without credit)
         await b.Db.SaveChangesAsync();
         Assert.True((await b.Transactions().CreateAsync(b.Co, hired.Id,
             Bureau.Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Client, client.Id, 2_000m))).Success);

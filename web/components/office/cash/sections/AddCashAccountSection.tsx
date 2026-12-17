@@ -3,9 +3,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle, Loader2, Plus, X } from "lucide-react";
 import { type CashAtHandVM } from "../useCashAtHand";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 
 export function AddCashAccountSection({ vm }: { vm: CashAtHandVM }) {
   const { CASH_CURRENCIES, closeModal, existingCurrencies, formData, handleCreateAccount, isSubmitting, modalType, setFormData } = vm;
+  const isManager = !isCashierRole(useAuth().user);
   return (
     <AnimatePresence>
         {modalType === "add" && (
@@ -80,8 +83,8 @@ export function AddCashAccountSection({ vm }: { vm: CashAtHandVM }) {
                   </div>
                 </div>
 
-                {/* Opening Balance */}
-                <div>
+                {/* Opening Balance: money on the books from nothing, so the manager's (a cashier opens at zero) */}
+                {isManager && <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-2">
                     Opening Balance *
                   </label>
@@ -107,7 +110,7 @@ export function AddCashAccountSection({ vm }: { vm: CashAtHandVM }) {
                   <p className="text-xs text-slate-500 mt-1">
                     Enter the starting cash amount in the drawer
                   </p>
-                </div>
+                </div>}
 
                 {/* Info Box */}
                 <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl">

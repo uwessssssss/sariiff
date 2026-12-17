@@ -2,12 +2,21 @@
 
 import { AlertTriangle, CheckCircle, Loader2, Receipt, Trash2 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import { usePinGate } from "@/lib/usePinGate";
 import { ModalWrapper, formatNumber } from "../helpers";
 import { type ExpensesAccountVM } from "../useExpensesAccount";
 
 export function DeleteModal({ vm }: { vm: ExpensesAccountVM }) {
   const { expenseToDelete, handleDeleteExpense, isDeleting, setShowDeleteModal, showDeleteModal } = vm;
+  // A deletion is a reversal: it takes a reason, the PIN when the bureau has one, and the manager is told.
+  const [reason, setReason] = useState("");
+  const { gate, modal } = usePinGate();
+  useEffect(() => { if (showDeleteModal) setReason(""); }, [showDeleteModal, expenseToDelete?.id]);
+  const ready = reason.trim().length >= 3;
   return (
+    <>
+    {modal}
     <AnimatePresence>
         {showDeleteModal && expenseToDelete && (
           <ModalWrapper onClose={() => setShowDeleteModal(false)}>
@@ -70,6 +79,19 @@ export function DeleteModal({ vm }: { vm: ExpensesAccountVM }) {
                     ))}
                   </ul>
                 </div>
+
+                <div>
+                  <label htmlFor="expense-delete-reason" className="block text-sm font-medium text-gray-700">Reason</label>
+                  <input
+                    id="expense-delete-reason"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    maxLength={500}
+                    placeholder="e.g. paid twice"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">The manager sees the reason in their alerts.</p>
+                </div>
               </div>
 
               {/* Footer */}
@@ -81,8 +103,8 @@ export function DeleteModal({ vm }: { vm: ExpensesAccountVM }) {
                   Cancel
                 </button>
                 <button
-                  onClick={handleDeleteExpense}
-                  disabled={isDeleting}
+                  onClick={() => { if (ready) gate(() => handleDeleteExpense(reason)); }}
+                  disabled={isDeleting || !ready}
                   className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
                 >
                   {isDeleting ? (
@@ -97,5 +119,6 @@ export function DeleteModal({ vm }: { vm: ExpensesAccountVM }) {
           </ModalWrapper>
         )}
       </AnimatePresence>
+    </>
   );
 }

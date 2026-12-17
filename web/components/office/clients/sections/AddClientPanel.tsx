@@ -4,9 +4,13 @@ import { ClientType, Currency, currencyCode } from "@/lib/api";
 import { Clock, DollarSign, Hash, Key, Loader2, Mail, Phone, User, UserCheck, UserPlus, Wallet, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { type ClientManagementVM } from "../useClientManagement";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 
 export function AddClientPanel({ vm }: { vm: ClientManagementVM }) {
   const { currencyOk, formData, handleCreateClient, homeCurrency, isSubmitting, resetForm, samples, setFormData, setShowAddClient, showAddClient } = vm;
+  // An opening balance is money the bureau owes from nothing: the manager's (the server refuses a cashier).
+  const isManager = !isCashierRole(useAuth().user);
   return (
     <>
       {showAddClient && (
@@ -249,8 +253,8 @@ export function AddClientPanel({ vm }: { vm: ClientManagementVM }) {
                   </div>
                 )}
 
-                {/* Opening Balance */}
-                <div>
+                {/* Opening Balance (manager only) */}
+                {isManager && <div>
                   <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-emerald-500">
                     <div className="w-6 h-6  bg-emerald-600  flex items-center justify-center shadow-sm">
                       <DollarSign className="w-3.5 h-3.5 text-white" />
@@ -298,7 +302,7 @@ export function AddClientPanel({ vm }: { vm: ClientManagementVM }) {
                       </div>
                     );
                   })()}
-                </div>
+                </div>}
               </div>
             </form>
 

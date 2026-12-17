@@ -20,6 +20,9 @@ export default function ClientsScreen() {
   const { base } = useBaseCurrency(); // statements open in the home currency
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  // The login phone, password, credit and alert rules are the manager's (the server refuses a cashier).
+  const isManager = user?.staffRole !== 'Cashier';
+  const [editCredit, setEditCredit] = useState(false);
   const [clients, setClients] = useState<ClientDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -187,13 +190,15 @@ export default function ClientsScreen() {
     if (!selectedClient) return;
     setEditName(selectedClient.fullName); setEditPhone(selectedClient.whatsAppNumber);
     setEditEmail(selectedClient.email || ''); setEditIdPassport(selectedClient.idPassport || '');
+    setEditCredit(selectedClient.allowCredit === true);
     setShowEdit(true);
   };
 
   const handleUpdate = async () => {
     if (!selectedClient || !editName.trim()) { Toast.show({ type: 'error', text1: 'Name required' }); return; }
     setFormLoading(true);
-    const res = await api.updateClient(selectedClient.id, { fullName: editName.trim(), whatsAppNumber: editPhone.trim(), email: editEmail.trim(), idPassport: editIdPassport.trim() /* "" clears it on the server; undefined meant "no change", so an email could never be removed */ });
+    const res = await api.updateClient(selectedClient.id, { fullName: editName.trim(), whatsAppNumber: editPhone.trim(), email: editEmail.trim(), idPassport: editIdPassport.trim() /* "" clears it on the server; undefined meant "no change", so an email could never be removed */,
+      ...(isManager && editCredit !== (selectedClient.allowCredit === true) ? { allowCredit: editCredit } : {}) });
     if (res.success) { Toast.show({ type: 'success', text1: 'Client updated' }); setShowEdit(false); setShowDetail(false); loadClients(1); }
     else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
     setFormLoading(false);
@@ -417,12 +422,14 @@ export default function ClientsScreen() {
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openEdit}>
               <Ionicons name="create-outline" size={16} color="#2563EB" /><Text style={{ color: '#7FB3FF', fontWeight: '600' as any, fontSize: 13 }}>Edit</Text>
             </TouchableOpacity>
+            {isManager && (<>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(246,180,94,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={handleResetPassword}>
               <Ionicons name="key-outline" size={16} color="#D97706" /><Text style={{ color: '#F6B45E', fontWeight: '600' as any, fontSize: 13 }}>Reset PW</Text>
             </TouchableOpacity>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openAlerts}>
               <Ionicons name="notifications-outline" size={16} color="#4F46E5" /><Text style={{ color: '#4F46E5', fontWeight: '600' as any, fontSize: 13 }}>Alerts</Text>
             </TouchableOpacity>
+            </>)}
             {user?.staffRole !== 'Cashier' && (   // only the manager deletes a client
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(255,107,129,0.12)', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 }} onPress={() => selectedClient && handleDelete(selectedClient.id)}>
               <Ionicons name="trash-outline" size={16} color="#DC2626" />
@@ -467,9 +474,20 @@ export default function ClientsScreen() {
                   <View style={[styles.infoCard, shadows.sm, { marginTop: spacing.md }]}>
                     <Text style={styles.sectionTitle}>Edit Client</Text>
                     <Input label="Full Name *" value={editName} onChangeText={setEditName} icon="person-outline" />
-                    <Input label="Phone" value={editPhone} onChangeText={setEditPhone} icon="call-outline" keyboardType="phone-pad" />
+                    <Input label={isManager ? "Phone" : "Phone (only the manager can change it)"} value={editPhone} onChangeText={setEditPhone} icon="call-outline" keyboardType="phone-pad" editable={isManager} />
                     <Input label="Email" value={editEmail} onChangeText={setEditEmail} icon="mail-outline" keyboardType="email-address" />
                     <Input label="ID/Passport" value={editIdPassport} onChangeText={setEditIdPassport} icon="card-outline" />
+                    {isManager && (
+                      <TouchableOpacity accessibilityRole="switch" accessibilityState={{ checked: editCredit }} accessibilityLabel="Allow credit"
+                        onPress={() => setEditCredit((v) => !v)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, marginBottom: spacing.sm, minHeight: 44 }}>
+                        <Ionicons name={editCredit ? 'checkbox' : 'square-outline'} size={22} color={editCredit ? '#D97706' : colors.textTertiary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: colors.text, fontWeight: '600' as any, fontSize: 14 }}>Allow credit</Text>
+                          <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{editCredit ? 'May go below zero: can owe the bureau.' : "Can't go below zero: withdrawals, reversals and voids that would are refused."}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    )}
                     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                       <View style={{ flex: 1 }}><Button title="Save" onPress={handleUpdate} loading={formLoading} icon="checkmark-circle-outline" /></View>
                       <View style={{ flex: 1 }}><Button title="Cancel" onPress={() => setShowEdit(false)} variant="outline" /></View>
@@ -581,11 +599,12 @@ export default function ClientsScreen() {
                 <Text style={[styles.chipText, clientType === ClientType.WalkIn && styles.chipTextActive]}>Walk-In</Text>
               </TouchableOpacity>
             </View>
-            {base !== Currency.KES && base !== Currency.USD && (
+            {/* Opening balances are the manager's: money the bureau owes from nothing (the server refuses a cashier). */}
+            {isManager && base !== Currency.KES && base !== Currency.USD && (
               <Input label={`Opening Balance ${currencyCode(base)}`} value={openingHome} onChangeText={setOpeningHome} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
             )}
-            <Input label="Opening Balance KES" value={openingKES} onChangeText={setOpeningKES} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
-            <Input label="Opening Balance USD" value={openingUSD} onChangeText={setOpeningUSD} keyboardType="numeric" icon="logo-usd" placeholder="0.00" />
+            {isManager && <Input label="Opening Balance KES" value={openingKES} onChangeText={setOpeningKES} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />}
+            {isManager && <Input label="Opening Balance USD" value={openingUSD} onChangeText={setOpeningUSD} keyboardType="numeric" icon="logo-usd" placeholder="0.00" />}
             {clientType === ClientType.Permanent && (
               <Input label="Password (for login)" value={password} onChangeText={setPassword} icon="lock-closed-outline" placeholder="Min 8 characters" secureTextEntry />
             )}

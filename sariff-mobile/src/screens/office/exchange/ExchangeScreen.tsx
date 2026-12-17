@@ -7,6 +7,7 @@ import * as api from "../../../services/api";
 import { colors, shadows, spacing } from "../../../theme";
 import { fmtRate, styles } from "./helpers";
 import { useExchangeScreen } from "./useExchangeScreen";
+import { useAuth } from "../../../hooks/useAuth";
 import { TodaySummary } from "./sections/TodaySummary";
 import { ExchangeDetailsSheet } from "./sections/ExchangeDetailsSheet";
 import { SetRateSheet } from "./sections/SetRateSheet";
@@ -20,6 +21,8 @@ import { PinModal } from "./sections/PinModal";
 
 export default function ExchangeScreen() {
   const vm = useExchangeScreen();
+  // Settling profit is the manager's (owner, 17 Dec 2026): the server refuses a cashier.
+  const isManager = useAuth().user?.staffRole !== "Cashier";
   const { base, baseCode, float, handleVoidExchange, insets, loadFloatAccounts, loadRateHistory, loading, makeAnim, onRefresh, rate, rates, refreshing, setBuyRate, setDetailTxn, setFloatCurrency, setFloatHistory, setModal, setRateCurrency, setSellRate, setShowHistory, txns } = vm;
   if (loading) return <LoadingScreen message="Loading exchange..." />;
 
@@ -219,7 +222,7 @@ export default function ExchangeScreen() {
           </TouchableOpacity>
         </Animated.View>
         <Animated.View style={[styles.actionRow, makeAnim(2)]}>
-          <TouchableOpacity
+          {isManager && <TouchableOpacity
             style={[styles.actionBtn, shadows.sm]}
             onPress={() => {
               setModal("settleProfit");
@@ -235,7 +238,7 @@ export default function ExchangeScreen() {
               <Ionicons name="cash" size={18} color="#F6D77E" />
             </View>
             <Text style={styles.actionBtnText}>Settle Profit</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
           <TouchableOpacity
             style={[styles.actionBtn, shadows.sm]}
             onPress={async () => {
@@ -292,7 +295,7 @@ export default function ExchangeScreen() {
                   </Text>
                 </View>
               </View>
-              {(float.kesProfit > 0 || float.usdProfit > 0) && (
+              {isManager && (float.kesProfit > 0 || float.usdProfit > 0) && (
                 <TouchableOpacity
                   style={styles.settleProfitBtn}
                   onPress={() => {

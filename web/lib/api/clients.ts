@@ -8,6 +8,8 @@ import { ClientType } from "./enums";
 export interface ClientDto {
   /** True when the client has linked this account to a phone login (several bureaus, one login). */
   phoneLoginLinked?: boolean;
+  /** The manager allows this client to go below zero (a credit client). Others can't owe the bureau. */
+  allowCredit?: boolean;
   id: string;
   code: string;
   fullName: string;
@@ -58,6 +60,8 @@ export interface UpdateClientDto {
   email?: string;
   idPassport?: string;
   isActive?: boolean;
+  /** Manager only: may the client go below zero? */
+  allowCredit?: boolean;
 }
 // ==============================================
 // Client API Functions

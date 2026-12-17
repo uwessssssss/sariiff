@@ -5,9 +5,13 @@ import { StatementModal } from "../../StatementModal";
 import { currencyCode } from "@/lib/api";
 import { motion } from "framer-motion";
 import { type CashAtHandVM } from "../useCashAtHand";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 
 export function CashSection({ vm }: { vm: CashAtHandVM }) {
   const { allCurrenciesAdded, cashAccounts, getCurrencyName, getCurrencySymbol, missingCurrencies, openAddModal, openDeleteModal, openEditModal, setStatementCurrency, statementCurrency } = vm;
+  // Changing a till's opening balance and removing a till are the manager's (the server refuses a cashier).
+  const isManager = !isCashierRole(useAuth().user);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {statementCurrency !== null && (
@@ -68,20 +72,26 @@ export function CashSection({ vm }: { vm: CashAtHandVM }) {
                     >
                       <FileText className="h-3.5 w-3.5" /> Statement
                     </button>
-                    <button
-                      onClick={() => openEditModal(account)}
-                      className="rounded-lg p-2 bg-slate-100 hover:bg-slate-200 transition-colors"
-                      title="Edit"
-                    >
-                      <Edit3 className="w-4 h-4 text-slate-600" />
-                    </button>
-                    <button
-                      onClick={() => openDeleteModal(account)}
-                      className="rounded-lg p-2 bg-red-50 hover:bg-red-100 transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4 text-red-600" />
-                    </button>
+                    {isManager && (
+                      <>
+                        <button
+                          onClick={() => openEditModal(account)}
+                          className="rounded-lg p-2 bg-slate-100 hover:bg-slate-200 transition-colors"
+                          title="Edit"
+                          aria-label={`Edit Cash ${currencyCode(account.currency as number)}`}
+                        >
+                          <Edit3 className="w-4 h-4 text-slate-600" />
+                        </button>
+                        <button
+                          onClick={() => openDeleteModal(account)}
+                          className="rounded-lg p-2 bg-red-50 hover:bg-red-100 transition-colors"
+                          title="Delete"
+                          aria-label={`Delete Cash ${currencyCode(account.currency as number)}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-red-600" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 

@@ -1,11 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 import { Building2, CreditCard, DollarSign, Hash, Loader2, Plus, Wallet, X } from "lucide-react";
 import { type BankAccountsVM } from "../useBankAccounts";
 
 export function AddAccountPanel({ vm }: { vm: BankAccountsVM }) {
   const { baseCode, currencyOk, formData, handleCreateAccount, isSubmitting, resetFormData, setFormData, setShowAddAccount, showAddAccount } = vm;
+  // An opening balance is money on the books from nothing: the manager's (the server refuses a cashier).
+  const isManager = !isCashierRole(useAuth().user);
   return (
     <AnimatePresence>
       {showAddAccount && (
@@ -168,6 +172,8 @@ export function AddAccountPanel({ vm }: { vm: BankAccountsVM }) {
                     <input
                       type="number"
                       value={formData.openingBalance}
+                      disabled={!isManager}
+                      title={isManager ? undefined : "Only the manager can open an account with a balance"}
                       onChange={(e: any) =>
                         setFormData({
                           ...formData,

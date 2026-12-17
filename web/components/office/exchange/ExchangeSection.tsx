@@ -16,6 +16,8 @@ import { WithdrawFloatModal } from "./parts/WithdrawFloatModal";
 import { formatNumber, getExchangeDailySummaries } from "@/lib/api";
 import { localDate } from "@/lib/dates";
 import { useExchangeSection } from "./useExchangeSection";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 import { CurrentRateCard } from "./sections/CurrentRateCard";
 import { TableHeaderSection } from "./sections/TableHeaderSection";
 import { FloatHistoryModal } from "./sections/FloatHistoryModal";
@@ -28,6 +30,8 @@ import { RateHistoryModal } from "./sections/RateHistoryModal";
 export function ExchangeSection() {
   const vm = useExchangeSection();
   const { openNewExchange, startExchange, accounts, actionLoading, alerts, baseCode, clients, exchShareModal, exchangeFloat, executeVoid, handleFundFloat, handleNewExchange, handleRecordClosing, handleRecordOpening, handleSetRate, handleSettleProfit, handleVoidTransaction, handleWithdrawFloat, loading, pendingExchange, pendingVoid, ratesByCurrency, selectedTransaction, setExchShareModal, setFloatHistory, setPendingExchange, setPendingVoid, setSelectedTransaction, setShowCalculatorModal, setShowDayCloseModal, setShowFloatHistory, setShowFundFloatModal, setShowNewExchangeModal, setShowPin, setShowRateHistoryModal, setShowSetRateModal, setShowSettleProfitModal, setShowTransactionModal, setShowUsdPositionModal, setShowWithdrawFloatModal, showCalculatorModal, showDayCloseModal, showFundFloatModal, showNewExchangeModal, showPin, showSetRateModal, showSettleProfitModal, showTransactionModal, showUsdPositionModal, showWithdrawFloatModal, todaySummary, usdPosition } = vm;
+  // Settling profit is the manager's (owner, 17 Dec 2026): the server refuses a cashier.
+  const isManager = !isCashierRole(useAuth().user);
   // ==============================================
   // Loading State
   // ==============================================
@@ -149,7 +153,7 @@ export function ExchangeSection() {
           </div>
         </button>
 
-        <button
+        {isManager && <button
           onClick={() => setShowSettleProfitModal(true)}
           className="rounded-lg flex items-center gap-3 p-4 bg-white border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors group"
         >
@@ -162,7 +166,7 @@ export function ExchangeSection() {
               {baseCode} {formatNumber(exchangeFloat?.kesProfit || 0)}
             </p>
           </div>
-        </button>
+        </button>}
 
         <button
           onClick={() => setShowUsdPositionModal(true)}

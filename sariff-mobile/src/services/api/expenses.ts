@@ -11,8 +11,9 @@ export const createExpense = (dto: any) =>
   apiRequest<ExpenseDto>('/api/expense', { method: 'POST', body: JSON.stringify(dto) });
 export const updateExpense = (id: string, dto: any) =>
   apiRequest<ExpenseDto>(`/api/expense/${id}`, { method: 'PUT', body: JSON.stringify(dto) });
-export const deleteExpense = (id: string) =>
-  apiRequest<boolean>(`/api/expense/${id}`, { method: 'DELETE' });
+/** Deleting an expense is a reversal: it takes a reason (and the PIN, when the bureau has one). */
+export const deleteExpense = (id: string, reason: string) =>
+  apiRequest<boolean>(`/api/expense/${id}?reason=${encodeURIComponent(reason.trim())}`, { method: 'DELETE' });
 export const getExpenseCategories = () => apiRequest<any[]>('/api/expense/category');
 export const createExpenseCategory = (dto: any) =>
   apiRequest<any>('/api/expense/category', { method: 'POST', body: JSON.stringify(dto) });

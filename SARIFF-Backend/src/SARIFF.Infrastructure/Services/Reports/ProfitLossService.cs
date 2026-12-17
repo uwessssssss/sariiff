@@ -256,7 +256,8 @@ public partial class ProfitLossService
         var f = await _db.ExchangeFloats.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == companyId);
         if (f == null) return new ProfitCheckDto(true, 0, 0, 0, "No exchange float yet.");
         var booked = await _db.ExchangeTransactions.AsNoTracking()
-            .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.Status == "Completed" && e.ProfitCurrency == home)
+            // Only profit that went into the float: a client-account exchange's spread never does (17 Dec 2026).
+            .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.Status == "Completed" && e.ProfitCurrency == home && e.ProfitInFloat)
             .SumAsync(e => e.Profit);
         var settled = await _db.FloatMovements.AsNoTracking()
             .Where(m => m.CompanyId == companyId && m.MovementType == FloatMovementType.ProfitSettlement && m.Currency == home)

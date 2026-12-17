@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 import { Bell, BellOff, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createBalanceAlert, currencyCode, deleteBalanceAlert, formatMoney, getBalanceAlerts, toggleBalanceAlert } from "@/lib/api";
@@ -48,6 +50,8 @@ export function BalanceAlertsPanel({ clientId, clientName, currencies, homeCurre
   const [direction, setDirection] = useState(0);
   const [threshold, setThreshold] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Rules watch money on the manager's behalf: only the manager sets, pauses or removes them.
+  const isManager = !isCashierRole(useAuth().user);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -127,14 +131,14 @@ export function BalanceAlertsPanel({ clientId, clientName, currencies, homeCurre
                     {r.lastTriggeredAt ? ` · last sent ${when(r.lastTriggeredAt)}` : " · not sent yet"}
                   </p>
                 </div>
-                <button type="button" disabled={busy === r.id} onClick={() => toggle(r)}
+                {isManager && <><button type="button" disabled={busy === r.id} onClick={() => toggle(r)}
                   className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
                   {r.isActive ? "Pause" : "Turn on"}
                 </button>
                 <button type="button" aria-label={`Remove alert ${ruleText(r)}`} disabled={busy === r.id} onClick={() => remove(r)}
                   className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
                   <Trash2 className="w-4 h-4" />
-                </button>
+                </button></>}
               </li>
             ))}
           </ul>
@@ -152,6 +156,9 @@ export function BalanceAlertsPanel({ clientId, clientName, currencies, homeCurre
         </>
       )}
 
+      {!isManager ? (
+        <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">Only the manager can add, pause or remove alerts.</p>
+      ) : (
       <fieldset className="rounded-xl border border-slate-200 p-4">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">New alert</legend>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_auto_1fr]">
@@ -190,6 +197,7 @@ export function BalanceAlertsPanel({ clientId, clientName, currencies, homeCurre
           </p>
         )}
       </fieldset>
+      )}
     </div>
   );
 }
