@@ -2,7 +2,16 @@
 // to credit clients). The server refuses these to a cashier; the screens stop offering them, and
 // ask for what the server now needs. Every test fails on the screens before (0915d3d).
 //   node money-guards-web.test.js <web>
-const { suite, app, mount, text, find, tag, tick, proof, server, world, withBrowser, vm } = require("./kit");
+const { suite, app, mount, text, find, tag, tick, proof, server, world, withBrowser, vm, WEB } = require("./kit");
+
+// The till cards import the PDF statement, whose library can't load outside a browser: stand it in.
+for (const name of ["jspdf", "jspdf-autotable"]) {
+  try {
+    const at = require.resolve(name, { paths: [WEB] });
+    const stub = function () {};
+    require.cache[at] = { id: at, filename: at, loaded: true, exports: Object.assign(stub, { default: stub, jsPDF: stub, __esModule: true }) };
+  } catch { /* not installed: nothing to stand in */ }
+}
 
 const bare = (url) => String(url).split("?")[0];
 const settle = async (m, n = 4) => { for (let i = 0; i < n; i++) { await tick(10); m.render(); } };
