@@ -48,7 +48,7 @@ suite(async () => {
 
   await proof("MGW2", "A cashier sees no Edit or Delete on a till (opening balance, removal); the manager does", async (expect) => { await withBrowser(async () => {
     const { CashSection } = app("components/office/cash/sections/CashSection");
-    const props = { vm: vm({ cashAccounts: [{ id: "c1", currency: 0, balance: 5000000, openingBalance: 5000000, totalDebit: 0, totalCredit: 0 }], missingCurrencies: [], allCurrenciesAdded: true, statementCurrency: null,
+    const props = { vm: vm({ cashAccounts: [{ id: "c1", currency: 0, balance: 5000000, openingBalance: 5000000, totalDebit: 0, totalCredit: 0, netMovement: 0, createdAt: "2026-12-01T08:00:00Z" }], missingCurrencies: [], allCurrenciesAdded: true, statementCurrency: null,
       getCurrencyName: () => "KES", getCurrencySymbol: () => "KES" }) };
     await as(cashier, async () => {
       const t = mount(CashSection, props).tree;

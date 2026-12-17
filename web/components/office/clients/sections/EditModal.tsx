@@ -40,7 +40,9 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
     isActive: selectedClient.isActive !== false,
     allowCredit: selectedClient.allowCredit === true,
   };
-  const changed = (Object.keys(original) as (keyof typeof original)[]).filter((k) => (editFormData as any)[k] !== original[k]);
+  // Credit unset in the form means "as it is" (off unless the client has it).
+  const changed = (Object.keys(original) as (keyof typeof original)[]).filter((k) =>
+    k === "allowCredit" ? (editFormData.allowCredit === true) !== original.allowCredit : (editFormData as any)[k] !== original[k]);
   const numberChanged = (editFormData.whatsAppNumber || "").trim() !== original.whatsAppNumber;
   const nameMissing = !(editFormData.fullName || "").trim();
   const numberMissing = !(editFormData.whatsAppNumber || "").trim();
