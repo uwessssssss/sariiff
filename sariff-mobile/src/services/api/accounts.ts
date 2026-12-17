@@ -3,16 +3,18 @@ import { apiRequest } from "./core";
 
 // ==================== BANK ACCOUNTS ====================
 export const getBankAccounts = () => apiRequest<BankAccountDto[]>("/api/bank");
-export const getBankStatement = (id: string) =>
-  apiRequest<any>(`/api/bank/${id}/statement`);
+/** "?startDate=…&endDate=…" for a statement period, or "" for all of it. */
+const period = (from?: string, to?: string) => (from ? `?startDate=${from}&endDate=${to ?? from}` : '');
+export const getBankStatement = (id: string, from?: string, to?: string) =>
+  apiRequest<any>(`/api/bank/${id}/statement${period(from, to)}`);
 // ==================== MPESA ====================
 export const getMpesaAgents = () => apiRequest<MpesaAgentDto[]>("/api/mpesa");
-export const getMpesaStatement = (id: string) =>
-  apiRequest<any>(`/api/mpesa/${id}/statement`);
+export const getMpesaStatement = (id: string, from?: string, to?: string) =>
+  apiRequest<any>(`/api/mpesa/${id}/statement${period(from, to)}`);
 // ==================== CASH ====================
 export const getCashAccounts = () => apiRequest<CashAccountDto[]>("/api/cash");
-export const getCashStatement = (currency: number) =>
-  apiRequest<any>(`/api/cash/statement/${currency}`);
+export const getCashStatement = (currency: number, from?: string, to?: string) =>
+  apiRequest<any>(`/api/cash/statement/${currency}${period(from, to)}`);
 // ==================== BANK ACCOUNTS (CRUD) ====================
 export const createBankAccount = (dto: any) =>
   apiRequest<BankAccountDto>('/api/bank', { method: 'POST', body: JSON.stringify(dto) });

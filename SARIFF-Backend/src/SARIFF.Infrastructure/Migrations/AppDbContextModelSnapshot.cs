@@ -103,6 +103,8 @@ namespace SARIFF.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("CompanyId", "CreatedAt");
 
                     b.ToTable("AuditLogs");
@@ -2378,10 +2380,19 @@ namespace SARIFF.Infrastructure.Migrations
 
                     b.HasIndex("SourceAccountId");
 
+                    b.HasIndex("TransactionDate");
+
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
 
+                    b.HasIndex("CompanyId", "CounterCurrency")
+                        .HasFilter("\"CounterCurrency\" IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "Currency");
+
                     b.HasIndex("CompanyId", "TransactionDate");
+
+                    b.HasIndex("CompanyId", "SourceAccountType", "Currency", "TransactionDate");
 
                     b.ToTable("Transactions");
                 });

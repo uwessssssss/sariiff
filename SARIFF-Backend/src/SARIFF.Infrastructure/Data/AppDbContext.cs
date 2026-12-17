@@ -240,6 +240,12 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.SourceAccountId);
             e.HasIndex(x => x.DestAccountId);
             e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+            // Speed (audit of 16 Dec 2026): a till's statement (by currency, from a date: H7), the
+            // super admin's this-month counts (M21), and "does the bureau use this currency?" (M20).
+            e.HasIndex(x => new { x.CompanyId, x.SourceAccountType, x.Currency, x.TransactionDate });
+            e.HasIndex(x => x.TransactionDate);
+            e.HasIndex(x => new { x.CompanyId, x.Currency });
+            e.HasIndex(x => new { x.CompanyId, x.CounterCurrency }).HasFilter("\"CounterCurrency\" IS NOT NULL");
             
             e.HasQueryFilter(x => !x.IsDeleted);
         });
@@ -413,6 +419,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<AuditLog>(e => {
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.CompanyId, x.CreatedAt });
+            e.HasIndex(x => x.CreatedAt);   // the super admin's log of every bureau, newest first (M21)
         });
         modelBuilder.Entity<NotificationLog>(e => {
             e.HasKey(x => x.Id);

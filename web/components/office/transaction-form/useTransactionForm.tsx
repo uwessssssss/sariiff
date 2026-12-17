@@ -1,17 +1,20 @@
 "use client";
 
 import { AccountOption, TransactionFormProps, convertAmount, isAssetAccount } from "./helpers";
-import { AccountType, BankAccountDto, CashAccountDto, ClientDto, CreateTransactionDto, Currency, MpesaAgentDto, PaymentMethod, TransactionType, allPages, createTransaction, currencyCode, getBankAccounts, getCashAccounts, getClients, getCompanyCurrencies, getMpesaAgents, newIdempotencyKey, submissionKey, withIdempotencyKey } from "@/lib/api";
+import { AccountType, BankAccountDto, CashAccountDto, ClientDto, CreateTransactionDto, Currency, MpesaAgentDto, PaymentMethod, TransactionType, createTransaction, currencyCode, getBankAccounts, getCashAccounts, getClients, getCompanyCurrencies, getMpesaAgents, newIdempotencyKey, submissionKey, withIdempotencyKey } from "@/lib/api";
 import { Minus, Plus } from "lucide-react";
 import { buildTransactionMessage, fmt } from "@/lib/whatsapp";
 import { checkPinStatus } from "@/components/ui/PinModal";
 import { isCurrencyAllowed, useBaseCurrency } from "@/lib/useBaseCurrency";
 import { localDate } from "@/lib/dates";
 import { toast } from "sonner";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type buildTransactionFormView } from "./buildTransactionFormView";
 
 /** All of TransactionForm's state, effects and handlers. The screen and its sections read them from here. */
+/** Clients fetched at once into a picker: the first page, then each search's matches. */
+const CLIENT_PAGE = 50;
+
 export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps) {
   // One idempotency session per open form; renewed after each successful save.
   const submitSession = useRef(newIdempotencyKey());
@@ -49,6 +52,23 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
   // Search states
   const [primarySearchTerm, setPrimarySearchTerm] = useState("");
   const [counterSearchTerm, setCounterSearchTerm] = useState("");
+  // Clients seen so far (first page + every search's matches), so a chosen client stays known.
+  const mergeClients = useCallback((rows: ClientDto[]) => {
+    setClients((prev) => {
+      const byId = new Map(prev.map((c) => [c.id, c]));
+      for (const c of rows) if (c.isActive !== false) byId.set(c.id, c);
+      return [...byId.values()];
+    });
+  }, []);
+  // Typing in a client picker asks the server (name, phone or code), a moment after the last key.
+  useEffect(() => {
+    const terms = [primarySearchTerm, counterSearchTerm].map((t) => t.trim()).filter((t) => t.length >= 2);
+    if (!terms.length) return;
+    const timer = setTimeout(() => {
+      for (const t of terms) getClients(1, CLIENT_PAGE, t).then((r) => { if (r.success && r.data?.items) mergeClients(r.data.items); }).catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [primarySearchTerm, counterSearchTerm, mergeClients]);
   // Data from API
   const [cashAccounts, setCashAccounts] = useState<CashAccountDto[]>([]);
   const [bankAccounts, setBankAccounts] = useState<BankAccountDto[]>([]);
@@ -88,7 +108,9 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
           getCashAccounts(),
           getBankAccounts(),
           getMpesaAgents(),
-          allPages((p, n) => getClients(p, n)),
+          // The first clients only; typing in a picker asks the server for matches (below). Every
+          // client was loaded page by page each time the form opened (audit M22).
+          getClients(1, CLIENT_PAGE),
         ]);
 
         if (cashRes.success && cashRes.data) {
@@ -101,7 +123,7 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
           setMpesaAgents(mpesaRes.data.filter((a) => a.isActive !== false));
         }
         if (clientRes.success && clientRes.data?.items) {
-          setClients(clientRes.data.items.filter((c) => c.isActive !== false));
+          mergeClients(clientRes.data.items);
         }
         getCompanyCurrencies()
           .then((r) => {

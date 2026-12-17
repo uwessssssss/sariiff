@@ -30,7 +30,8 @@ public partial class ClientPortalService
 
         // Each month's CLOSING balance per currency, from the client's own running ledger. (Every
         // month showed today's balance, so "Balance Growth: 6-month trend" was a flat line.)
-        var ledger = await LedgerAsync(companyId, clientId);
+        // Built from the window's start; before it, only sums by the database (M19).
+        var ledger = await LedgerAsync(companyId, clientId, startDate);
         var openings = new Dictionary<Currency, decimal>
         {
             [Currency.KES] = client?.OpeningBalanceKES ?? 0,
@@ -40,6 +41,9 @@ public partial class ClientPortalService
                      .Where(b => b.ClientId == clientId && b.CompanyId == companyId && !b.IsDeleted)
                      .Select(b => new { b.Currency, b.OpeningBalance }).ToListAsync())
             openings[o.Currency] = o.OpeningBalance;
+        // Balances where the window starts: the account's openings plus everything before it.
+        foreach (var (cur, flow) in await ClientFlowsAsync(GetClientTransactionsQuery(companyId, clientId).Where(t => t.TransactionDate < startDate), clientId))
+            openings[cur] = (openings.TryGetValue(cur, out var had) ? had : 0m) + flow.In - flow.Out;
         var otherHeld = openings.Keys.Concat(ledger.Select(l => l.Currency))
             .Where(c => c != Currency.KES && c != Currency.USD).Distinct().OrderBy(c => (int)c).ToList();
         decimal ClosingAt(Currency cur, DateTime endExclusiveUtc) =>

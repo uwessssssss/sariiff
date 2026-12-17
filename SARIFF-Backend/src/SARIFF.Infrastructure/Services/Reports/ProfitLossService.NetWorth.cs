@@ -75,14 +75,26 @@ public partial class ProfitLossService
         var hasStock = liveStock.Values.Any(v => v.Qty != 0 || v.Cost != 0) || snaps.Count > 0;
         var openingKnown = !hasStock || (firstSnap.HasValue && firstSnap.Value <= openDay);
 
+        // Only movements from the period's start on are loaded (everything ever was, audit M17):
+        // balances at a day's end are today's less what came after; what came before is summed by
+        // the database where it's needed.
         var floatMoves = await _db.FloatMovements.AsNoTracking()
-            .Where(m => m.CompanyId == companyId)
+            .Where(m => m.CompanyId == companyId && m.MovementDate >= fromUtc)
             .Select(m => new { m.MovementDate, m.MovementType, m.Currency, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
         // Trades that moved the float (cash exchanges, and client-account ones made before the
         // 16 Dec 2026 fix); corrections are FIX- movements that took old ones back out.
-        var tradedCodes = floatMoves.Where(m => m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut)
-            .Select(m => m.Reference ?? "").ToHashSet();
+        var periodCodes = trades.Select(t => t.Code).Concat(voided.Select(t => t.Code))
+            .Concat(await _db.ExchangeTransactions.AsNoTracking()
+                .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.ExchangeType == ExchangeType.FromAccount
+                            && e.TransactionDate >= fromUtc && e.TransactionDate < toUtc)
+                .Select(e => e.Code).ToListAsync())
+            .Distinct().ToList();
+        var tradedCodes = (await _db.FloatMovements.AsNoTracking()
+                .Where(m => m.CompanyId == companyId && m.Reference != null && periodCodes.Contains(m.Reference)
+                            && (m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut))
+                .Select(m => m.Reference!).Distinct().ToListAsync())
+            .ToHashSet();
         var movedTrades = trades.Where(t => tradedCodes.Contains(t.Code)).ToList();
         var movedVoids = voided.Where(t => tradedCodes.Contains(t.Code)).ToList();
         // Float home money at a day's end: today's balance less every later movement.
@@ -113,8 +125,11 @@ public partial class ProfitLossService
             holdings.Add(new(AccountType.Client, r.ClientId, r.Currency, r.Balance,
                 clientCreated.TryGetValue(r.ClientId, out var cc) ? cc : r.CreatedAt));
 
-        var posts = await _db.Transactions.AsNoTracking()
-            .Where(t => t.CompanyId == companyId && !t.IsDeleted)
+        // Postings from the period's start on, one by one (they are valued at their own day's
+        // rate); everything before is only summed, by the database, per account and currency.
+        var live = _db.Transactions.AsNoTracking().Where(t => t.CompanyId == companyId && !t.IsDeleted);
+        var posts = await live
+            .Where(t => t.TransactionDate >= fromUtc)
             .OrderBy(t => t.CreatedAt)
             .Select(t => new
             {
@@ -124,37 +139,60 @@ public partial class ProfitLossService
             })
             .ToListAsync();
         var legs = new List<Leg>();
-        var lastAfter = new Dictionary<(AccountType, Guid, Currency), decimal>();
         foreach (var p in posts)
         {
             // A posting from an account to itself (float transfers, client-account exchange legs)
             // moves that one balance once.
             var single = p.SourceAccountType == p.DestAccountType && p.SourceAccountId == p.DestAccountId;
             if (Held.Contains(p.SourceAccountType))
-            {
                 legs.Add(new Leg(p.TransactionDate, p.CreatedAt, p.SourceAccountType, p.SourceAccountId, p.Currency,
                     p.TransactionType == TransactionType.Debit ? p.Amount : -p.Amount, p.SourceBalanceBefore));
-                lastAfter[(p.SourceAccountType, p.SourceAccountId, p.Currency)] = p.SourceBalanceAfter;
-            }
             if (!single && Held.Contains(p.DestAccountType))
             {
                 var amt = p.CounterAmount ?? p.Amount;
                 var cur = p.CounterCurrency ?? p.Currency;
                 legs.Add(new Leg(p.TransactionDate, p.CreatedAt, p.DestAccountType, p.DestAccountId, cur,
                     p.TransactionType == TransactionType.Debit ? -amt : amt, p.DestBalanceBefore));
-                lastAfter[(p.DestAccountType, p.DestAccountId, cur)] = p.DestBalanceAfter;
             }
         }
         var legsBy = legs.GroupBy(l => (l.Type, l.Id, l.Cur)).ToDictionary(g => g.Key, g => g.ToList());
+
+        // Every posting ever, summed per account and currency by the database: the change it made
+        // and the earliest day (same leg rule as above).
+        var srcAll = await live.Where(t => Held.Contains(t.SourceAccountType))
+            .GroupBy(t => new { t.SourceAccountType, t.SourceAccountId, t.Currency })
+            .Select(g => new { Type = g.Key.SourceAccountType, Id = g.Key.SourceAccountId, Cur = g.Key.Currency,
+                Delta = g.Sum(t => t.TransactionType == TransactionType.Debit ? t.Amount : -t.Amount), First = g.Min(t => t.TransactionDate) })
+            .ToListAsync();
+        var dstAll = await live.Where(t => Held.Contains(t.DestAccountType)
+                                           && !(t.SourceAccountType == t.DestAccountType && t.SourceAccountId == t.DestAccountId))
+            .GroupBy(t => new { t.DestAccountType, t.DestAccountId, Cur = t.CounterCurrency ?? t.Currency })
+            .Select(g => new { Type = g.Key.DestAccountType, Id = g.Key.DestAccountId, g.Key.Cur,
+                Delta = g.Sum(t => t.TransactionType == TransactionType.Debit ? -(t.CounterAmount ?? t.Amount) : (t.CounterAmount ?? t.Amount)), First = g.Min(t => t.TransactionDate) })
+            .ToListAsync();
+        var allBy = new Dictionary<(AccountType, Guid, Currency), (decimal Delta, DateTime First)>();
+        foreach (var r in srcAll.Concat(dstAll))
+            allBy[(r.Type, r.Id, r.Cur)] = allBy.TryGetValue((r.Type, r.Id, r.Cur), out var had)
+                ? (had.Delta + r.Delta, r.First < had.First ? r.First : had.First)
+                : (r.Delta, r.First);
+
         // An account exists from its creation or its earliest entry, whichever is first: an entry
         // back-dated before the account was set up in Sarif is still part of its history.
-        holdings = holdings.Select(h => legsBy.TryGetValue((h.Type, h.Id, h.Cur), out var ls) && ls.Min(l => l.When) < h.Created
-            ? h with { Created = ls.Min(l => l.When) } : h).ToList();
-        foreach (var h in holdings)
+        holdings = holdings.Select(h => allBy.TryGetValue((h.Type, h.Id, h.Cur), out var a) && a.First < h.Created
+            ? h with { Created = a.First } : h).ToList();
+
+        // A till, bank or wallet whose balance isn't what its last posting left: the latest leg of
+        // each (a handful of accounts, one indexed lookup each).
+        foreach (var h in holdings.Where(h => h.Type != AccountType.Client && allBy.ContainsKey((h.Type, h.Id, h.Cur))))
         {
-            if (h.Type == AccountType.Client) continue;   // client slots are checked through their legs below
-            if (lastAfter.TryGetValue((h.Type, h.Id, h.Cur), out var after) && after != h.Live)
-                notes.Add($"A {h.Type} account's {h.Cur} balance ({h.Live:N2}) differs from its last posting ({after:N2}): it was changed without a posting.");
+            var src = await live.Where(t => t.SourceAccountType == h.Type && t.SourceAccountId == h.Id && t.Currency == h.Cur)
+                .OrderByDescending(t => t.CreatedAt).Select(t => new { t.CreatedAt, After = t.SourceBalanceAfter }).FirstOrDefaultAsync();
+            var dst = await live.Where(t => t.DestAccountType == h.Type && t.DestAccountId == h.Id && (t.CounterCurrency ?? t.Currency) == h.Cur
+                                            && !(t.SourceAccountType == t.DestAccountType && t.SourceAccountId == t.DestAccountId))
+                .OrderByDescending(t => t.CreatedAt).Select(t => new { t.CreatedAt, After = t.DestBalanceAfter }).FirstOrDefaultAsync();
+            var last = src == null ? dst : dst == null ? src : (dst.CreatedAt > src.CreatedAt ? dst : src);
+            if (last != null && last.After != h.Live)
+                notes.Add($"A {h.Type} account's {h.Cur} balance ({h.Live:N2}) differs from its last posting ({last.After:N2}): it was changed without a posting.");
         }
 
         // Net position of one holding at a day's end: today's balance less every later posting,
@@ -169,7 +207,7 @@ public partial class ProfitLossService
         // Opening of a holding = its position before any posting.
         decimal Opening(Holding h)
         {
-            var all = legsBy.TryGetValue((h.Type, h.Id, h.Cur), out var ls) ? ls.Sum(l => l.Delta) : 0m;
+            var all = allBy.TryGetValue((h.Type, h.Id, h.Cur), out var a) ? a.Delta : 0m;
             var sign = h.Type == AccountType.Client ? -1m : 1m;
             return sign * h.Live - all;
         }
@@ -252,7 +290,8 @@ public partial class ProfitLossService
 
         // Float opened in the period: its first money is an opening balance too.
         if (f != null && f.CreatedAt >= startUtc && f.CreatedAt < endUtc)
-            openings += f.KesBalance - floatMoves.Where(m => m.Currency == home).Sum(m => m.Delta);
+            openings += f.KesBalance - await _db.FloatMovements.AsNoTracking()
+                .Where(m => m.CompanyId == companyId && m.Currency == home).SumAsync(m => m.BalanceAfter - m.BalanceBefore);
 
         // Corrections to earlier records: money taken out of (or put back in) the float with no
         // trade or posting behind it, valued at mid when made.
@@ -307,7 +346,10 @@ public partial class ProfitLossService
         if (ok) message = "Every change in net worth is explained by the profit and loss, revaluation, opening balances and corrections.";
         else
         {
-            var fixedCodes = floatMoves.Where(m => (m.Reference ?? "").StartsWith("FIX-")).Select(m => m.Reference!.Substring(4)).ToHashSet();
+            var fixedCodes = (await _db.FloatMovements.AsNoTracking()
+                    .Where(m => m.CompanyId == companyId && m.Reference != null && m.Reference.StartsWith("FIX-"))
+                    .Select(m => m.Reference!).ToListAsync())
+                .Select(r => r.Substring(4)).ToHashSet();
             var accountCodes = await _db.ExchangeTransactions.AsNoTracking()
                 .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.Status == "Completed" && e.ExchangeType == ExchangeType.FromAccount
                             && e.TransactionDate >= startUtc && e.TransactionDate < endUtc)

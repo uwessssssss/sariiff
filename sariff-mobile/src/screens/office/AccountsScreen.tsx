@@ -10,6 +10,7 @@ import * as api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import { BankAccountDto, MpesaAgentDto, CashAccountDto, Currency, formatCurrency, formatDate, getAccountTypeLabel, currencyCode, CURRENCY_COLOR, providerLabel, MOBILE_MONEY_PROVIDERS, currencyChips, allowedCurrenciesFor, walletCurrency } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
+import { localDate } from '../../utils/dates';
 import { Button, Input, EmptyState, LoadingScreen, SectionHeader, ModalSheet, FormSection, ChipGroup, ActionBtn } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
@@ -78,17 +79,25 @@ export default function AccountsScreen() {
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   const stmtSeq = useRef(0);   // only the latest statement request may fill the sheet
-  const viewStatement = async (type: string, idOrCurrency: string | number, name: string) => {
+  // This month by default, with the opening balance carried in by the server: the whole history
+  // was sent every time (15 MB at 100,000 lines, audit H7). "All" is one tap away.
+  const [stmtAll, setStmtAll] = useState(false);
+  const [stmtFor, setStmtFor] = useState<{ type: string; id: string | number; name: string } | null>(null);
+  const viewStatement = async (type: string, idOrCurrency: string | number, name: string, all = false) => {
     const seq = ++stmtSeq.current;
+    setStmtFor({ type, id: idOrCurrency, name }); setStmtAll(all);
     setStmtTitle(name); setStatement(null); setStmtLoading(true); setModal('statement');
+    const today = localDate();
+    const from = all ? undefined : today.slice(0, 8) + '01';
+    const to = all ? undefined : today;
     try {
       let res;
       if (type === 'cash') {
-        res = await api.getCashStatement(idOrCurrency as number);
+        res = await api.getCashStatement(idOrCurrency as number, from, to);
       } else if (type === 'bank') {
-        res = await api.getBankStatement(idOrCurrency as string);
+        res = await api.getBankStatement(idOrCurrency as string, from, to);
       } else {
-        res = await api.getMpesaStatement(idOrCurrency as string);
+        res = await api.getMpesaStatement(idOrCurrency as string, from, to);
       }
       if (seq !== stmtSeq.current) return;
       if (res.success && res.data) {
@@ -352,6 +361,17 @@ export default function AccountsScreen() {
               <Button title="Create Mobile Money Agent" onPress={handleCreateMpesa} loading={formLoading} icon="checkmark-circle-outline" size="lg" />
             </>)}
             {modal === 'statement' && (<>
+              {stmtFor && (
+                <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+                  {[{ all: false, label: 'This month' }, { all: true, label: 'All time' }].map((o) => (
+                    <TouchableOpacity key={o.label} accessibilityRole="button" accessibilityState={{ selected: stmtAll === o.all }}
+                      onPress={() => { if (stmtAll !== o.all) viewStatement(stmtFor.type, stmtFor.id, stmtFor.name, o.all); }}
+                      style={{ paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: 18, backgroundColor: stmtAll === o.all ? colors.primary : colors.surface, borderWidth: 1, borderColor: stmtAll === o.all ? colors.primary : colors.border }}>
+                      <Text style={{ color: stmtAll === o.all ? '#fff' : colors.textSecondary, fontWeight: '600' as any, fontSize: 13 }}>{o.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
               {stmtLoading ? (
                 <View style={{ alignItems: 'center', paddingVertical: 40 }}>
                   <ActivityIndicator size="large" color={colors.primary} />
