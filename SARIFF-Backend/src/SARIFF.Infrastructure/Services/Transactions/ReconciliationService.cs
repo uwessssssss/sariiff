@@ -425,7 +425,7 @@ public class ReconciliationService : IReconciliationService
         var result = new Dictionary<(AccountType, Guid), (int pending, int matched, int unmatched)>();
         foreach (var r in src.Concat(dst))
         {
-            var c = result.TryGetValue((r.Type, r.Id), out var have) ? have : (0, 0, 0);
+            (int pending, int matched, int unmatched) c = result.TryGetValue((r.Type, r.Id), out var have) ? have : (0, 0, 0);
             result[(r.Type, r.Id)] = r.ReconciliationStatus switch
             {
                 ReconciliationStatus.Pending => (c.pending + r.N, c.matched, c.unmatched),
