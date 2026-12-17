@@ -37,9 +37,9 @@ public class SpeedTests
 
         var rows = (await new ReconciliationService(b.Db).GetAccountsWithStatsAsync(b.Co)).Data!;
 
-        var bank = rows.Single(r => r.AccountType == AccountType.Bank);
+        var bank = rows.Single(r => r.AccountType == AccountType.Bank && r.Id == b.Bank.Id);
         Assert.Equal((3, 1, 0), (bank.PendingCount, bank.MatchedCount, bank.UnmatchedCount));   // 2 deposits, to the till, float (once)
-        var cash = rows.Single(r => r.AccountType == AccountType.Cash && r.Currency == Currency.KES);
+        var cash = rows.Single(r => r.AccountType == AccountType.Cash && r.Id == b.Cash.Id);
         Assert.Equal((1, 0, 0), (cash.PendingCount, cash.MatchedCount, cash.UnmatchedCount));
     }
 
@@ -104,8 +104,7 @@ public class SpeedTests
     [Fact]
     public async Task SP3_The_PL_net_worth_starts_from_the_history_before_the_period()
     {
-        var b = await CreateAsync();
-        await b.FloatAsync(home: 0);
+        var b = await CreateAsync();   // no exchange float: no stock to revalue, so the check is available for any period
         b.Cash.Balance = 10_000; await b.Db.SaveChangesAsync();   // the till's opening, no posting
         var t = b.Transactions();
         Assert.True((await t.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 5_000, date: DaysAgo(40)))).Success);
