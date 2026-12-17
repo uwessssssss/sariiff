@@ -772,3 +772,28 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - Payouts to clients in four tests now come from a balance the client holds.
   - The two P&L tests expect the float's unsettled profit to stay 0 on client-account exchanges.
 - **Not done in this step** (audit groups 2–4): speed (H7–H9, M17–M22), design (H10, H11, M0, M23–M27), and security hardening (M9 except opening balances, M10–M12, the lows). M6 (cashiers see the exchange profit figures) is only partly done: the Settle Profit buttons are hidden.
+
+### 18 Dec: speed (audit group 2: H7–H9, M17–M22; owner: "Go")
+- **H7 (till statement):**
+  - The web till page opens on this month and asks the server for those dates, newest 1,000 lines per till. A note says how many older lines the period holds.
+  - The phone's till, bank and wallet statements open on this month, newest 300 lines, with a This month / All time switch.
+  - Statements take `?take=N` and return `TotalLines`. Opening, totals and closing still cover the whole period.
+  - New index: (CompanyId, SourceAccountType, Currency, TransactionDate).
+  - The perf test proved "this month" alone wasn't enough: a busy month was 6,000 lines and 882 KB. That's why `take` exists.
+- **H8 (reconciliation):** counts per account come from two grouped queries. A float transfer is counted once.
+- **H9 (web reports):** transactions and exchanges are fetched for the picked dates, filtered by the server, 500 a page. Before, they were fetched all-time, 200 a page, and filtered in the browser. The cards now total the picked period, not all time.
+- **M17 (P&L):** loads only postings and float movements from the period's start. Everything before is summed per account and currency by the database (change and first date). The last-posting check is one indexed lookup per till, bank or wallet.
+- **M18 (codes):** posting, exchange and expense codes skip the "highest code this year" sort once their counter row exists.
+- **M19 (client portal):**
+  - The ledger is built from a start date, with earlier postings summed by the database.
+  - The list builds only down to its page's oldest line, and the dashboard only its last 10.
+  - The receipt, statement, CSV and analytics are built from their own dates.
+  - Profile totals are summed by the database.
+- **M20 (dashboard):** the currencies in use come from one indexed "is there any?" per currency, not two DISTINCTs over the ledger. New indexes: (CompanyId, Currency), and (CompanyId, CounterCurrency) where it is not null.
+- **M21 (super admin):** new indexes on Transactions.TransactionDate and AuditLogs.CreatedAt.
+- **M22 (client pickers):** the web and phone posting forms load the first 50 clients. Typing at least 2 characters asks the server, and matches join the list already loaded.
+- **Migration `SpeedIndexes` (9th):** indexes only. The upgrade test checks all 5 indexes and 9 history entries.
+- **Tests:**
+  - .NET SP1–SP5 compare every number with the whole-history result, worked out by hand.
+  - Screens SPW1–SPW3 and SPP1 are proven to fail on 16bb9c1.
+  - The perf test times the new requests: this-month till statement (newest 1,000), report page of 500, monthly P&L, currencies, portal page 20, and client search.
