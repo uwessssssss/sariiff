@@ -17,6 +17,9 @@ import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '..
 type ModalType = 'none' | 'createBank' | 'createMpesa' | 'editBank' | 'editMpesa' | 'statement';
 type AccTab = 'cash' | 'bank' | 'mpesa';
 
+/** Newest statement lines loaded on the phone; the totals still cover the whole period. */
+const STATEMENT_LINES = 300;
+
 export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
   // Only the manager deletes an account (the server refuses a cashier too).
@@ -93,11 +96,11 @@ export default function AccountsScreen() {
     try {
       let res;
       if (type === 'cash') {
-        res = await api.getCashStatement(idOrCurrency as number, from, to);
+        res = await api.getCashStatement(idOrCurrency as number, from, to, STATEMENT_LINES);
       } else if (type === 'bank') {
-        res = await api.getBankStatement(idOrCurrency as string, from, to);
+        res = await api.getBankStatement(idOrCurrency as string, from, to, STATEMENT_LINES);
       } else {
-        res = await api.getMpesaStatement(idOrCurrency as string, from, to);
+        res = await api.getMpesaStatement(idOrCurrency as string, from, to, STATEMENT_LINES);
       }
       if (seq !== stmtSeq.current) return;
       if (res.success && res.data) {
@@ -385,6 +388,11 @@ export default function AccountsScreen() {
                   <Text style={[styles.loadingText, { color: colors.danger, marginTop: 8 }]}>{statement.error}</Text>
                 </View>
               ) : (<>
+                {(statement.totalLines ?? 0) > (statement.transactions?.length ?? 0) && (
+                  <Text accessibilityRole="text" style={{ color: '#B45309', fontSize: 12, marginBottom: spacing.sm }}>
+                    Newest {statement.transactions.length} of {statement.totalLines} lines shown. Totals cover all of them.
+                  </Text>
+                )}
                 <View style={[styles.stmtSummary, shadows.sm]}>
                   <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Account</Text><Text style={styles.stmtValue}>{statement.accountName || stmtTitle}</Text></View>
                   <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Opening Balance</Text><Text style={styles.stmtValue}>{formatCurrency(statement.openingBalance || 0, statement.currency)}</Text></View>

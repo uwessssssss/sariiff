@@ -26,7 +26,7 @@ suite(async () => {
     await m.api.fetchTransactions();
     const asked = server.requests.find((r) => r.url.includes("/api/cash/statement/"));
     const q = query(asked && asked.url);
-    expect(!!asked && q.get("startDate") === monthStart && q.get("endDate") === today, `asked: ${asked && asked.url}`);
+    expect(!!asked && q.get("startDate") === monthStart && q.get("endDate") === today && q.get("take") === "1000", `asked: ${asked && asked.url}`);
   });
 
   await proof("SPW2", "Reports ask the server for the picked dates, 500 a page (it pulled every transaction 200 at a time and filtered here)", async (expect) => {

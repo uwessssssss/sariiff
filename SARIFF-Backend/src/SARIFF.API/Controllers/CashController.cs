@@ -124,12 +124,13 @@ public class CashController : BaseApiController
         Currency currency, 
         [FromQuery] DateTime? startDate, 
         [FromQuery] DateTime? endDate,
-        [FromQuery] TransactionType? transactionType)
+        [FromQuery] TransactionType? transactionType,
+        [FromQuery] int? take = null)
     {
         if (!CompanyId.HasValue) return Unauthorized();
         
         // The money-in / money-out filter was dropped here (null), unlike bank and wallet statements.
-        var filter = new StatementFilterDto(startDate, endDate, currency, transactionType);
+        var filter = new StatementFilterDto(startDate, endDate, currency, transactionType, ClampTake(take));
         var result = await _cashService.GetStatementAsync(CompanyId.Value, currency, filter);
         return result.Success ? Ok(result) : NotFound(result);
     }

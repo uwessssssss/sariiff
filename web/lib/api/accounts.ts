@@ -234,11 +234,14 @@ export async function getCashAccountStatement(
   currency: number,
   startDate?: string,
   endDate?: string,
+  /** Only the newest lines (the response's totalLines says how many the period has). */
+  take?: number,
 ): Promise<ApiResponse<any>> {
   let url = `/api/cash/statement/${currency}`;
   const params = new URLSearchParams();
   if (startDate) params.append("startDate", startDate);
   if (endDate) params.append("endDate", endDate);
+  if (take) params.append("take", String(take));
   if (params.toString()) url += `?${params.toString()}`;
   return apiRequest(url);
 }

@@ -95,7 +95,7 @@ async function pool(n, workers, fn) {
     ["Client portal statement PDF", CT, "/api/portal/statement/pdf"],
     ["Client portal analytics", CT, "/api/portal/analytics"],
     // 18 Dec 2026 (audit group 2, speed): what the screens ask for now.
-    ["Till statement, this month (the till page opens on it)", T, `/api/cash/statement/${UGX}?startDate=${monthStart}&endDate=${today}`],
+    ["Till statement, this month, newest 1,000 (the till page opens on it)", T, `/api/cash/statement/${UGX}?startDate=${monthStart}&endDate=${today}&take=1000`],
     ["Transactions report (month, 500 a page)", T, `/api/report/transactions?page=1&pageSize=500&startDate=${monthStart}&endDate=${today}`],
     ["Profit & loss (month)", T, `/api/report/profit-loss?from=${monthStart}&to=${today}`],
     ["Currencies in use (dashboard, every 60 s)", T, "/api/dashboard/currencies"],

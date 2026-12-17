@@ -139,4 +139,27 @@ public class SpeedTests
 
         Assert.Contains(cur.Currencies, c => c.Currency == Currency.EUR);
     }
+
+    // SP5 (H7) ------------------------------------------------------------------------------------
+    /// <summary>A till statement can carry only its newest lines; the opening, totals and closing
+    /// still cover the whole period, and it says how many lines the period has.</summary>
+    [Fact]
+    public async Task SP5_A_statement_sends_its_newest_lines_with_the_whole_periods_totals()
+    {
+        var b = await CreateAsync();
+        var t = b.Transactions();
+        for (var i = 1; i <= 5; i++)
+            Assert.True((await t.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 100m * i, date: DaysAgo(6 - i)))).Success);
+
+        var svc = new CashAccountService(b.Db);
+        var all = (await svc.GetStatementAsync(b.Co, Currency.KES, new StatementFilterDto(null, null, Currency.KES, null))).Data!;
+        var newest = (await svc.GetStatementAsync(b.Co, Currency.KES, new StatementFilterDto(null, null, Currency.KES, null, Take: 2))).Data!;
+
+        Assert.Equal((5, 5), (all.Transactions.Count, all.TotalLines));
+        Assert.Equal((2, 5), (newest.Transactions.Count, newest.TotalLines));
+        Assert.Equal(all.Transactions.Take(2).Select(l => l.Amount), newest.Transactions.Select(l => l.Amount));   // 500, 400
+        Assert.Equal((all.OpeningBalance, all.ClosingBalance, all.TotalDebit, all.TotalCredit),
+            (newest.OpeningBalance, newest.ClosingBalance, newest.TotalDebit, newest.TotalCredit));
+        Assert.Equal(1_500m, newest.TotalDebit);
+    }
 }
