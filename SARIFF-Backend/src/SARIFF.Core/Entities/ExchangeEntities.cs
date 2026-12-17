@@ -154,6 +154,12 @@ public class ExchangeTransaction : BaseEntity
     // If from client account - linked transactions
     public Guid? ClientSourceTransactionId { get; set; }
     public Guid? ClientDestTransactionId { get; set; }
+
+    // Whether this exchange's profit sits in the float's settleable profit (KesProfit).
+    // A cash exchange: yes, the money crossed the counter into the float. A client-account
+    // exchange: no (17 Dec 2026), its spread is in what the bureau owes the client, so Settle
+    // Profit must not pay it out of float cash. Older rows are true until the correction runs.
+    public bool ProfitInFloat { get; set; } = true;
 }
 
 /// <summary>

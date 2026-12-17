@@ -1118,6 +1118,9 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<bool>("ProfitInFloat")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("ProfitCurrency")
                         .HasColumnType("integer");
 
@@ -2428,6 +2431,9 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowCredit")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("BalanceKES")
                         .HasPrecision(18, 2)

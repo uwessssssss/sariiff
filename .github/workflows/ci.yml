@@ -233,6 +233,18 @@ jobs:
           git fetch --depth=1 origin 553eeb8b9e24ed5faf45e171e59cc37ad089ccf5
           mkdir -p "$RUNNER_TEMP/before8" && git archive FETCH_HEAD web | tar -x -C "$RUNNER_TEMP/before8"
           node SARIFF-Backend/tests/screens/correction-web.test.js "$RUNNER_TEMP/before8/web" "$PWD/web" --expect-fail
+      - name: Screen tests, 17 Dec money guards (every one must pass)
+        if: success() || failure()
+        run: |
+          node SARIFF-Backend/tests/screens/money-guards-web.test.js "$PWD/web"
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/money-guards-phone.test.js "$PWD/sariff-mobile/src" "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin 0915d3d0d00dc6138d02d167b0003ebe9e34a3c5
+          mkdir -p "$RUNNER_TEMP/before9" && git archive FETCH_HEAD web sariff-mobile/src | tar -x -C "$RUNNER_TEMP/before9"
+          node SARIFF-Backend/tests/screens/money-guards-web.test.js "$RUNNER_TEMP/before9/web" "$PWD/web" --expect-fail
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/money-guards-phone.test.js "$RUNNER_TEMP/before9/sariff-mobile/src" "$PWD/web" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04

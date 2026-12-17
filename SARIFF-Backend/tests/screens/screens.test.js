@@ -132,7 +132,8 @@ suite(async () => {
 
   await proof("W46c", "Expense delete: says a reversal is posted, not a permanent delete", (expect) => {
     const { DeleteModal } = app("components/office/expenses/sections/DeleteModal");
-    const t = text(DeleteModal({ vm: vm({ showDeleteModal: true, isDeleting: false, expenseToDelete: { description: "Fuel", reference: "EXP-1", currency: "UGX", amount: 5000 } }) }));
+    // Mounted: the pop-up keeps its own state since 17 Dec 2026 (the reason for the deletion).
+    const t = text(mount(DeleteModal, { vm: vm({ showDeleteModal: true, isDeleting: false, expenseToDelete: { description: "Fuel", reference: "EXP-1", currency: "UGX", amount: 5000 } }) }).tree);
     expect(/reversal entry is posted/i.test(t), `wording: ${t.slice(0, 300)}`);
     expect(!/permanently deleted/i.test(t), "still says permanently deleted");
   });

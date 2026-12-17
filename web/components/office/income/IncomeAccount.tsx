@@ -8,7 +8,7 @@ import {
   getCashAccounts, getClients, getIncomeAccounts, getIncomeStatement, getIncomeSummary, getMpesaAgents, recordIncome, updateIncomeAccount,
   type IncomeAccountDto, type IncomeCurrencyDto, type IncomeStatementDto, type IncomeStatementLineDto,
 } from "@/lib/api";
-import { PinModal, checkPinStatus } from "@/components/ui/PinModal";
+import { usePinGate } from "@/lib/usePinGate";
 import { useAllowedCurrencies } from "@/lib/useBaseCurrency";
 
 /** "1,500.50" → 1500.5; empty or anything else → NaN. */
@@ -24,20 +24,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const monthStart = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`; };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-
-/** Ask for the transaction PIN when the bureau has one, then run the action. */
-function usePinGate() {
-  const [pending, setPending] = useState<null | (() => void)>(null);
-  const gate = async (action: () => void) => {
-    const pin = await checkPinStatus();
-    if (pin.isEnabled && pin.hasPin) setPending(() => action);
-    else action();
-  };
-  const modal = (
-    <PinModal isOpen={!!pending} onClose={() => setPending(null)} onVerified={() => { const a = pending; setPending(null); a?.(); }} title="Enter Transaction PIN" />
-  );
-  return { gate, modal };
-}
 
 /**
  * Income other than from exchange, in income accounts the bureau names itself.

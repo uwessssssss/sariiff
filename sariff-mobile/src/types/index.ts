@@ -120,6 +120,8 @@ export interface UserInfoDto {
 export interface ClientDto {
   /** Linked to a phone login (one login, several bureaus). */
   phoneLoginLinked?: boolean;
+  /** The manager allows this client to go below zero (a credit client). */
+  allowCredit?: boolean;
   id: string;
   code: string;
   fullName: string;

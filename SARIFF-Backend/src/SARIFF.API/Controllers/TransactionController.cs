@@ -25,6 +25,11 @@ public class TransactionController : BaseApiController
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var result = await _transactionService.CreateAsync(CompanyId.Value, UserId.Value, dto);
         await PinOutcomeAsync(db, result.Success);
+        // A cashier's two-currency posting more than 2% off today's rates: the manager hears of it.
+        if (result.Success && dto.CounterCurrency is { } cc && cc != dto.Currency && dto.CounterAmount is { } ca
+            && await TransactionService.RateGapPercentAsync(db, CompanyId.Value, dto.Amount, dto.Currency, ca, cc) is { } gap)
+            await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().OwnRateAsync(CompanyId.Value, UserId.Value,
+                "two-currency posting", gap, $"posted {CurrencyInfo.Code(dto.Currency)} {dto.Amount:N2} against {CurrencyInfo.Code(cc)} {ca:N2} ({result.Data?.Code})");
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

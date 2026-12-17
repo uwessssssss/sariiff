@@ -125,6 +125,12 @@ public partial class TransactionService
             if (IsAssetAccount(transaction.DestAccountType) && reversedDestBalance < 0)
                 return new ApiResponse<bool>(false,
                     $"Can't reverse {transaction.Code}: the {AccountLabel(transaction.DestAccountType)} would go below zero (balance {counterCurrency} {currentDestBalance.Value:N2}, reversal needs {counterAmount:N2}). Move money back into it first.", false);
+            // Nor a client, unless the manager allows them credit: reversing a deposit the client
+            // already withdrew would leave them owing the bureau (owner, 17 Dec 2026).
+            if (await ClientCreditRefusalAsync(companyId, transaction.SourceAccountType, transaction.SourceAccountId, primaryCurrency, currentSourceBalance.Value, reversedSourceBalance) is { } srcCredit)
+                return new ApiResponse<bool>(false, $"Can't reverse {transaction.Code}: {srcCredit}", false);
+            if (await ClientCreditRefusalAsync(companyId, transaction.DestAccountType, transaction.DestAccountId, counterCurrency, currentDestBalance.Value, reversedDestBalance) is { } dstCredit)
+                return new ApiResponse<bool>(false, $"Can't reverse {transaction.Code}: {dstCredit}", false);
 
             // Generate new code for reversal
             var reversalCode = await CodeGenerator.GenerateTransactionCodeAsync(_context, companyId);

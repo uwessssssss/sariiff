@@ -665,7 +665,12 @@ public class StatementHelper
                 Credit = g.Sum(t => t.TransactionType == TransactionType.Debit ? 0m : t.Amount),
             }).ToListAsync();
 
-        var dst = await q.Where(t => t.DestAccountType == accountType && ids.Contains(t.DestAccountId))
+        // A single-account posting (source and destination the same account: a float transfer,
+        // a client-account exchange leg) moves that balance once, on its source leg. Counted on
+        // both legs it showed a bank that funded the float with net movement 100,000 while it
+        // held 60,000 (audit, 16 Dec 2026). CashTotalsAsync already left these out.
+        var dst = await q.Where(t => t.DestAccountType == accountType && ids.Contains(t.DestAccountId)
+                                     && !(t.SourceAccountType == accountType && t.SourceAccountId == t.DestAccountId))
             .GroupBy(t => new { Id = t.DestAccountId, Cur = t.CounterCurrency ?? t.Currency })
             .Select(g => new
             {

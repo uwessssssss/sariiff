@@ -155,7 +155,8 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   const exp2 = await api("POST", "/api/expense", T, { categoryId: cat.data?.id, description: "Generator fuel", vendorPayee: "Shell Kampala", amount: 85000, currency: UGX, paymentMethod: 1, paymentAccountType: Acc.Bank, paymentAccountId: BANK, reference: "FUEL-3", expenseDate: new Date().toISOString() });
   check("Second expense (from bank) accepted", exp2.success, exp2.message);
   if (exp?.data?.id)
-    await op("Delete the rent expense (reversal)", () => api("DELETE", `/api/expense/${exp.data.id}`, T),
+    // A deletion is a reversal: it takes a reason since 17 Dec 2026 (the manager is told why).
+    await op("Delete the rent expense (reversal)", () => api("DELETE", `/api/expense/${exp.data.id}?reason=${encodeURIComponent("entered twice")}`, T),
       [{ label: "till", read: () => bal.cash(TILL), delta: 20000 }]);
   // ---------- income accounts the bureau names itself, on the real database (20 Nov; no tax)
   const made = async (name) => (await api("POST", "/api/income/accounts", T, { name }))?.data?.id

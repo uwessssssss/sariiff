@@ -111,7 +111,23 @@ public class ExchangeController : BaseApiController
         // No blanket "USD needs a rate" rule here: dollars already held in a USD till/bank move
         // into the float as they are. The service asks for a rate only when the float currency
         // is being BOUGHT with home-currency money.
+        // A purchase rate sets what the stock cost, so it sets the profit: a rate like any other,
+        // refused to a cashier while the manager has locked the rate, and reported when far off.
+        var alerts = HttpContext.RequestServices.GetRequiredService<ManagerAlerts>();
+        (decimal Buy, decimal Sell)? board = null;
+        if (dto.PurchaseRate.HasValue)
+        {
+            if (await alerts.RateRefusalAsync(CompanyId.Value, UserId.Value) is { } locked)
+                return BadRequest(new ApiResponse<object>(false, locked, null));
+            board = await alerts.CurrentRateAsync(CompanyId.Value, dto.Currency);
+        }
         var result = await _exchangeService.FundFloatAsync(CompanyId.Value, UserId.Value, dto);
+        if (result.Success && dto.PurchaseRate is { } pr && board is { } b && b.Buy > 0 && b.Sell > 0)
+        {
+            var mid = (b.Buy + b.Sell) / 2m;
+            await alerts.OwnRateAsync(CompanyId.Value, UserId.Value, "float purchase rate", Math.Abs(pr - mid) / mid * 100m,
+                $"funded the float with {CurrencyInfo.Code(dto.Currency)} {dto.Amount:N2} bought at {pr:0.####} (mid {mid:0.####})");
+        }
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -127,6 +143,9 @@ public class ExchangeController : BaseApiController
             return BadRequest(new ApiResponse<object>(false, "Amount must be greater than 0", null));
 
         var result = await _exchangeService.WithdrawFloatAsync(CompanyId.Value, UserId.Value, dto);
+        // Cashiers may withdraw (they need to during the day); the manager hears of every one.
+        if (result.Success)
+            await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().FloatWithdrawnAsync(CompanyId.Value, UserId.Value, dto.Currency, dto.Amount, dto.Notes);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -134,6 +153,7 @@ public class ExchangeController : BaseApiController
     /// Settle accumulated profit to another account
     /// </summary>
     [HttpPost("float/settle-profit")]
+    [Authorize(Policy = "ManagerOnly")]   // owner, 17 Dec 2026: moving profit out is the manager's call
     public async Task<IActionResult> SettleProfit([FromBody] SettleProfitDto dto)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
@@ -172,9 +192,30 @@ public class ExchangeController : BaseApiController
         if (dto.ClientId == Guid.Empty)
             return BadRequest(new ApiResponse<object>(false, "Client is required", null));
 
+        // A negotiated rate is a rate change for one trade: refused to a cashier while the manager
+        // has locked the rate, and reported when far from the board (a cashier sold at 119 while
+        // locked at 128/132, audit 16 Dec 2026).
+        var alerts = HttpContext.RequestServices.GetRequiredService<ManagerAlerts>();
+        var foreign = dto.ForeignCurrency ?? Currency.USD;
+        (decimal Buy, decimal Sell)? board = null;
+        if (dto.CustomRate.HasValue)
+        {
+            if (await alerts.RateRefusalAsync(CompanyId.Value, UserId.Value) is { } locked)
+                return BadRequest(new ApiResponse<object>(false, locked, null));
+            board = await alerts.CurrentRateAsync(CompanyId.Value, foreign);
+        }
+
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var result = await _exchangeService.CreateExchangeAsync(CompanyId.Value, UserId.Value, dto);
         await PinOutcomeAsync(db, result.Success);
+        if (result.Success && dto.CustomRate is { } custom && board is { } b)
+        {
+            var buys = dto.Direction == ExchangeDirection.ForeignToKes;
+            var standard = buys ? b.Buy : b.Sell;
+            if (standard > 0)
+                await alerts.OwnRateAsync(CompanyId.Value, UserId.Value, $"{CurrencyInfo.Code(foreign)} {(buys ? "buy" : "sell")} rate", Math.Abs(custom - standard) / standard * 100m,
+                    $"{(buys ? "bought" : "sold")} {CurrencyInfo.Code(foreign)} at {custom:0.####} instead of {standard:0.####} ({result.Data?.Code})");
+        }
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -344,6 +385,7 @@ public class ExchangeController : BaseApiController
     /// Update alert thresholds
     /// </summary>
     [HttpPut("alerts/thresholds")]
+    [Authorize(Policy = "ManagerOnly")]   // the large-transaction limit is a control on cashiers (owner, 17 Dec 2026)
     public async Task<IActionResult> UpdateAlertThresholds([FromBody] UpdateAlertThresholdsDto dto)
     {
         if (!CompanyId.HasValue) return Unauthorized();

@@ -116,14 +116,28 @@ public class ExpenseController : BaseApiController
     /// FIXED: Now passes UserId for proper audit trail and reversal tracking
     /// </summary>
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id, [FromQuery] string? reason, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
-        
+
+        // Deleting an expense puts the money back where it was paid from: a reversal like any
+        // other, so it takes a reason and the PIN, and the manager hears of it (audit, 16 Dec 2026).
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3)
+            return BadRequest(new ApiResponse<object>(false, "Say why the expense is being deleted.", null));
+        if (reason.Trim().Length > 500)
+            return BadRequest(new ApiResponse<object>(false, "Keep the reason under 500 characters.", null));
+        if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
+
         _logger.LogInformation("Deleting expense {Id} for company {CompanyId} by user {UserId}", 
             id, CompanyId.Value, UserId.Value);
-        
-        var result = await _expenseService.DeleteAsync(CompanyId.Value, id, UserId.Value);
+
+        var before = await db.Expenses.AsNoTracking().Where(e => e.Id == id && e.CompanyId == CompanyId.Value)
+            .Select(e => new { e.Code, e.Currency, e.Amount }).FirstOrDefaultAsync();
+        var result = await _expenseService.DeleteAsync(CompanyId.Value, id, UserId.Value, reason.Trim());
+        await PinOutcomeAsync(db, result.Success);
+        if (result.Success && before != null)
+            await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>()
+                .ExpenseDeletedAsync(CompanyId.Value, UserId.Value, id, before.Code, before.Currency, before.Amount, reason);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 }

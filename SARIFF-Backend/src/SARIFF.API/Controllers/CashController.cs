@@ -30,6 +30,8 @@ public class CashController : BaseApiController
     public async Task<IActionResult> Create([FromBody] CreateCashAccountDto dto)
     {
         if (!CompanyId.HasValue) return Unauthorized();
+        // An opening balance is money on the books from nothing: the manager's call (audit, 16 Dec 2026).
+        if (IsCashier && dto.OpeningBalance != 0) return ManagerOnlyResult("open an account with a balance");
 
         _logger.LogInformation("Creating cash account for company {CompanyId}, currency {Currency}, opening balance {Balance}",
             CompanyId.Value, dto.Currency, dto.OpeningBalance);
@@ -75,13 +77,16 @@ public class CashController : BaseApiController
     /// NEW: Update cash account (opening balance)
     /// </summary>
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateCashAccountDto dto)
+    [Authorize(Policy = "ManagerOnly")]   // it restates the till's cash: a cashier could hide a shortage (audit, 16 Dec 2026)
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateCashAccountDto dto, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue) return Unauthorized();
+        if (dto.OpeningBalance.HasValue && await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
 
         _logger.LogInformation("Updating cash account {Id} for company {CompanyId}", id, CompanyId.Value);
 
         var result = await _cashService.UpdateAsync(CompanyId.Value, id, dto);
+        await PinOutcomeAsync(db, result.Success);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

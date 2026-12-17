@@ -11,6 +11,8 @@ const editVm = (extra) => vm({ showEditModal: true, selectedClient: client, home
 
 suite(async () => {
   await signedInBureau(UGX);
+  // The edit screen asks who is signed in (17 Dec 2026: a cashier can't change a client's phone or credit): the manager here.
+  world.context = { user: { staffRole: null } };
 
   await proof("W67", "Edit client: an emptied email box removes the email (it was sent as 'no change')", async (expect) => {
     server.reply(() => ({ ...client, email: null }));

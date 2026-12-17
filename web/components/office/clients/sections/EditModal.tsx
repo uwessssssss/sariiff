@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { type ClientManagementVM } from "../useClientManagement";
 import { BalanceAlertsPanel } from "./BalanceAlertsPanel";
 import { confirmAction } from "@/lib/confirm";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 
 const inputClass =
   "rounded-lg w-full px-4 py-3 bg-white border border-slate-200 text-slate-900 font-medium placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all";
@@ -16,6 +18,8 @@ const inputClass =
 export function EditModal({ vm }: { vm: ClientManagementVM }) {
   const { allowedCurrencies, editFormData, fetchClients, handleUpdateClient, homeCurrency, isSubmitting, samples, selectedClient, setEditFormData, setSelectedClient, setShowConvertModal, setShowDeleteConfirm, setShowEditModal, showEditModal } = vm;
   const [tab, setTab] = useState<"details" | "alerts">("details");
+  // The login phone and credit are the manager's: a new phone plus a new password hands over the account.
+  const isManager = !isCashierRole(useAuth().user);
   const open = !!(showEditModal && selectedClient);
   useEffect(() => { if (open) setTab("details"); }, [open, selectedClient?.id]);
   // Escape closes, as on every other office dialog.
@@ -34,8 +38,11 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
     email: selectedClient.email || "",
     idPassport: selectedClient.idPassport || "",
     isActive: selectedClient.isActive !== false,
+    allowCredit: selectedClient.allowCredit === true,
   };
-  const changed = (Object.keys(original) as (keyof typeof original)[]).filter((k) => (editFormData as any)[k] !== original[k]);
+  // Credit unset in the form means "as it is" (off unless the client has it).
+  const changed = (Object.keys(original) as (keyof typeof original)[]).filter((k) =>
+    k === "allowCredit" ? (editFormData.allowCredit === true) !== original.allowCredit : (editFormData as any)[k] !== original[k]);
   const numberChanged = (editFormData.whatsAppNumber || "").trim() !== original.whatsAppNumber;
   const nameMissing = !(editFormData.fullName || "").trim();
   const numberMissing = !(editFormData.whatsAppNumber || "").trim();
@@ -125,8 +132,10 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
                     <div>
                       <label htmlFor="edit-whatsApp" className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-slate-700"><Phone className="w-4 h-4 text-slate-500" />WhatsApp number</label>
                       <input id="edit-whatsApp" type="tel" value={editFormData.whatsAppNumber ?? ""} onChange={(e) => set("whatsAppNumber", e.target.value)}
-                        placeholder={samples.phoneCompact} aria-invalid={numberMissing} className={`${inputClass} ${numberMissing ? "border-red-400" : ""}`} />
+                        readOnly={!isManager} aria-describedby={isManager ? undefined : "edit-whatsApp-note"}
+                        placeholder={samples.phoneCompact} aria-invalid={numberMissing} className={`${inputClass} ${numberMissing ? "border-red-400" : ""} ${isManager ? "" : "bg-slate-100 text-slate-600"}`} />
                       {numberMissing && <p className="mt-1 text-xs text-red-600">A WhatsApp number is required</p>}
+                      {!isManager && <p id="edit-whatsApp-note" className="mt-1 text-xs text-slate-500">Only the manager can change a client&apos;s number.</p>}
                     </div>
                     <div>
                       <label htmlFor="edit-email" className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-slate-700"><Mail className="w-4 h-4 text-slate-500" />Email <span className="font-normal text-slate-500">(optional)</span></label>
@@ -159,6 +168,24 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
                       onClick={() => set("isActive", editFormData.isActive === false)}
                       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${editFormData.isActive !== false ? "bg-emerald-600" : "bg-slate-300"}`}>
                       <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editFormData.isActive !== false ? "left-[22px]" : "left-0.5"}`} />
+                    </button>
+                  </div>
+
+                  {/* Credit: may the client owe the bureau? Off: a withdrawal, reversal or void that would take them below zero is refused */}
+                  <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">Allow credit</p>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        {editFormData.allowCredit
+                          ? "This client may go below zero: they can owe the bureau."
+                          : "The balance can't go below zero: a withdrawal, reversal or void that would leave the client owing the bureau is refused."}
+                        {!isManager && " Only the manager can change this."}
+                      </p>
+                    </div>
+                    <button type="button" role="switch" aria-checked={editFormData.allowCredit === true} aria-label="Allow credit" disabled={!isManager}
+                      onClick={() => set("allowCredit", !editFormData.allowCredit)}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${editFormData.allowCredit ? "bg-amber-600" : "bg-slate-300"}`}>
+                      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editFormData.allowCredit ? "left-[22px]" : "left-0.5"}`} />
                     </button>
                   </div>
 

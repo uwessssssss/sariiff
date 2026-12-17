@@ -229,8 +229,9 @@ public class TransactionPostingTests
     {
         var b = await CreateAsync();
         b.Cash.Balance = 9_000; await b.Db.SaveChangesAsync();
+        // As the Expenses service posts it (the general posting screen refuses expense accounts since 17 Dec 2026).
         var r = await b.Transactions().CreateAsync(b.Co, b.UserId,
-            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, b.Rent.Id, 4_000));
+            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, b.Rent.Id, 4_000), ledgerAccounts: true);
         Assert.True(r.Success, r.Message);
         Assert.Equal(5_000m, b.Cash.Balance);
         Assert.Equal("Rent", r.Data!.DestAccountName);
@@ -388,7 +389,7 @@ public class TransactionReversalTests
         var svc = b.Transactions();
         var t = (await svc.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Bank, b.Bank.Id, AccountType.Cash, b.Cash.Id, 2_000))).Data!;
         // the 2,000 has since left the till
-        await svc.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, b.Rent.Id, 1_500));
+        Assert.True((await svc.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, b.Rent.Id, 1_500), ledgerAccounts: true)).Success);
         var r = await svc.DeleteAsync(b.Co, t.Id, b.UserId, Why);
         Assert.False(r.Success);
         Assert.Contains("would go below zero", r.Message);

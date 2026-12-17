@@ -22,6 +22,9 @@ public class ClientController : BaseApiController
     public async Task<IActionResult> Create([FromBody] CreateClientDto dto)
     {
         if (!CompanyId.HasValue) return Unauthorized();
+        // An opening balance is money the bureau owes from nothing: the manager's call.
+        if (IsCashier && (dto.OpeningBalanceKES != 0 || dto.OpeningBalanceUSD != 0 || dto.OpeningBalanceHome != 0))
+            return ManagerOnlyResult("give a new client an opening balance");
         var result = await _clientService.CreateAsync(CompanyId.Value, dto);
         return result.Success ? Ok(result) : BadRequest(result);
     }
@@ -43,9 +46,21 @@ public class ClientController : BaseApiController
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateClientDto dto)
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateClientDto dto, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue) return Unauthorized();
+        if (IsCashier)
+        {
+            // The login phone and credit are the manager's: a new phone plus a new password handed a
+            // client's account (and money) to whoever holds that phone (audit, 16 Dec 2026).
+            var now = await db.Users.AsNoTracking().Where(u => u.Id == id && u.CompanyId == CompanyId.Value)
+                .Select(u => new { u.WhatsAppNumber, u.AllowCredit }).FirstOrDefaultAsync();
+            if (now != null && !string.IsNullOrWhiteSpace(dto.WhatsAppNumber)
+                && PhoneDigits(dto.WhatsAppNumber) != PhoneDigits(now.WhatsAppNumber))
+                return ManagerOnlyResult("change a client's phone number");
+            if (now != null && dto.AllowCredit.HasValue && dto.AllowCredit.Value != now.AllowCredit)
+                return ManagerOnlyResult("allow a client credit");
+        }
         var result = await _clientService.UpdateAsync(CompanyId.Value, id, dto);
         return result.Success ? Ok(result) : BadRequest(result);
     }
@@ -59,6 +74,7 @@ public class ClientController : BaseApiController
     }
 
     [HttpPost("{id:guid}/reset-password")]
+    [Authorize(Policy = "ManagerOnly")]   // a new password hands over the client's account (audit, 16 Dec 2026)
     public async Task<IActionResult> ResetPassword(Guid id, [FromBody] ResetClientPasswordDto dto)
     {
         if (!CompanyId.HasValue) return Unauthorized();
@@ -130,5 +146,12 @@ public class ClientController : BaseApiController
         if (!CompanyId.HasValue) return Unauthorized();
         var result = await _clientService.GetLookupAsync(CompanyId.Value, search);
         return Ok(result);
+    }
+
+    /// <summary>The subscriber part of a phone (last 9 digits), so "0712…" and "+254712…" are the same number.</summary>
+    private static string PhoneDigits(string? phone)
+    {
+        var d = new string((phone ?? "").Where(char.IsDigit).ToArray());
+        return d.Length > 9 ? d[^9..] : d;
     }
 }

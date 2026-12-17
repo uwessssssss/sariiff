@@ -3,10 +3,15 @@
 import { AlertTriangle, CheckCircle, Edit3, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { type CashAtHandVM } from "../useCashAtHand";
+import { usePinGate } from "@/lib/usePinGate";
 
 export function EditCashAccountSection({ vm }: { vm: CashAtHandVM }) {
   const { closeModal, formData, getCurrencyName, getCurrencySymbol, handleUpdateAccount, isSubmitting, modalType, selectedAccount, setFormData } = vm;
+  // It restates the till's cash: the manager's, with the PIN when the bureau has one.
+  const { gate, modal } = usePinGate();
   return (
+    <>
+    {modal}
     <AnimatePresence>
         {modalType === "edit" && selectedAccount && (
           <motion.div
@@ -149,7 +154,7 @@ export function EditCashAccountSection({ vm }: { vm: CashAtHandVM }) {
                   Cancel
                 </button>
                 <button
-                  onClick={handleUpdateAccount}
+                  onClick={() => gate(handleUpdateAccount)}
                   disabled={isSubmitting}
                   className="rounded-lg flex-1 px-4 py-3 bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
@@ -170,5 +175,6 @@ export function EditCashAccountSection({ vm }: { vm: CashAtHandVM }) {
           </motion.div>
         )}
       </AnimatePresence>
+    </>
   );
 }

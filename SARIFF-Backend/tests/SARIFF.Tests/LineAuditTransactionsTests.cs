@@ -79,16 +79,16 @@ public class LineAuditTransactionsTests
         var other = await CreateAsync();   // another bureau's category
 
         var unknown = await b.Transactions().CreateAsync(b.Co, b.UserId,
-            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, Guid.NewGuid(), 100));
+            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, Guid.NewGuid(), 100), ledgerAccounts: true);
         b.Db.Add(new ExpenseCategory { Id = other.Rent.Id, CompanyId = other.Co, Name = "Theirs" }); await b.Db.SaveChangesAsync();
         var theirs = await b.Transactions().CreateAsync(b.Co, b.UserId,
-            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, other.Rent.Id, 100));
+            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, other.Rent.Id, 100), ledgerAccounts: true);
 
         Assert.False(unknown.Success, "cash left the till against a category that does not exist");
         Assert.False(theirs.Success, "cash left the till against another bureau's category");
         Assert.Equal(1_000m, b.Cash.Balance);
         Assert.True((await b.Transactions().CreateAsync(b.Co, b.UserId,
-            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, b.Rent.Id, 100))).Success);
+            Posting(TransactionType.Credit, AccountType.Cash, b.Cash.Id, AccountType.Expense, b.Rent.Id, 100), ledgerAccounts: true)).Success);
     }
 
     // S1

@@ -399,7 +399,8 @@ public class ProfitLossTests
         var (b, ex) = await AccountExchangeAsync();
         Assert.Equal(100m, ex.Profit);
         var f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
-        Assert.Equal((0m, 1_000_000m, 100m), (f.UsdBalance, f.KesBalance, f.KesProfit));
+        // The spread is profit, but not float cash: Settle Profit can't pay it out (17 Dec 2026).
+        Assert.Equal((0m, 1_000_000m, 0m), (f.UsdBalance, f.KesBalance, f.KesProfit));
 
         var r = await Report(b);
         Assert.Equal(100m, r.TotalExchangeProfit);
@@ -429,6 +430,7 @@ public class ProfitLossTests
         var f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
         var row = b.Db.ExchangeTransactions.Single(e => e.Id == ex.Id);
         row.Profit = 0;                                    // the old code booked nothing on a buy
+        row.ProfitInFloat = true;                          // ...and put what it booked in the float's profit
         f.KesProfit = 0;
         f.UsdBalance = 100; f.UsdTotalCost = 12_900; f.UsdAverageCost = 129;
         f.KesBalance = 1_000_000 - 12_900;
@@ -454,7 +456,9 @@ public class ProfitLossTests
 
         Assert.True((await fx.CorrectAccountExchangesAsync(b.Co, apply: true, b.UserId)).Success);
         f = b.Db.ExchangeFloats.Single(x => x.CompanyId == b.Co);
-        Assert.Equal((0m, 1_000_000m, 100m), (f.UsdBalance, f.KesBalance, f.KesProfit));
+        // The spread is booked on the exchange, not in the float's settleable profit.
+        Assert.Equal((0m, 1_000_000m, 0m), (f.UsdBalance, f.KesBalance, f.KesProfit));
+        Assert.False(b.Db.ExchangeTransactions.Single(e => e.Id == ex.Id).ProfitInFloat);
         Assert.Equal(100m, b.Db.ExchangeTransactions.Single(e => e.Id == ex.Id).Profit);
         var r = await Report(b);
         Assert.True(r.NetWorth.Ok, $"{r.NetWorth.Message} | difference {r.NetWorth.Difference}");

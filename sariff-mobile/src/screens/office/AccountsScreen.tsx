@@ -333,7 +333,7 @@ export default function AccountsScreen() {
               <FormSection label="Currency">
               <ChipGroup options={currencyChips(allowedCurrenciesFor(base))} selected={bankCurrency} onSelect={setBankCurrency} />
               </FormSection>
-              <Input label="Opening Balance" value={openingBal} onChangeText={setOpeningBal} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
+              {!isCashier && <Input label="Opening Balance" value={openingBal} onChangeText={setOpeningBal} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />}
               <Button title="Create Bank Account" onPress={handleCreateBank} loading={formLoading} icon="checkmark-circle-outline" size="lg" />
             </>)}
             {modal === 'createMpesa' && (<>
@@ -348,7 +348,7 @@ export default function AccountsScreen() {
               <Input label="Phone Number *" value={agentPhone} onChangeText={setAgentPhone} icon="call-outline" placeholder={base === Currency.UGX ? "+256..." : "+254..."} keyboardType="phone-pad" />
               <Input label="Agent Number *" value={agentNumber} onChangeText={setAgentNumber} icon="keypad-outline" placeholder="123456" />
               <Input label="Store Number" value={storeNumber} onChangeText={setStoreNumber} icon="storefront-outline" placeholder="789012" />
-              <Input label={`Opening Balance (${currencyCode(walletCurrency(provider, base))})`} value={mpesaOpenBal} onChangeText={setMpesaOpenBal} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
+              {!isCashier && <Input label={`Opening Balance (${currencyCode(walletCurrency(provider, base))})`} value={mpesaOpenBal} onChangeText={setMpesaOpenBal} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />}
               <Button title="Create Mobile Money Agent" onPress={handleCreateMpesa} loading={formLoading} icon="checkmark-circle-outline" size="lg" />
             </>)}
             {modal === 'statement' && (<>
@@ -453,9 +453,10 @@ export default function AccountsScreen() {
         <FormSection label="Currency">
           <ChipGroup options={currencyChips(allowedCurrenciesFor(base))} selected={cashCurrency} onSelect={setCashCurrency} />
         </FormSection>
-        <FormSection label="Opening Balance">
+        {/* Opening balances are the manager's (the server refuses a cashier) */}
+        {!isCashier && <FormSection label="Opening Balance">
           <Input label="" value={cashOpenBal} onChangeText={setCashOpenBal} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
-        </FormSection>
+        </FormSection>}
         <ActionBtn title="Create Cash Account" onPress={handleCreateCash} loading={formLoading} icon="checkmark-circle-outline" gradient={['#D97706', '#F59E0B']} />
       </ModalSheet>
 

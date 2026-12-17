@@ -63,6 +63,7 @@ public class LineAuditAccountsTests
     public async Task A_new_posting_into_a_deactivated_bank_or_wallet_or_an_archived_client_is_refused()
     {
         var b = await FundedAsync();
+        b.Amina.BalanceKES = 1_000; await b.Db.SaveChangesAsync();   // the payout below comes out of what she holds
         var tx = b.Transactions();
         // Works while active (proves the posting itself is valid)...
         Assert.True((await tx.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Bank, b.Bank.Id, AccountType.Cash, b.Cash.Id, 100))).Success);

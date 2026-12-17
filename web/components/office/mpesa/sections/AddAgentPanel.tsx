@@ -1,12 +1,16 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 import { Currency, currencyCode, walletCurrency } from "@/lib/api";
 import { Hash, Loader2, Phone, Plus, Smartphone, User, Wallet, X, Zap } from "lucide-react";
 import { type MPesaAccountsVM } from "../useMPesaAccounts";
 
 export function AddAgentPanel({ vm }: { vm: MPesaAccountsVM }) {
   const { base, formData, handleCreateAgent, isSubmitting, networks, samples, setFormData, setShowAddAgent, showAddAgent } = vm;
+  // An opening balance is money on the books from nothing: the manager's (the server refuses a cashier).
+  const isManager = !isCashierRole(useAuth().user);
   return (
     <AnimatePresence>
       {showAddAgent && (
@@ -256,6 +260,8 @@ export function AddAgentPanel({ vm }: { vm: MPesaAccountsVM }) {
                           <input
                             type="number"
                             value={formData.openingBalance}
+                            disabled={!isManager}
+                            title={isManager ? undefined : "Only the manager can open an account with a balance"}
                             onChange={(e: any) =>
                               setFormData({
                                 ...formData,

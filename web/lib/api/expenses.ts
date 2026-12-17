@@ -116,8 +116,9 @@ export async function updateExpense(
     body: JSON.stringify(data),
   });
 }
-export async function deleteExpense(id: string): Promise<ApiResponse<boolean>> {
-  return apiRequest<boolean>(`/api/expense/${id}`, {
+/** Deleting an expense is a reversal: it takes a reason (and the PIN, when the bureau has one). */
+export async function deleteExpense(id: string, reason: string): Promise<ApiResponse<boolean>> {
+  return apiRequest<boolean>(`/api/expense/${id}?reason=${encodeURIComponent(reason.trim())}`, {
     method: "DELETE",
   });
 }

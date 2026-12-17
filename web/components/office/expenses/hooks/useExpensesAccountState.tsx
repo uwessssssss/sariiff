@@ -349,11 +349,11 @@ export function useExpensesAccountState() {
       setIsSubmitting(false);
     }
   };
-  const handleDeleteExpense = async () => {
-    if (!expenseToDelete) return;
+  const handleDeleteExpense = async (reason: string) => {
+    if (!expenseToDelete || reason.trim().length < 3) return;
     setIsDeleting(true);
     try {
-      const response = await deleteExpense(expenseToDelete.id);
+      const response = await deleteExpense(expenseToDelete.id, reason);
       if (response.success) {
         toast.success(
           `Expense deleted! ${

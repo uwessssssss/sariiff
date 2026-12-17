@@ -187,8 +187,48 @@ const { check, done } = reporter("REQUIREMENTS");
     const lock = await api("PUT", "/api/staff/rate-lock", UG, { locked: true });
     const refused = await api("POST", "/api/exchange/rate", CA, { buyRate: 3900, sellRate: 3950, foreignCurrency: Cur.USD });
     check("The manager locks the rate: the cashier is refused", lock.success === true && refused.success === false && /locked/i.test(refused.message || ""), refused.message);
+    // A negotiated rate is a rate change for one trade: refused too while locked (audit H4, 16 Dec 2026).
+    const lockedCustom = await api("POST", "/api/exchange/transaction", CA, { clientId: null, exchangeType: 0, direction: 0, amount: 10, customRate: 3600, clientIdNumber: null, clientName: "Walk-in", notes: null, foreignCurrency: Cur.USD });
+    check("…and so is her own rate on a trade while the rate is locked", lockedCustom.success === false && /locked/i.test(lockedCustom.message || ""), lockedCustom.message);
     await api("PUT", "/api/staff/rate-lock", UG, { locked: false });
     await api("POST", "/api/exchange/rate", UG, { buyRate: 3650, sellRate: 3700, foreignCurrency: Cur.USD });   // back for the suites after this
+
+    // ---------- money guards (audit of 16 Dec 2026; owner's decisions of 17 Dec)
+    const tillBefore = (await api("GET", `/api/cash/${till?.id}`, UG)).data;
+    const phoneBefore = (await api("GET", `/api/client/${S.client.id}`, UG)).data?.whatsAppNumber;
+    for (const [what, method, path, body] of [
+      ["change a till's opening balance (H1)", "PUT", `/api/cash/${till?.id}`, { openingBalance: Math.max(0, (tillBefore?.openingBalance ?? 0) - 100) }],
+      ["settle profit (M3)", "POST", "/api/exchange/float/settle-profit", { currency: Cur.UGX, amount: 1, destinationType: 0, destinationAccountId: till?.id, notes: null }],
+      ["change the large-transaction limit (M3)", "PUT", "/api/exchange/alerts/thresholds", { lowKesThreshold: 1, lowUsdThreshold: 1, largeTransactionThreshold: 999999999 }],
+      ["set a client's password (M1)", "POST", `/api/client/${S.client.id}/reset-password`, { newPassword: "Taken#2026" }],
+      ["change a client's phone (M1)", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: "+256701234999", idPassport: null, isActive: null }],
+      ["allow a client credit (M16)", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: true }],
+      ["create a balance-alert rule (M8)", "POST", "/api/balance-alerts", { clientId: S.client.id, currency: Cur.UGX, direction: 0, threshold: 1, notifyAllOfficeUsers: true }],
+      ["open a bank account with a balance", "POST", "/api/bank", { bankName: "Cashier Bank", accountNumber: "CB-1", accountName: "X", branchCode: null, currency: Cur.UGX, openingBalance: 5000000 }],
+    ]) {
+      const r = await api(method, path, CA, body);
+      check(`A cashier can't ${what}`, r.status === 403, `${r.status} ${r.message || ""}`);
+    }
+    const tillAfter = (await api("GET", `/api/cash/${till?.id}`, UG)).data;
+    check("…and the till, the client's phone and credit are as they were", tillAfter?.balance === tillBefore?.balance && tillAfter?.openingBalance === tillBefore?.openingBalance, JSON.stringify({ before: tillBefore?.balance, after: tillAfter?.balance }));
+    const clientNow = (await api("GET", `/api/client/${S.client.id}`, UG)).data;
+    check("…(the client keeps the phone and has no credit)", clientNow?.whatsAppNumber === phoneBefore && clientNow?.allowCredit === false, JSON.stringify({ phone: clientNow?.whatsAppNumber, credit: clientNow?.allowCredit }));
+    const sameClient = await api("PUT", `/api/client/${S.client.id}`, CA, { fullName: clientNow?.fullName, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null });
+    check("A cashier still edits a client's other details", sameClient.success === true, sameClient.message);
+    const credit = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: true });
+    const creditOff = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: false });
+    check("The manager allows a client credit, and takes it away", credit.data?.allowCredit === true && creditOff.data?.allowCredit === false, `${credit.message} / ${creditOff.message}`);
+
+    // A float withdrawal: allowed, and the manager hears of it (owner, 17 Dec 2026).
+    const funded = await api("POST", "/api/exchange/float/fund", UG, { currency: Cur.UGX, amount: 1000, sourceType: 0, sourceAccountId: till?.id, purchaseRate: null, notes: "Guard test" });
+    const withdrew = await api("POST", "/api/exchange/float/withdraw", CA, { currency: Cur.UGX, amount: 1000, destinationType: 0, destinationAccountId: till?.id, notes: "Guard test" });
+    await new Promise((r) => setTimeout(r, 300));
+    const floatAlert = list((await api("GET", "/api/staff/alerts", UG)).data?.items).find((x) => x.kind === "Float");
+    check("A cashier withdraws from the float, and the manager gets an alert", funded.success === true && withdrew.success === true && /Grace Nakato withdrew UGX 1,000/.test(floatAlert?.title || ""), `${funded.message} / ${withdrew.message} / ${floatAlert?.title}`);
+
+    // Deleting an expense is a reversal: it needs a reason.
+    const noReason = await api("DELETE", `/api/expense/${exps[0]?.id ?? "00000000-0000-0000-0000-000000000000"}`, CA);
+    check("An expense can't be deleted without a reason (M5)", noReason.success === false && /why/i.test(noReason.message || ""), `${noReason.status} ${noReason.message}`);
 
     // Switched off: out on the next request, and billing still counts her this month.
     const offStaff = await api("PUT", `/api/staff/${hired.data.id}`, UG, { isActive: false });

@@ -178,6 +178,7 @@ public class ClientPortalTests
     public async Task Analytics_and_the_dashboard_count_other_currencies_received_on_the_counter_side()
     {
         var b = await CreateAsync(Currency.UGX);
+        b.Baraka.BalanceKES = 1_000; await b.Db.SaveChangesAsync();   // he has it (no client goes below zero without credit)
         // Baraka pays KES 1,000 out of his account; Amina's account is credited UGX 28,000.
         var r = await b.Transactions().CreateAsync(b.Co, b.UserId,
             Posting(TransactionType.Debit, AccountType.Client, b.Baraka.Id, AccountType.Client, b.Amina.Id, 1_000, Currency.KES,
@@ -202,6 +203,7 @@ public class ClientPortalTests
     {
         // "Balance Growth: 6-month trend" drew today's balance for every month: a flat line.
         var b = await CreateAsync(Currency.UGX);
+        b.Baraka.BalanceKES = 1_000; await b.Db.SaveChangesAsync();   // he has it (no client goes below zero without credit)
         var lastMonth = BureauClock.MonthStartUtc(BureauClock.TodayLocal).AddDays(-10);
         Assert.True((await b.Transactions().CreateAsync(b.Co, b.UserId,
             Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, 9_000, Currency.USD, date: lastMonth))).Success);

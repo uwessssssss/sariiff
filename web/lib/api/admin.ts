@@ -303,6 +303,8 @@ export interface AccountExchangeCorrection {
   floatHomeChange: number;
   foreignStockChange: string;
   warning: string | null;
+  /** Client-account profit taken out of the float's unsettled profit (it was never float cash). */
+  settleableProfitRemoved: number;
 }
 
 /** Preview (apply = false) or write the correction, for every bureau. */

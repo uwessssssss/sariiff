@@ -731,3 +731,44 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - .NET: conversion and void with the net-worth check clean; an old-style exchange flagged (difference 100), previewed (nothing written), corrected (check clean, nothing left), then voided without touching the float.
   - Screens: X1–X3, proven to fail on 553eeb8.
 - **Found by the first CI run:** a void of a client-account exchange no longer writes `VOID-` float movements, so the P&L, which dated voids by those movements, missed it and kept its profit. Voids are now also dated by the client reversal lines (`REV-EXC-<code>`), taking the earlier date when both exist. One older test still expected the float to move on a client conversion; it is updated with the reason.
+
+### 17 Dec: money guards (audit of 16 Dec at 0915d3d; owner: "your decision on 1 is right", "Yes" to credit clients)
+- **Owner's decisions.** Settling profit and changing the large-transaction limit are the manager's. A cashier may still withdraw from the float, and the manager gets an alert for every withdrawal. A client may go below zero only if the manager has marked them as allowed credit (new `Users.AllowCredit`, off for everyone).
+- **Migration `MoneyGuards`** (8th):
+  - `Users.AllowCredit`, default false.
+  - `ExchangeTransactions.ProfitInFloat`, default true for existing rows, because that is how they were booked.
+  - The upgrade test checks both defaults and 8 history entries.
+- **Fixed**, with the audit's number for each:
+  - **H1:** a till's opening balance is manager-only, with the PIN. A cashier can't open a till, bank account, wallet or client with a balance.
+  - **H2:** a client-account void is refused when the client no longer holds what they received, unless they are a credit client.
+  - **H3:** a two-currency posting must be within 10% of the bureau's mid rates. A rate is skipped when no rate is set.
+  - **H4:** a cashier's custom rate on a trade is refused while the rate is locked.
+  - **H5:** a custom buy rate can't be above the bureau's sell rate, nor a sell rate below its buy rate.
+  - **H6:** bank and wallet debit/credit totals count a single-account posting once.
+  - **M1:** setting a client's password, or changing their phone, is manager-only.
+  - **M2:** a client-account exchange's profit no longer enters the float's settleable profit, and its void takes nothing out of it. The super admin's correction now also removes that profit from floats that took it between 16 Dec and this fix. It does this once, and reports it in a new "Unsettled profit removed" column. The P&L profit check counts only profit that went into the float.
+  - **M3:** settling profit and changing alert thresholds are manager-only.
+  - **M4:** a float purchase rate is refused to a cashier while the rate is locked.
+  - **M5:** deleting an expense needs a reason (`?reason=`) and the PIN, and alerts the manager.
+  - **M8:** balance-alert rules (create, toggle, delete) are manager-only.
+  - **M13:** the daily float sheet counts cash trades only, so opening + in − out = closing.
+  - **M14:** a deleted expense's posting is marked Matched, with the reversal stamped as TransactionService does.
+  - **M15:** the general posting screen refuses expense and income accounts. The Income and Expense services pass `ledgerAccounts: true`.
+  - **M16:** postings and reversals refuse to take a client below zero unless they are allowed credit.
+- **New manager alerts** for a cashier's actions:
+  - a float withdrawal;
+  - a custom trade rate, a float purchase rate or a two-currency posting more than 2% off the board or mid;
+  - an expense deletion.
+- **Screens:**
+  - Cashiers aren't offered Settle Profit, till Edit/Delete, opening balances, a client's password reset, alert rules, or credit. A client's phone is read-only for them.
+  - The manager gets an "Allow credit" switch on the web and on the phone.
+  - Expense deletion asks for a reason, then the PIN, on the web and on the phone.
+- **Tests.**
+  - .NET MG1–MG11. Each reproduces the audit's case and fails at 0915d3d.
+  - e2e requirements: a cashier is refused (403) for the till balance, settle profit, thresholds, client password, phone and credit, alert rules, and a bank account opened with a balance; nothing changed afterwards. Also: the manager toggles credit; a float withdrawal by a cashier alerts the manager; a custom rate while locked is refused; an expense deletion without a reason is refused.
+  - Screens MGW1–MGW6 and MGP1, proven to fail on 0915d3d.
+- **Older tests updated, with the reason written in.**
+  - Expense postings in posting-logic tests now pass `ledgerAccounts: true`, as the Expenses service does.
+  - Payouts to clients in four tests now come from a balance the client holds.
+  - The two P&L tests expect the float's unsettled profit to stay 0 on client-account exchanges.
+- **Not done in this step** (audit groups 2–4): speed (H7–H9, M17–M22), design (H10, H11, M0, M23–M27), and security hardening (M9 except opening balances, M10–M12, the lows). M6 (cashiers see the exchange profit figures) is only partly done: the Settle Profit buttons are hidden.
