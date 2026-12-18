@@ -61,6 +61,44 @@ public abstract class BaseApiController : ControllerBase
     private const string PinClaimedKey = "PinClaimed";
 
     /// <summary>
+    /// May this request take a client past their credit limit (owner, 18 Dec 2026)? The manager may.
+    /// A cashier may only with the manager's approval PIN, typed on their screen; a wrong one is
+    /// refused (and counted), and nothing goes past the limit.
+    /// </summary>
+    protected async Task<(bool MayExceed, string? PinRefusal)> CreditApprovalAsync(AppDbContext db, string? managerPin)
+    {
+        if (!IsCashier) return (true, null);
+        if (string.IsNullOrWhiteSpace(managerPin) || !CompanyId.HasValue) return (false, null);
+        var refusal = await ManagerPin.CheckAsync(db, CompanyId.Value, managerPin.Trim());
+        return (refusal == null, refusal);
+    }
+
+    /// <summary>
+    /// After a posting or reversal: when it was refused for a client's credit limit, the refusal carries
+    /// the numbers (CreditLimitRefusalDto) so the screen can ask for the manager's PIN. When a cashier
+    /// went past the limit with the manager's PIN, or typed a wrong one, the manager hears of it.
+    /// Null when there is nothing to change about the usual answer.
+    /// </summary>
+    protected async Task<IActionResult?> CreditOutcomeAsync(AppDbContext db, ITransactionService transactions, bool succeeded,
+        string? managerPin, (bool MayExceed, string? PinRefusal) approval, string message, string? what)
+    {
+        if (transactions.LastCreditBreach is not { } breach || !CompanyId.HasValue || !UserId.HasValue) return null;
+        var alerts = HttpContext.RequestServices.GetRequiredService<ManagerAlerts>();
+        if (succeeded)
+        {
+            if (IsCashier && approval.MayExceed) await alerts.CreditLimitAsync(CompanyId.Value, UserId.Value, breach, approved: true, what);
+            return null;
+        }
+        var pinTyped = !string.IsNullOrWhiteSpace(managerPin);
+        if (pinTyped && approval.PinRefusal != null)
+            await alerts.CreditLimitAsync(CompanyId.Value, UserId.Value, breach, approved: false, what);
+        var pinSet = await db.Companies.AsNoTracking().Where(c => c.Id == CompanyId).Select(c => c.ManagerPinHash != null).FirstOrDefaultAsync();
+        var dto = new CreditLimitRefusalDto("CREDIT_LIMIT", breach.ClientId, breach.ClientName, breach.Home, breach.Owed, breach.Limit,
+            Math.Max(0m, breach.Owed - breach.Limit), breach.Unvalued.ToList(), pinSet, pinTyped && approval.PinRefusal != null);
+        return BadRequest(new ApiResponse<CreditLimitRefusalDto>(false, approval.PinRefusal ?? message, dto));
+    }
+
+    /// <summary>
     /// After the gated action: on success the PIN approval stays used up; on failure it
     /// is handed back, so a form error doesn't make staff type the PIN again.
     /// </summary>

@@ -11,7 +11,7 @@ namespace SARIFF.Tests;
 /// <summary>
 /// Money guards (audit of 16 Dec 2026, "SARIFF full quality audit"; owner's decisions of 17 Dec:
 /// settling profit and the large-transaction limit are the manager's, float withdrawals alert the
-/// manager, and a client may go below zero only when the manager allows them credit).
+/// manager, and a client may go below zero only when the manager allows them credit; since 18 Dec, within a credit limit).
 /// Each test reproduces the audit's finding first: it fails on main at 0915d3d.
 /// The manager-only endpoints and the manager's alerts are proved in tests/e2e/requirements.mjs.
 /// </summary>
@@ -54,10 +54,10 @@ public class MoneyGuardTests
         Assert.Equal((0m, 0m), (b.Amina.BalanceUSD, b.Amina.BalanceKES));
         Assert.Equal("Completed", b.Db.ExchangeTransactions.Single(e => e.Id == ex.Data.Id).Status);
 
-        // A credit client (the manager's call) may be voided into owing the bureau.
-        b.Amina.AllowCredit = true; await b.Db.SaveChangesAsync();
-        Assert.True((await fx.VoidExchangeAsync(b.Co, b.UserId, ex.Data.Id, "wrong client")).Success);
-        Assert.Equal((-100m, 13_200m), (b.Amina.BalanceUSD, b.Amina.BalanceKES));
+        // Whatever the client's credit limit (owner, 18 Dec 2026): take it back from the client first.
+        b.Amina.CreditLimit = 1_000_000m; await b.Db.SaveChangesAsync();
+        Assert.False((await fx.VoidExchangeAsync(b.Co, b.UserId, ex.Data.Id, "wrong client")).Success);
+        Assert.Equal((0m, 0m), (b.Amina.BalanceUSD, b.Amina.BalanceKES));
     }
 
     // MG2 (H3) -----------------------------------------------------------------------------------
@@ -249,45 +249,52 @@ public class MoneyGuardTests
     }
 
     // MG10 (M16) ---------------------------------------------------------------------------------
-    /// <summary>A withdrawal could take any client below zero (owner, 17 Dec: only credit clients may).</summary>
+    /// <summary>
+    /// A withdrawal could take any client below zero. Since 18 Dec a client may owe up to their credit
+    /// limit (KES 100,000 by default); past it only the manager may post (CreditLimitTests has the rest).
+    /// </summary>
     [Fact]
-    public async Task MG10_A_client_goes_below_zero_only_when_the_manager_allows_credit()
+    public async Task MG10_A_client_goes_below_zero_only_within_their_credit_limit()
     {
         var b = await ReadyAsync();
-        b.Amina.BalanceKES = 1_000; b.Cash.Balance = 100_000; await b.Db.SaveChangesAsync();
+        b.Amina.BalanceKES = 1_000; b.Cash.Balance = 300_000; await b.Db.SaveChangesAsync();
         var t = b.Transactions();
         CreateTransactionDto Withdraw(decimal amount) =>
             Bureau.Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, amount);
 
-        var over = await t.CreateAsync(b.Co, b.UserId, Withdraw(1_500m));
+        var over = await t.CreateAsync(b.Co, b.UserId, Withdraw(101_500m));
         Assert.False(over.Success);
-        Assert.Contains("owing the bureau KES 500.00", over.Message);
+        Assert.Contains("would owe the bureau KES 100,500.00, past their credit limit of KES 100,000.00", over.Message);
         Assert.Equal(1_000m, b.Amina.BalanceKES);
 
-        Assert.True((await t.CreateAsync(b.Co, b.UserId, Withdraw(1_000m))).Success);   // down to exactly zero is fine
-        Assert.Equal(0m, b.Amina.BalanceKES);
-
-        b.Amina.AllowCredit = true; await b.Db.SaveChangesAsync();
-        Assert.True((await t.CreateAsync(b.Co, b.UserId, Withdraw(500m))).Success);
+        Assert.True((await t.CreateAsync(b.Co, b.UserId, Withdraw(1_500m))).Success);   // within the limit
         Assert.Equal(-500m, b.Amina.BalanceKES);
     }
 
     // MG11 (M16, reversal) -----------------------------------------------------------------------
-    /// <summary>Reversing a deposit the client already took out would leave them owing the bureau.</summary>
+    /// <summary>
+    /// Reversing a deposit the client already took out leaves them owing the bureau: allowed within
+    /// their credit limit, refused past it.
+    /// </summary>
     [Fact]
-    public async Task MG11_Reversing_a_deposit_the_client_already_withdrew_is_refused_without_credit()
+    public async Task MG11_Reversing_a_deposit_the_client_already_withdrew_stays_within_the_credit_limit()
     {
         var b = await ReadyAsync();
-        b.Cash.Balance = 100_000; await b.Db.SaveChangesAsync();
+        b.Cash.Balance = 500_000; await b.Db.SaveChangesAsync();
         var t = b.Transactions();
-        var deposit = await t.CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 2_000m));
+        var deposit = await t.CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 200_000m));
         Assert.True(deposit.Success, deposit.Message);
-        Assert.True((await t.CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 1_500m))).Success);
+        Assert.True((await t.CreateAsync(b.Co, b.UserId, Bureau.Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 150_000m))).Success);
 
         var rev = await t.DeleteAsync(b.Co, deposit.Data!.Id, b.UserId, new DeleteTransactionDto("posted to the wrong client"), b.Amina.Id);
 
         Assert.False(rev.Success);
-        Assert.Contains("owing the bureau KES 1,500.00", rev.Message);
-        Assert.Equal(500m, b.Amina.BalanceKES);
+        Assert.Contains("would owe the bureau KES 150,000.00, past their credit limit of KES 100,000.00", rev.Message);
+        Assert.Equal(50_000m, b.Amina.BalanceKES);
+
+        // The manager may (they post it, or approve a cashier's with their PIN).
+        var mgr = await t.DeleteAsync(b.Co, deposit.Data.Id, b.UserId, new DeleteTransactionDto("posted to the wrong client"), b.Amina.Id, mayExceedCreditLimit: true);
+        Assert.True(mgr.Success, mgr.Message);
+        Assert.Equal(-150_000m, b.Amina.BalanceKES);
     }
 }

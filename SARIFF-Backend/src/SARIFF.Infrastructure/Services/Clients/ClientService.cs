@@ -190,6 +190,7 @@ public class ClientService : IClientService
         }
 
         var totalCount = await query.CountAsync();
+        var home = await _context.BaseCurrencyAsync(companyId);
         var clients = await query
             .OrderByDescending(u => u.CreatedAt)
             .ThenByDescending(u => u.Id)
@@ -237,7 +238,8 @@ public class ClientService : IClientService
                 debitKES, creditKES, creditKES - debitKES,
                 debitUSD, creditUSD, creditUSD - debitUSD,
                 client.IsActive, client.CreatedAt,
-                others, client.ClientIdentityId != null, client.AllowCredit);
+                others, client.ClientIdentityId != null,
+                CreditLimits.Effective(client.CreditLimit, home), client.CreditLimit == null);
         }).ToList();
 
         return new ApiResponse<PagedResult<ClientResponseDto>>(true, "Success",
@@ -296,7 +298,16 @@ public class ClientService : IClientService
         }
         var deactivated = dto.IsActive == false && client.IsActive;
         if (dto.IsActive.HasValue) client.IsActive = dto.IsActive.Value;
-        if (dto.AllowCredit.HasValue) client.AllowCredit = dto.AllowCredit.Value;
+        // The client's credit limit (owner, 18 Dec 2026): 0 up to the equivalent of KES 1,000,000.
+        if (dto.CreditLimit.HasValue)
+        {
+            var home = await _context.BaseCurrencyAsync(companyId);
+            var max = CreditLimits.Max(home);
+            if (dto.CreditLimit.Value < 0 || dto.CreditLimit.Value > max)
+                return new ApiResponse<ClientResponseDto>(false,
+                    $"A credit limit runs from {home} 0 to {home} {max:N0}.", null);
+            client.CreditLimit = Math.Round(dto.CreditLimit.Value, 2);
+        }
         client.UpdatedAt = DateTime.UtcNow;
 
         if (cutPhoneLogin)
@@ -628,7 +639,7 @@ public class ClientService : IClientService
     /// which skips the "client only from client statement" guard but validates
     /// the transaction belongs to this client.
     /// </summary>
-    public async Task<ApiResponse<bool>> ReverseTransactionAsync(Guid companyId, Guid clientId, Guid transactionId, Guid userId, string? reason)
+    public async Task<ApiResponse<bool>> ReverseTransactionAsync(Guid companyId, Guid clientId, Guid transactionId, Guid userId, string? reason, bool mayExceedCreditLimit = false)
     {
         // Validate client exists
         var client = await _context.Users.FirstOrDefaultAsync(u =>
@@ -642,7 +653,7 @@ public class ClientService : IClientService
         return await _transactionService.DeleteAsync(
             companyId, transactionId, userId,
             new DeleteTransactionDto(reason ?? "Reversed from the client statement"),
-            clientContext: clientId);
+            clientContext: clientId, mayExceedCreditLimit: mayExceedCreditLimit);
     }
 
     /// <summary>
@@ -731,7 +742,8 @@ public class ClientService : IClientService
             client.CreatedAt,
             otherBalances,
             client.ClientIdentityId != null,
-            client.AllowCredit
+            CreditLimits.Effective(client.CreditLimit, await _context.BaseCurrencyAsync(companyId)),
+            client.CreditLimit == null
         );
     }
 }

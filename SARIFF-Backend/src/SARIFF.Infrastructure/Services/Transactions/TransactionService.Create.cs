@@ -13,7 +13,7 @@ public partial class TransactionService
     /// <summary>Most a two-currency posting may differ from the bureau's own mid rates (a typo guard, as for exchanges).</summary>
     public const decimal CrossRateLimitPercent = 10m;
 
-    public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
+    public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false)
     {
         // Input validation
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Transaction amount");
@@ -162,10 +162,10 @@ public partial class TransactionService
                 return new ApiResponse<TransactionResponseDto>(false,
                     $"Insufficient {dto.DestAccountType} balance. Available: {(dto.CounterCurrency ?? dto.Currency)} {destBalance.Value:N2}, Required: {counterAmount:N2}", null);
 
-            // A client may owe the bureau only if the manager allows them credit (owner, 17 Dec 2026).
-            if (await ClientCreditRefusalAsync(companyId, dto.SourceAccountType, dto.SourceAccountId, primaryCurrency, sourceBalance.Value, newSourceBalance) is { } srcCredit)
+            // A client may owe the bureau up to their credit limit; past it only the manager (owner, 18 Dec 2026).
+            if (await ClientCreditRefusalAsync(companyId, dto.SourceAccountType, dto.SourceAccountId, primaryCurrency, sourceBalance.Value, newSourceBalance, mayExceedCreditLimit) is { } srcCredit)
                 return new ApiResponse<TransactionResponseDto>(false, srcCredit, null);
-            if (await ClientCreditRefusalAsync(companyId, dto.DestAccountType, dto.DestAccountId, counterCurrency, destBalance.Value, newDestBalance) is { } dstCredit)
+            if (await ClientCreditRefusalAsync(companyId, dto.DestAccountType, dto.DestAccountId, counterCurrency, destBalance.Value, newDestBalance, mayExceedCreditLimit) is { } dstCredit)
                 return new ApiResponse<TransactionResponseDto>(false, dstCredit, null);
             // ================================================================
 

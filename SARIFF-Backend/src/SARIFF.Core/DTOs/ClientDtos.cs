@@ -23,8 +23,9 @@ public record UpdateClientDto(
     string WhatsAppNumber,
     string? IdPassport,
     bool? IsActive,
-    // May the client go below zero? The manager's call (a cashier is refused).
-    bool? AllowCredit = null
+    // How much the client may owe the bureau, in the home currency (0 to CreditLimits.Max).
+    // The manager's call, with the PIN when the bureau has one (a cashier is refused). Null = no change.
+    decimal? CreditLimit = null
 );
 
 public record ClientResponseDto(
@@ -57,8 +58,10 @@ public record ClientResponseDto(
     List<CurrencyBalanceDto>? OtherBalances = null,
     // Linked to a phone login (yes/no only — never which other bureaus).
     bool PhoneLoginLinked = false,
-    // The manager allows this client to go below zero (a credit client).
-    bool AllowCredit = false
+    // How much the client may owe the bureau, in the home currency, and whether that is the
+    // bureau's default (KES 100,000 or its equivalent) rather than one the manager set.
+    decimal CreditLimit = 0,
+    bool CreditLimitIsDefault = true
 );
 
 /// <summary>

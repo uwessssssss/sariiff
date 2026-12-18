@@ -22,7 +22,7 @@ public partial class TransactionService
     ///    as a reversal flag (but IsDeleted remains false)
     /// 5. Reversal transaction appears as the next line in the statement
     /// </summary>
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null)
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null, bool mayExceedCreditLimit = false)
     {
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
         
@@ -127,9 +127,9 @@ public partial class TransactionService
                     $"Can't reverse {transaction.Code}: the {AccountLabel(transaction.DestAccountType)} would go below zero (balance {counterCurrency} {currentDestBalance.Value:N2}, reversal needs {counterAmount:N2}). Move money back into it first.", false);
             // Nor a client, unless the manager allows them credit: reversing a deposit the client
             // already withdrew would leave them owing the bureau (owner, 17 Dec 2026).
-            if (await ClientCreditRefusalAsync(companyId, transaction.SourceAccountType, transaction.SourceAccountId, primaryCurrency, currentSourceBalance.Value, reversedSourceBalance) is { } srcCredit)
+            if (await ClientCreditRefusalAsync(companyId, transaction.SourceAccountType, transaction.SourceAccountId, primaryCurrency, currentSourceBalance.Value, reversedSourceBalance, mayExceedCreditLimit) is { } srcCredit)
                 return new ApiResponse<bool>(false, $"Can't reverse {transaction.Code}: {srcCredit}", false);
-            if (await ClientCreditRefusalAsync(companyId, transaction.DestAccountType, transaction.DestAccountId, counterCurrency, currentDestBalance.Value, reversedDestBalance) is { } dstCredit)
+            if (await ClientCreditRefusalAsync(companyId, transaction.DestAccountType, transaction.DestAccountId, counterCurrency, currentDestBalance.Value, reversedDestBalance, mayExceedCreditLimit) is { } dstCredit)
                 return new ApiResponse<bool>(false, $"Can't reverse {transaction.Code}: {dstCredit}", false);
 
             // Generate new code for reversal

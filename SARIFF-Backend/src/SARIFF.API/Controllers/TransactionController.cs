@@ -23,8 +23,12 @@ public class TransactionController : BaseApiController
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
-        var result = await _transactionService.CreateAsync(CompanyId.Value, UserId.Value, dto);
+        var approval = await CreditApprovalAsync(db, dto.ManagerPin);
+        var result = await _transactionService.CreateAsync(CompanyId.Value, UserId.Value, dto, mayExceedCreditLimit: approval.MayExceed);
         await PinOutcomeAsync(db, result.Success);
+        if (await CreditOutcomeAsync(db, _transactionService, result.Success, dto.ManagerPin, approval, result.Message,
+                result.Data?.Code ?? $"{CurrencyInfo.Code(dto.Currency)} {dto.Amount:N2}") is { } creditBlock)
+            return creditBlock;
         // A cashier's two-currency posting more than 2% off today's rates: the manager hears of it.
         if (result.Success && dto.CounterCurrency is { } cc && cc != dto.Currency && dto.CounterAmount is { } ca
             && await TransactionService.RateGapPercentAsync(db, CompanyId.Value, dto.Amount, dto.Currency, ca, cc) is { } gap)
@@ -65,8 +69,11 @@ public class TransactionController : BaseApiController
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
-        var result = await _transactionService.DeleteAsync(CompanyId.Value, id, UserId.Value, dto);
+        var approval = await CreditApprovalAsync(db, dto.ManagerPin);
+        var result = await _transactionService.DeleteAsync(CompanyId.Value, id, UserId.Value, dto, mayExceedCreditLimit: approval.MayExceed);
         await PinOutcomeAsync(db, result.Success);
+        if (await CreditOutcomeAsync(db, _transactionService, result.Success, dto.ManagerPin, approval, result.Message, "a reversal") is { } creditBlock)
+            return creditBlock;
         if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ReversedAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
         return result.Success ? Ok(result) : BadRequest(result);
     }

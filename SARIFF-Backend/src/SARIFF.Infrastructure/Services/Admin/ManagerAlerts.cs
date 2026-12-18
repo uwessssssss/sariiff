@@ -120,6 +120,25 @@ public class ManagerAlerts
             $"{who} {detail} at {BureauClock.LocalNow:HH:mm}: {offPercent:0.#}% away from today's rate.");
     }
 
+    /// <summary>
+    /// A client's credit limit and a cashier (owner, 18 Dec 2026): the manager hears when their approval
+    /// PIN let a cashier take a client past their limit, and when a wrong manager PIN was typed for one.
+    /// </summary>
+    public async Task<bool> CreditLimitAsync(Guid companyId, Guid userId, ClientCreditCheck check, bool approved, string? what)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null) return false;
+        var owes = check.Unvalued.Count > 0
+            ? $"{string.Join(" and ", check.Unvalued)} (no rate set)"
+            : $"{CurrencyInfo.Code(check.Home)} {check.Owed:N2}";
+        var limit = $"{CurrencyInfo.Code(check.Home)} {check.Limit:N2}";
+        return approved
+            ? await TellManagerAsync(companyId, userId, "Credit", check.ClientId, $"{check.ClientName} is past their credit limit",
+                $"{who} used your approval PIN at {BureauClock.LocalNow:HH:mm}: {check.ClientName} now owes {owes}, past their limit of {limit}.{(what == null ? "" : $" ({what})")}")
+            : await TellManagerAsync(companyId, userId, "Credit", check.ClientId, $"Wrong manager PIN for {check.ClientName}",
+                $"{who} typed a wrong manager PIN at {BureauClock.LocalNow:HH:mm} to take {check.ClientName} to {owes}, past their limit of {limit}. Nothing was posted.");
+    }
+
     /// <summary>After a cashier deleted (reversed) an expense.</summary>
     public async Task<bool> ExpenseDeletedAsync(Guid companyId, Guid userId, Guid expenseId, string code, Currency currency, decimal amount, string? reason)
     {

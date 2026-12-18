@@ -35,7 +35,11 @@ public record CreateTransactionDto(
     PaymentMethod PaymentMethod,
     
     // Optional: back-date a transaction. If null, defaults to UtcNow.
-    DateTime? TransactionDate = null
+    DateTime? TransactionDate = null,
+
+    // The manager's approval PIN, typed on a cashier's screen when this posting takes a client past
+    // their credit limit (owner, 18 Dec 2026). Never stored; ignored when the posting is within the limit.
+    string? ManagerPin = null
 );
 
 public record UpdateTransactionDto(
@@ -88,4 +92,31 @@ public record TransactionSummaryDto(
     List<CurrencyFlowTotalsDto>? ByCurrency = null
 );
 
-public record DeleteTransactionDto(string Reason);
+public record DeleteTransactionDto(
+    string Reason,
+    // As on a posting: the manager's approval PIN when the reversal takes a client past their credit limit.
+    string? ManagerPin = null
+);
+
+/// <summary>
+/// Why a posting or reversal was refused for a client's credit limit (Code "CREDIT_LIMIT"), so a screen
+/// can show the numbers and ask for the manager's approval PIN. Amounts are in the home currency.
+/// </summary>
+public record CreditLimitRefusalDto(
+    string Code,
+    Guid ClientId,
+    string ClientName,
+    Currency Currency,
+    decimal WouldOwe,
+    decimal Limit,
+    decimal Over,
+    List<Currency> Unvalued,
+    bool ManagerPinSet,
+    bool ManagerPinRejected
+);
+
+/// <summary>What a client would owe the bureau, against their credit limit, in the home currency.</summary>
+public sealed record ClientCreditCheck(Guid ClientId, string ClientName, Currency Home, decimal Owed, decimal Limit, IReadOnlyList<Currency> Unvalued)
+{
+    public bool Over => Unvalued.Count > 0 || Owed > Limit;
+}

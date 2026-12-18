@@ -40,7 +40,7 @@ public interface IClientService
     Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id);
     Task<ApiResponse<ClientStatsDto>> GetStatsAsync(Guid companyId);
     Task<ApiResponse<StatementDto>> GetStatementAsync(Guid companyId, Guid id, StatementFilterDto filter);
-    Task<ApiResponse<bool>> ReverseTransactionAsync(Guid companyId, Guid clientId, Guid transactionId, Guid userId, string? reason);
+    Task<ApiResponse<bool>> ReverseTransactionAsync(Guid companyId, Guid clientId, Guid transactionId, Guid userId, string? reason, bool mayExceedCreditLimit = false);
     Task<ApiResponse<List<ClientLookupDto>>> GetLookupAsync(Guid companyId, string? search = null);
 }
 
@@ -94,11 +94,15 @@ public interface ITransactionService
 {
     /// <param name="ledgerAccounts">True only for the Income and Expense services: they post to income and
     /// expense accounts. The general posting screen may not (a till could gain money "from" an expense).</param>
-    Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false);
+    /// <param name="mayExceedCreditLimit">True when the manager posts it, or approved it with their PIN: a client may then
+    /// go past their credit limit. Otherwise such a posting is refused and <see cref="LastCreditBreach"/> says why.</param>
+    Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false);
+    /// <summary>The client this request's posting or reversal took (or would have taken) past their credit limit.</summary>
+    ClientCreditCheck? LastCreditBreach { get; }
     Task<ApiResponse<TransactionResponseDto>> GetByIdAsync(Guid companyId, Guid id);
     Task<ApiResponse<PagedResult<TransactionResponseDto>>> GetAllAsync(Guid companyId, int page, int pageSize, ReportFilterDto? filter = null);
     Task<ApiResponse<TransactionResponseDto>> UpdateAsync(Guid companyId, Guid id, UpdateTransactionDto dto);
-    Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null);
+    Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null, bool mayExceedCreditLimit = false);
     Task<ApiResponse<TransactionSummaryDto>> GetTodaySummaryAsync(Guid companyId);
     Task<ApiResponse<List<TransactionResponseDto>>> GetRecentAsync(Guid companyId, int count = 10);
     /// <summary>Many transactions as response rows, with account names loaded in a few queries (not one per row).</summary>
