@@ -1,5 +1,6 @@
 "use client";
 
+import { AmountInput } from "@/components/ui/AmountInput";
 import { Banknote, Loader2, Users, X } from "lucide-react";
 import { ClientLookupDto, Currency, ExchangeDirection, ExchangeRateDto, ExchangeType, formatNumber, getClientLookup } from "@/lib/api";
 import { ModalWrapper, foreignTradeCurrencies, formatRate } from "../helpers";
@@ -260,12 +261,12 @@ export function NewExchangeModal({
               Amount the client gives (
               {direction === ExchangeDirection.UsdToKes ? fx : baseCode})
             </label>
-            <input
-              type="number"
+            <AmountInput
               value={amount}
-              onChange={(e: any) => setAmount(e.target.value)}
+              onValueChange={setAmount}
+              currency={direction === ExchangeDirection.UsdToKes ? foreignCurrency : base}
+              aria-label="Amount the client gives"
               className="rounded-lg w-full px-3 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="0.00"
             />
           </div>
 

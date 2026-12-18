@@ -1,4 +1,5 @@
 import { parseAmount, anyBadAmount } from "../../utils/amount";
+import { plainError } from '../../utils/errors';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Animated, Modal, ScrollView, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +12,7 @@ import * as api from '../../services/api';
 import { shareViaWhatsApp, buildCredentialMessage, buildPasswordResetMessage } from '../../utils/notifications';
 import { ClientDto, ClientType, formatCurrency, Currency, formatDate, getAccountTypeLabel, currencyCode, CURRENCY_COLOR, allowedCurrenciesFor } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
-import { Button, Input, EmptyState, LoadingScreen, ModalSheet, ActionBtn, InfoRow, SummaryCard, SummaryGrid } from '../../components/ui';
+import { Button, Input, EmptyState, LoadFailed, LoadingScreen, ModalSheet, ActionBtn, InfoRow, SummaryCard, SummaryGrid } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 type ViewMode = 'list' | 'detail' | 'create';
@@ -68,14 +69,16 @@ export default function ClientsScreen() {
 
   const headerAnim = useRef(new Animated.Value(0)).current;
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadClients = useCallback(async (p = 1, searchTerm = '') => {
     try {
       const res = await api.getClients(p, 25, searchTerm);
       if (res.success && res.data) {
         setClients(prev => p === 1 ? (res.data.items || []) : [...prev, ...(res.data.items || [])]);
         setTotalPages(res.data.totalPages); setPage(p);
-      }
-    } catch {}
+        if (p === 1) setLoadFailed(false);
+      } else if (p === 1) setLoadFailed(true);
+    } catch { if (p === 1) setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
@@ -168,7 +171,7 @@ export default function ClientsScreen() {
           ]), 500);
         }
       } else { Toast.show({ type: 'error', text1: 'Failed', text2: res.message }); }
-    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     setFormLoading(false);
   };
 
@@ -248,7 +251,7 @@ export default function ClientsScreen() {
         setResetPw('');
       }
       else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
-    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     setFormLoading(false);
   };
 
@@ -346,7 +349,7 @@ export default function ClientsScreen() {
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         onEndReached={() => page < totalPages && loadClients(page + 1, search)}
-        ListEmptyComponent={<EmptyState icon="people-outline" title="No clients found" />}
+        ListEmptyComponent={loadFailed ? <LoadFailed what="clients" onRetry={() => loadClients(1, search)} /> : <EmptyState icon="people-outline" title="No clients found" />}
         renderItem={({ item }) => {
           return (
           <TouchableOpacity style={[styles.clientCard, shadows.sm]} onPress={() => openClientDetail(item)} activeOpacity={0.7}>
@@ -420,19 +423,19 @@ export default function ClientsScreen() {
           {/* Action Buttons */}
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openEdit}>
-              <Ionicons name="create-outline" size={16} color="#2563EB" /><Text style={{ color: '#7FB3FF', fontWeight: '600' as any, fontSize: 13 }}>Edit</Text>
+              <Ionicons name="create-outline" size={16} color="#7FB3FF" /><Text style={{ color: '#7FB3FF', fontWeight: '600' as any, fontSize: 13 }}>Edit</Text>
             </TouchableOpacity>
             {isManager && (<>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(246,180,94,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={handleResetPassword}>
               <Ionicons name="key-outline" size={16} color="#D97706" /><Text style={{ color: '#F6B45E', fontWeight: '600' as any, fontSize: 13 }}>Reset PW</Text>
             </TouchableOpacity>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openAlerts}>
-              <Ionicons name="notifications-outline" size={16} color="#4F46E5" /><Text style={{ color: '#4F46E5', fontWeight: '600' as any, fontSize: 13 }}>Alerts</Text>
+              <Ionicons name="notifications-outline" size={16} color="#A5B4FC" /><Text style={{ color: '#A5B4FC', fontWeight: '600' as any, fontSize: 13 }}>Alerts</Text>
             </TouchableOpacity>
             </>)}
             {user?.staffRole !== 'Cashier' && (   // only the manager deletes a client
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(255,107,129,0.12)', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 }} onPress={() => selectedClient && handleDelete(selectedClient.id)}>
-              <Ionicons name="trash-outline" size={16} color="#DC2626" />
+              <Ionicons name="trash-outline" size={16} color="#FF6B81" />
             </TouchableOpacity>
             )}
           </View>
@@ -671,7 +674,7 @@ export default function ClientsScreen() {
         <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }} activeOpacity={1} onPress={() => setShowPinModal(false)}>
           <TouchableOpacity activeOpacity={1} style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, alignItems: 'center' }}>
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(91,156,255,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 12 }}>
-              <Ionicons name="lock-closed" size={28} color="#4F46E5" />
+              <Ionicons name="lock-closed" size={28} color="#A5B4FC" />
             </View>
             <Text style={{ fontSize: 18, fontWeight: '700' as any, color: colors.text }}>Enter Bureau PIN</Text>
             <Text style={{ fontSize: 13, color: colors.textTertiary, marginTop: 4, textAlign: 'center' }}>Enter the 4-digit PIN to reverse this transaction</Text>
@@ -684,7 +687,7 @@ export default function ClientsScreen() {
                   keyboardType="numeric" maxLength={1} secureTextEntry editable={!pinVerifying} />
               ))}
             </View>
-            {pinVerifying && <Text style={{ color: '#4F46E5', fontSize: 13, fontWeight: '600' as any, marginBottom: 8 }}>Verifying...</Text>}
+            {pinVerifying && <Text style={{ color: '#A5B4FC', fontSize: 13, fontWeight: '600' as any, marginBottom: 8 }}>Verifying...</Text>}
             {pinError ? <Text style={{ color: '#FF6B81', fontSize: 13, marginBottom: 8 }}>{pinError}</Text> : null}
             <Text style={{ color: colors.textTertiary, fontSize: 11, textAlign: 'center', marginTop: 8 }}>Contact your administrator if you don't know the PIN</Text>
             <TouchableOpacity style={{ width: '100%', paddingVertical: 14, backgroundColor: colors.surfaceAlt, borderRadius: 12, alignItems: 'center', marginTop: 20 }} onPress={() => setShowPinModal(false)}>
@@ -717,7 +720,7 @@ const styles = StyleSheet.create({
   clientName: { fontSize: fontSize.md, fontWeight: fontWeight.bold, color: colors.text },
   clientMeta: { fontSize: fontSize.xs, color: colors.textTertiary, marginTop: 2 },
   clientBalances: { alignItems: 'flex-end', marginRight: spacing.sm },
-  balKES: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: '#10B981' },
+  balKES: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: '#39D9B0' },
   balUSD: { fontSize: fontSize.xs, color: '#3B82F6', marginTop: 2 },
   // Modal
   modalContainer: { flex: 1, backgroundColor: colors.background },

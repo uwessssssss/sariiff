@@ -1,5 +1,6 @@
 "use client";
 
+import { AmountInput } from "@/components/ui/AmountInput";
 import { Account, ModalWrapper, allFloatCurrencies } from "../helpers";
 import { Currency, currencyCode, formatCurrency, formatNumber } from "@/lib/api";
 import { Loader2, X } from "lucide-react";
@@ -78,12 +79,11 @@ export function FundFloatModal({
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Amount
             </label>
-            <input
-              type="number"
+            <AmountInput
               value={amount}
-              onChange={(e: any) => setAmount(e.target.value)}
+              onValueChange={setAmount}
+              currency={currency}
               className="rounded-lg w-full px-3 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="0.00"
             />
           </div>
 

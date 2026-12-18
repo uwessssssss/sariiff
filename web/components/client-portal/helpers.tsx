@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, CheckCircle, Info } from "lucide-react";
-import { ClientType, Currency } from "@/lib/api";
+import { ClientType, Currency, formatMoney } from "@/lib/api";
 
 export interface ClientUserDashboardProps {
   userName: string;
@@ -18,24 +18,8 @@ export type ClientView =
 export const SUPPORT_WHATSAPP = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
 // ============ HELPER FUNCTIONS ============
 
-export const formatCurrency = (
-  amount: number,
-  currency: Currency | string,
-): string => {
-  // Accept either the numeric enum or an ISO code ("UGX", "EUR", ...).
-  const codeMap: Record<number, string> = {
-    0: "KES",
-    1: "USD",
-    2: "UGX",
-    3: "EUR",
-  };
-  const symbol =
-    typeof currency === "number" ? codeMap[currency] || "KES" : currency;
-  return `${symbol} ${amount.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
+/** The same as formatMoney (M0, audit 16 Dec): one money format for the web and the phone. */
+export const formatCurrency = (amount: number, currency: Currency | string): string => formatMoney(amount, currency);
 export const formatDate = (dateStr: string): string => {
   return new Date(dateStr).toLocaleDateString("en-US", {
     year: "numeric",

@@ -57,7 +57,7 @@ export const colors = {
   textSecondary: '#9AA6BE',
   textTertiary: '#7F8AA3',     // 5:1 on surfaces (was #646E86, 3.6:1 — too faint for captions)
   textInverse: '#0A0C12',     // text on gold/light fills
-  textMuted: '#4B5468',
+  textMuted: '#8A94AB',     // M27 (audit 16 Dec): was #4B5468, 2.3:1 on the dark surfaces; now 5.7:1
 
   // Legacy dark-theme keys (kept for compatibility)
   dark: '#0A0C12',

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertOctagon, ArrowRight, Building, Calendar, CheckCircle, Clock, FileText, Plus, Search, Sparkles, X } from "lucide-react";
+import { AlertOctagon, ArrowRight, Building, Calendar, CheckCircle, Clock, FileText, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ui } from "../theme";
 import { useInvoiceManagement } from "./useInvoiceManagement";
@@ -13,7 +13,7 @@ import { CompanySettingsPanel } from "./sections/CompanySettingsPanel";
 
 export default function InvoiceManagement() {
   const vm = useInvoiceManagement();
-  const { collected, currencyFilter, currencyOk, draftInvoices, formData, handleCreateInvoice, outstanding, overdueInvoices, paidInvoices, pendingInvoices, searchTerm, setCurrencyFilter, setFormData, setSearchTerm, setShowCompanySettings, setShowCreateModal, setStatusFilter, showCreateModal, statusFilter, totalInvoices } = vm;
+  const { submitting, collected, currencyFilter, currencyOk, draftInvoices, formData, handleCreateInvoice, outstanding, overdueInvoices, paidInvoices, pendingInvoices, searchTerm, setCurrencyFilter, setFormData, setSearchTerm, setShowCompanySettings, setShowCreateModal, setStatusFilter, showCreateModal, statusFilter, totalInvoices } = vm;
 
   return (
     <div className="space-y-6">
@@ -306,10 +306,12 @@ export default function InvoiceManagement() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={handleCreateInvoice}
-                    className="flex-1 px-8 py-5 bg-blue-600 text-white transition-all font-semibold text-lg flex items-center justify-center gap-3 shadow-sm hover:bg-blue-700"
+                    disabled={submitting}
+                    aria-busy={submitting}
+                    className="flex-1 px-8 py-5 bg-blue-600 text-white transition-all font-semibold text-lg flex items-center justify-center gap-3 shadow-sm hover:bg-blue-700 disabled:opacity-60 disabled:cursor-wait"
                   >
-                    <Sparkles className="w-6 h-6" />
-                    Create Invoice
+                    {submitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Sparkles className="w-6 h-6" />}
+                    {submitting ? "Creating…" : "Create Invoice"}
                     <ArrowRight className="w-6 h-6" />
                   </motion.button>
                 </div>

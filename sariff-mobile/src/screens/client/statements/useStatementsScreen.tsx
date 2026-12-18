@@ -39,6 +39,7 @@ export function useStatementsScreen() {
   // Tapping KES then USD quickly sends two requests; only answers for the filters now on
   // screen may fill the list (a late KES page showed under the USD chip).
   const listSeq = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadTransactions = useCallback(
     async (pageNum = 1, append = false) => {
       const seq = append ? listSeq.current : ++listSeq.current;
@@ -56,8 +57,9 @@ export function useStatementsScreen() {
           );
           setTotalPages(res.data.totalPages);
           setPage(pageNum);
-        }
-      } catch {}
+          if (!append) setLoadFailed(false);
+        } else if (!append) setLoadFailed(true);
+      } catch { if (!append && seq === listSeq.current) setLoadFailed(true); }
     },
     [currencyFilter, typeFilter],
   );
@@ -302,6 +304,7 @@ export function useStatementsScreen() {
   };
 
   return {
+    loadFailed,
     insets,
     transactions,
     setTransactions,

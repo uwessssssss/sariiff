@@ -30,12 +30,12 @@ export function SettleProfitSheet({ vm }: { vm: ExchangeScreenVM }) {
           <InfoRow
             label={`${baseCode} Profit Available`}
             value={formatCurrency(float.kesProfit, base)}
-            valueColor="#059669"
+            valueColor="#39D9B0"
           />
           <InfoRow
             label="USD Profit Available"
             value={formatCurrency(float.usdProfit, Currency.USD)}
-            valueColor="#2563EB"
+            valueColor="#7FB3FF"
           />
         </View>
       )}

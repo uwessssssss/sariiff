@@ -1,5 +1,6 @@
 "use client";
 
+import { AmountInput } from "@/components/ui/AmountInput";
 import { AccountType, TransactionType, getCurrencyLabel } from "@/lib/api";
 import { localDate } from "@/lib/dates";
 import { ArrowDownCircle, ArrowUpCircle, Calendar, DollarSign, FileText, Loader2, Minus, Plus, RefreshCw, Search, User, X } from "lucide-react";
@@ -155,14 +156,12 @@ export function TransactionForm({ onClose, onSuccess }: TransactionFormProps) {
                   : "Select account"}
                 ) *
               </label>
-              <input
-                type="number"
+              <AmountInput
                 value={amount}
-                onChange={(e: any) => setAmount(e.target.value)}
+                onValueChange={setAmount}
+                currency={counterAccount?.currency}
+                aria-label="Amount"
                 className="w-full px-3 py-2.5 border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-semibold text-sm rounded-lg"
-                placeholder="0.00"
-                step="0.01"
-                min="0"
                 required
               />
             </div>

@@ -169,7 +169,7 @@ export default function ExchangeScreen() {
                 { backgroundColor: "rgba(16,185,129,0.16)" },
               ]}
             >
-              <Ionicons name="arrow-down-circle" size={19} color="#10B981" />
+              <Ionicons name="arrow-down-circle" size={19} color="#39D9B0" />
             </View>
             <Text style={styles.actionBtnText}>Fund Float</Text>
           </TouchableOpacity>
@@ -275,7 +275,7 @@ export default function ExchangeScreen() {
                 <View>
                   <Text style={styles.profitLabel}>{baseCode}</Text>
                   <Text
-                    style={[styles.profitValue, { color: "#10B981" }]}
+                    style={[styles.profitValue, { color: "#39D9B0" }]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}

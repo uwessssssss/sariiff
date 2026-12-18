@@ -275,8 +275,24 @@ function scrollRegions(root: ParentNode) {
   });
 }
 
+/**
+ * M24 (audit 16 Dec 2026): every remaining number box (rates, opening balances, counts) changed
+ * its value when the mouse wheel moved over it and took "e" (1e5 = 100,000) and "+". A minus stays: some balances can be negative.
+ * The money boxes in the posting and exchange forms use AmountInput; these guards cover the rest.
+ */
+export function numberBoxKeyGuard(e: KeyboardEvent) {
+  const t = e.target as HTMLInputElement | null;
+  if (t && t.tagName === "INPUT" && t.type === "number" && !e.ctrlKey && !e.metaKey && ["e", "E", "+"].includes(e.key)) e.preventDefault();
+}
+export function numberBoxWheelGuard(e: WheelEvent) {
+  const t = e.target as HTMLInputElement | null;
+  if (t && t.tagName === "INPUT" && t.type === "number" && document.activeElement === t) t.blur();
+}
+
 export function A11yManager() {
   useEffect(() => {
+    document.addEventListener("keydown", numberBoxKeyGuard, true);
+    document.addEventListener("wheel", numberBoxWheelGuard, { capture: true, passive: true });
     const opener = new WeakMap<HTMLElement, HTMLElement | null>();
     const known = new Set<HTMLElement>();
     let lastFocus: HTMLElement | null = null;
@@ -378,6 +394,8 @@ export function A11yManager() {
       observer.disconnect();
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusin", trackFocus, true);
+      document.removeEventListener("keydown", numberBoxKeyGuard, true);
+      document.removeEventListener("wheel", numberBoxWheelGuard, { capture: true } as EventListenerOptions);
     };
   }, []);
   return null;

@@ -79,7 +79,7 @@ suite(async () => {
       const t = text(m.tree);
       for (const w of ["Realised exchange profit", "USD trades", "Other income", "Commission", "Total revenue", "Rent", "Total expenses", "Operating profit", "Revaluation of foreign stock", "Profit including revaluation"])
         expect(t.includes(w), `"${w}" missing`);
-      expect(/KES 6,000/.test(t) && /KES -14,000/.test(t) && /KES -11,750/.test(t), `totals not shown: ${t.slice(0, 400)}`);
+      expect(/KES 6,000/.test(t) && /-KES 14,000/.test(t) && /-KES 11,750/.test(t), `totals not shown: ${t.slice(0, 400)}`);
       expect(/131\.5/.test(t) && /Bureau mid/.test(t), "the revaluation rate and its source are not shown");
       expect(/USD trades · 3 trades/.test(t) && /Commission · 1 entry/.test(t) && !/entrys/.test(t), `counts read badly: ${(t.match(/· \d+ \w+/g) || []).join(", ")}`);
       const table = find(m.tree, (e) => tag(e) === "table")[0];

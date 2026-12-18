@@ -8,7 +8,7 @@ import jsPDF from "jspdf";
 import { localDate } from "@/lib/dates";
 import { toast } from "sonner";
 import { useAllowedCurrencies, useBaseCurrency, useCountrySamples } from "@/lib/useBaseCurrency";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** All of InvoiceManagement's state, effects and handlers. The screen and its sections read them from here. */
 export function useInvoiceManagement() {
@@ -30,6 +30,8 @@ export function useInvoiceManagement() {
   const [previewMode, setPreviewMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  // H10 (audit 16 Dec): a second press before React re-renders the disabled button made a second invoice.
+  const creating = useRef(false);
   // Map backend InvoiceStatus number to frontend string
   const mapStatus = (status: number, dueDate: string): Invoice["status"] => {
     switch (status) {
@@ -182,6 +184,8 @@ export function useInvoiceManagement() {
       return;
     }
 
+    if (creating.current) return;
+    creating.current = true;
     setSubmitting(true);
     try {
       const dto: CreateInvoiceDto = {
@@ -225,6 +229,7 @@ export function useInvoiceManagement() {
       console.error("Error creating invoice:", error);
       toast.error("Failed to create invoice");
     } finally {
+      creating.current = false;
       setSubmitting(false);
     }
   };

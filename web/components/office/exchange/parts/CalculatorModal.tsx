@@ -1,5 +1,6 @@
 "use client";
 
+import { AmountInput } from "@/components/ui/AmountInput";
 import { Currency, ExchangeDirection, ExchangeRateDto, formatNumber } from "@/lib/api";
 import { ModalWrapper, foreignTradeCurrencies, formatRate } from "../helpers";
 import { X } from "lucide-react";
@@ -101,12 +102,10 @@ export function CalculatorModal({
                 ? `${fx} amount`
                 : `${baseCode} amount`}
             </label>
-            <input
-              type="number"
+            <AmountInput
               value={amount}
-              onChange={(e: any) => setAmount(e.target.value)}
+              onValueChange={setAmount}
               className="rounded-lg w-full px-3 py-3 border border-gray-200 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="0.00"
             />
           </div>
 

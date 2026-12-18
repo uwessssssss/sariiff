@@ -22,7 +22,10 @@ export default function Error({
           </svg>
         </div>
         <h2 className="text-xl font-bold text-slate-800 mb-2">Something went wrong</h2>
-        <p className="text-slate-500 mb-6 text-sm">{error.message || "An unexpected error occurred. Please try again."}</p>
+        {/* M26 (audit 16 Dec): the raw exception text was shown here; it goes to the log instead. */}
+        <p className="text-slate-600 mb-2 text-sm">This page hit a problem. Anything already saved is safe. Try again, or reload the page.</p>
+        {error.digest && <p className="text-slate-500 mb-6 text-xs">Reference: {error.digest}</p>}
+        {!error.digest && <div className="mb-6" />}
         <button
           onClick={reset}
           className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"

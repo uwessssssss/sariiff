@@ -4,9 +4,10 @@ export const Currency = { KES: 0, USD: 1, UGX: 2, EUR: 3 };
 // Display metadata per currency. Adding a currency later = one entry here.
 export const CURRENCY_INFO: Record<number, { code: string; symbol: string; label: string }> = {
   0: { code: 'KES', symbol: 'KES ', label: 'Kenyan Shilling' },
-  1: { code: 'USD', symbol: '$', label: 'US Dollar' },
-  2: { code: 'UGX', symbol: 'USh ', label: 'Ugandan Shilling' },
-  3: { code: 'EUR', symbol: '€', label: 'Euro' },
+  // M0 (audit 16 Dec 2026): the code, as on the web ("USD 7,750.00"), not "$" / "USh" / "€".
+  1: { code: 'USD', symbol: 'USD ', label: 'US Dollar' },
+  2: { code: 'UGX', symbol: 'UGX ', label: 'Ugandan Shilling' },
+  3: { code: 'EUR', symbol: 'EUR ', label: 'Euro' },
 };
 export const currencyCode = (c: number) => CURRENCY_INFO[c]?.code || 'KES';
 /** Every supported currency, in enum order. */
@@ -448,11 +449,15 @@ export const formatCurrency = (amount: number, currency: number = Currency.KES) 
   // Sign-preserving: negative amounts keep their minus sign (in front of the
   // symbol) so negative balances / net movements can never masquerade as
   // positive. Call sites that want an explicit "+" add it for val >= 0 only.
-  const sign = val < 0 ? '-' : '';
-  // Ugandan shillings have no cents (the web shows whole shillings too).
+  // Ugandan shillings have no cents; the others show 2 decimals, the same rule as the web's formatMoney.
   const dp = currency === Currency.UGX ? 0 : 2;
-  return `${sign}${symbol}${Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+  const n = Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const sign = val < 0 && Number(n.replace(/,/g, '')) !== 0 ? '-' : '';   // no "-KES 0.00"
+  return `${sign}${symbol}${n}`;
 };
+/** A difference with its sign: "+KES 1,500.00", "-UGX 1,500,000", or the plain amount at zero (M25, audit 16 Dec). */
+export const formatSigned = (amount: number, currency: number = Currency.KES) =>
+  `${amount > 0 ? '+' : ''}${formatCurrency(amount, currency)}`;
 export const formatDate = (date: string) => {
   if (!date) return '—';
   const d = new Date(date);

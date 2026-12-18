@@ -9,7 +9,7 @@ import Toast from 'react-native-toast-message';
 import * as api from '../../services/api';
 import { ExpenseDto, Currency, AccountType, formatCurrency, formatDate, currencyCode, sumByCurrency, formatTotals } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
-import { Input, EmptyState, LoadingScreen, ModalSheet, FormSection, ChipGroup, ActionBtn, InfoRow } from '../../components/ui';
+import { Input, EmptyState, LoadFailed, LoadingScreen, ModalSheet, FormSection, ChipGroup, ActionBtn, InfoRow } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 import { localDate } from '../../utils/dates';
 
@@ -49,9 +49,11 @@ export default function ExpensesScreen() {
   const [totalPages, setTotalPages] = useState(1);
   const [allTotals, setAllTotals] = useState<{ currency: number; total: number }[] | null>(null);
   const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
     try {
       const [expRes, catRes, statRes] = await Promise.all([api.getExpenses(1, 50), api.getExpenseCategories(), api.getExpenseStats()]);
+      setLoadFailed(!(expRes.success && expRes.data));
       if (expRes.success && expRes.data) {
         setExpenses(expRes.data.items || []);
         setPage(1);
@@ -61,7 +63,7 @@ export default function ExpensesScreen() {
       if (catRes.success) setCategories(catRes.data || []);
       const by = statRes?.success ? statRes.data?.byCurrency : null;
       setAllTotals(Array.isArray(by) ? by.map((b: any) => ({ currency: b.currency, total: b.total || 0 })).filter((b: any) => b.total) : null);
-    } catch {}
+    } catch { setLoadFailed(true); }
   }, []);
   const loadMore = async () => {
     if (page >= totalPages) return;
@@ -220,7 +222,7 @@ export default function ExpensesScreen() {
         onEndReached={loadMore} onEndReachedThreshold={0.4}
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        ListEmptyComponent={<EmptyState icon="receipt-outline" title="No expenses" action="Record Expense" onAction={() => { setEditingId(null); resetForm(); setShowCreate(true); loadAccounts(); }} />}
+        ListEmptyComponent={loadFailed ? <LoadFailed what="expenses" onRetry={load} /> : <EmptyState icon="receipt-outline" title="No expenses" action="Record Expense" onAction={() => { setEditingId(null); resetForm(); setShowCreate(true); loadAccounts(); }} />}
         renderItem={({ item }) => (
           <TouchableOpacity style={[styles.expCard, shadows.sm]} 
             onPress={() => setSelectedExpense(item)}
@@ -258,7 +260,7 @@ export default function ExpensesScreen() {
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <View style={{ flex: 1 }}><Input label="" placeholder="New category" value={newCatName} onChangeText={setNewCatName} /></View>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" onPress={handleAddCategory} style={{ justifyContent: 'center', paddingHorizontal: 14, backgroundColor: 'rgba(91,156,255,0.12)', borderRadius: 12, height: 48, marginTop: 4 }}>
-              <Ionicons name="add-circle" size={22} color="#4F46E5" />
+              <Ionicons name="add-circle" size={22} color="#A5B4FC" />
             </TouchableOpacity>
           </View>
         </FormSection>
@@ -296,7 +298,7 @@ export default function ExpensesScreen() {
           {/* Hero Amount */}
           <View style={{ alignItems: 'center', marginBottom: 20 }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,107,129,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-              <Ionicons name={selectedExpense.paymentMethod === 0 ? 'cash-outline' : selectedExpense.paymentMethod === 1 ? 'business-outline' : 'phone-portrait-outline'} size={24} color="#DC2626" />
+              <Ionicons name={selectedExpense.paymentMethod === 0 ? 'cash-outline' : selectedExpense.paymentMethod === 1 ? 'business-outline' : 'phone-portrait-outline'} size={24} color="#FF6B81" />
             </View>
             <Text style={{ fontSize: 28, fontWeight: '800' as any, color: '#FF6B81' }}>-{formatCurrency(selectedExpense.amount, selectedExpense.currency)}</Text>
             <Text style={{ fontSize: 13, color: colors.textTertiary, marginTop: 4 }}>{selectedExpense.code}</Text>

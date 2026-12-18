@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../../services/api';
 import { ClientAlertDto, formatDateTime } from '../../types';
-import { EmptyState, Shimmer } from '../../components/ui';
+import { EmptyState, LoadFailed, Shimmer } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 const alertTypeConfig: Record<string, {
@@ -20,7 +20,7 @@ const alertTypeConfig: Record<string, {
   warning: { icon: 'warning', color: colors.warning, bg: colors.warningLight },
   error: { icon: 'alert-circle', color: colors.danger, bg: colors.dangerLight },
   transaction: { icon: 'swap-horizontal', color: colors.primary, bg: colors.infoLight },
-  rate: { icon: 'trending-up', color: '#8B5CF6', bg: 'rgba(154,123,255,0.12)' },
+  rate: { icon: 'trending-up', color: '#B49CFF', bg: 'rgba(154,123,255,0.12)' },
   system: { icon: 'settings', color: colors.textSecondary, bg: colors.surfaceAlt },
   default: { icon: 'notifications', color: colors.primary, bg: colors.infoLight },
 };
@@ -36,6 +36,7 @@ export default function AlertsScreen() {
 
   const headerAnim = useRef(new Animated.Value(0)).current;
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadAlerts = useCallback(async (pageNum = 1, append = false) => {
     try {
       const res = await api.getClientAlerts(pageNum, 20);
@@ -43,8 +44,9 @@ export default function AlertsScreen() {
         setAlerts(prev => append ? [...prev, ...(res.data.items || [])] : (res.data.items || []));
         setTotalPages(res.data.totalPages);
         setPage(pageNum);
-      }
-    } catch {}
+        if (!append) setLoadFailed(false);
+      } else if (!append) setLoadFailed(true);
+    } catch { if (!append) setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
@@ -159,7 +161,7 @@ export default function AlertsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
-          ListEmptyComponent={
+          ListEmptyComponent={loadFailed ? <LoadFailed what="your alerts" onRetry={() => loadAlerts(1)} /> :
             <EmptyState
               icon="notifications-off-outline"
               title="No alerts"

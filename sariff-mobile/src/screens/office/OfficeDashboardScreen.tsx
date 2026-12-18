@@ -190,14 +190,14 @@ export default function OfficeDashboardScreen() {
                   <View style={styles.flowRow}>
                     <View style={[styles.flowCard, { backgroundColor: "rgba(57,217,176,0.12)", borderColor: "rgba(57,217,176,0.32)" }]}>
                       <View style={styles.flowCardHead}>
-                        <Ionicons name="arrow-down-circle" size={16} color="#059669" />
+                        <Ionicons name="arrow-down-circle" size={16} color="#39D9B0" />
                         <Text style={[styles.flowLabel, { color: "#39D9B0" }]}>MONEY IN</Text>
                       </View>
                       <Text style={[styles.flowValue, { color: "#39D9B0" }]}>{formatCurrency(f.totalDebit, f.currency)}</Text>
                     </View>
                     <View style={[styles.flowCard, { backgroundColor: "rgba(255,107,129,0.12)", borderColor: "rgba(255,107,129,0.32)" }]}>
                       <View style={styles.flowCardHead}>
-                        <Ionicons name="arrow-up-circle" size={16} color="#DC2626" />
+                        <Ionicons name="arrow-up-circle" size={16} color="#FF6B81" />
                         <Text style={[styles.flowLabel, { color: "#FF6B81" }]}>MONEY OUT</Text>
                       </View>
                       <Text style={[styles.flowValue, { color: "#FF6B81" }]}>{formatCurrency(f.totalCredit, f.currency)}</Text>
@@ -363,7 +363,7 @@ export default function OfficeDashboardScreen() {
                   <Ionicons
                     name="arrow-down-circle"
                     size={16}
-                    color="#059669"
+                    color="#39D9B0"
                   />
                   <Text style={[styles.flowLabel, { color: "#39D9B0" }]}>
                     MONEY IN
@@ -380,7 +380,7 @@ export default function OfficeDashboardScreen() {
                 ]}
               >
                 <View style={styles.flowCardHead}>
-                  <Ionicons name="arrow-up-circle" size={16} color="#DC2626" />
+                  <Ionicons name="arrow-up-circle" size={16} color="#FF6B81" />
                   <Text style={[styles.flowLabel, { color: "#FF6B81" }]}>
                     MONEY OUT
                   </Text>
@@ -438,7 +438,7 @@ export default function OfficeDashboardScreen() {
                   <Ionicons
                     name="arrow-down-circle"
                     size={16}
-                    color="#2563EB"
+                    color="#7FB3FF"
                   />
                   <Text style={[styles.flowLabel, { color: "#7FB3FF" }]}>
                     MONEY IN

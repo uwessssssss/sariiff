@@ -35,7 +35,7 @@ suite(async () => {
     t = await settle();
     selectWith(t, /Select cash account/).props.onChange({ target: { value: till } });
     t = await settle();
-    box(t, /^0\.00$/).props.onChange({ target: { value: amount } });
+    box(t, /^0(\.00)?$/).props.onChange({ target: { value: amount } });   // the amount box (M24): "0" for a UGX account
     if (rate) { t = await settle(); box(t, /130\.50/).props.onChange({ target: { value: rate } }); }
     t = await settle();
     box(t, /Client deposit/).props.onChange({ target: { value: "Deposit" } });

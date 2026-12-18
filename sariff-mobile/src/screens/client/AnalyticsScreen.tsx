@@ -174,7 +174,7 @@ export default function AnalyticsScreen() {
                     <Text style={[styles.statRowValue, { color: colors.text }]}>{formatCurrency(cat.totalKES || 0)}</Text>
                     {(cat.totalUSD || 0) > 0 && <Text style={{ fontSize: fontSize.xs, color: '#3B82F6' }}>{formatCurrency(cat.totalUSD, 1)}</Text>}
                     {((cat.otherCurrencies || []) as any[]).map((o) => (
-                      <Text key={o.currency} style={{ fontSize: fontSize.xs, color: '#7C3AED' }}>{formatCurrency(o.income || 0, o.currency)}</Text>
+                      <Text key={o.currency} style={{ fontSize: fontSize.xs, color: '#C4B5FD' }}>{formatCurrency(o.income || 0, o.currency)}</Text>
                     ))}
                   </View>
                 </View>

@@ -1,5 +1,5 @@
 import { ActivityIndicator, Animated, FlatList, RefreshControl, Text, TouchableOpacity, View } from "react-native";
-import { EmptyState, Shimmer } from "../../../components/ui";
+import { EmptyState, LoadFailed, Shimmer } from "../../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 import { borderRadius, colors, spacing } from "../../../theme";
 import { styles } from "./helpers";
@@ -126,7 +126,7 @@ export default function StatementsScreen() {
           }
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
-          ListEmptyComponent={
+          ListEmptyComponent={vm.loadFailed ? <LoadFailed what="your statement" onRetry={() => vm.loadTransactions(1)} /> :
             <EmptyState
               icon="document-text-outline"
               title="No transactions"

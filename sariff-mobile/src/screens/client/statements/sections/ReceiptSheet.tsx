@@ -167,13 +167,13 @@ export function ReceiptSheet({ vm }: { vm: StatementsScreenVM }) {
                   <Ionicons
                     name="download-outline"
                     size={18}
-                    color="#4F46E5"
+                    color="#A5B4FC"
                   />
                   <Text
                     style={{
                       fontSize: 14,
                       fontWeight: "700" as any,
-                      color: "#4F46E5",
+                      color: "#A5B4FC",
                     }}
                   >
                     Download Receipt

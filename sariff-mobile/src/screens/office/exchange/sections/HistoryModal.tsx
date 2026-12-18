@@ -1,4 +1,4 @@
-import { Currency, formatCurrency } from "../../../../types";
+import { Currency, formatCurrency, formatSigned } from "../../../../types";
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { borderRadius, colors, fontSize, fontWeight, spacing } from "../../../../theme";
@@ -72,7 +72,7 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                     borderRadius: borderRadius.md,
                     padding: spacing.md,
                     borderLeftWidth: 4,
-                    borderLeftColor: day.isClosed ? "#10B981" : "#F59E0B",
+                    borderLeftColor: day.isClosed ? "#39D9B0" : "#F59E0B",
                   }}
                 >
                   <View
@@ -142,7 +142,7 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                         style={{
                           fontSize: fontSize.sm,
                           fontWeight: fontWeight.bold,
-                          color: "#10B981",
+                          color: "#39D9B0",
                         }}
                       >
                         {formatCurrency(day.kesProfit || 0, base)}
@@ -179,22 +179,22 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                             fontSize: 10,
                             color:
                               (day.kesVariance || 0) === 0
-                                ? "#10B981"
-                                : "#DC2626",
+                                ? "#39D9B0"
+                                : "#FF6B81",
                           }}
                         >
-                          {baseCode} var: {(day.kesVariance || 0).toFixed(2)}
+                          {baseCode} var: {formatSigned(day.kesVariance || 0, base)}
                         </Text>
                         <Text
                           style={{
                             fontSize: 10,
                             color:
                               (day.usdVariance || 0) === 0
-                                ? "#10B981"
-                                : "#DC2626",
+                                ? "#39D9B0"
+                                : "#FF6B81",
                           }}
                         >
-                          USD var: {(day.usdVariance || 0).toFixed(2)}
+                          USD var: {formatSigned(day.usdVariance || 0, Currency.USD)}
                         </Text>
                       </View>
                     )}

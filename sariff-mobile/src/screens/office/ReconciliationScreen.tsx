@@ -1,4 +1,5 @@
 import { parseAmount, anyBadAmount } from "../../utils/amount";
+import { plainError } from '../../utils/errors';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Animated, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -77,7 +78,7 @@ export default function ReconciliationScreen() {
       const res = await api.createReconciliation({ accountType: accType, accountId: accId, actualBalance: parseAmount(actualBalance), notes: reconcNotes || undefined });
       if (res.success) { Toast.show({ type: 'success', text1: 'Reconciliation created' }); setShowCreate(false); setActualBalance(''); setReconcNotes(''); load(); }
       else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
-    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     setFormLoading(false);
   };
 
@@ -92,7 +93,7 @@ export default function ReconciliationScreen() {
           });
           if (res.success) { Toast.show({ type: 'success', text1: 'Reconciliation completed' }); load(); }
           else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
-        } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+        } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
       }},
     ]);
   };
