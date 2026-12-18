@@ -226,7 +226,9 @@ const { check, done } = reporter("REQUIREMENTS");
     // Credit limits (owner, 18 Dec 2026): past the limit a cashier needs the manager's approval PIN.
     const tillCash = (await api("GET", `/api/cash/${till?.id}`, UG)).data;
     await api("PUT", `/api/cash/${till?.id}`, UG, { openingBalance: (tillCash?.openingBalance ?? 0) + 10000000 });
-    const borrower = (await api("POST", "/api/client", UG, { fullName: "Credit Borrower", whatsAppNumber: "+256701234777", email: null, idPassport: null, clientType: 0, password: null, openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 })).data;
+    const made = await api("POST", "/api/client", UG, { fullName: "Credit Borrower", whatsAppNumber: "+256701234777", email: null, idPassport: null, clientType: 0, password: "Borrow#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 });
+    const borrower = made.data;
+    check("A new client for the credit test", !!borrower?.id, `${made.status} ${made.message}`);
     const pay = (amount, tok, managerPin) => api("POST", "/api/transaction", tok, { transactionType: 0, sourceAccountType: 3, sourceAccountId: borrower?.id, destAccountType: 0, destAccountId: till?.id,
       amount, currency: Cur.UGX, counterAmount: null, counterCurrency: null, description: "Credit test", notes: null, exchangeRate: null, paymentMethod: 0, ...(managerPin ? { managerPin } : {}) });
     const within = await pay(2800000, CA);

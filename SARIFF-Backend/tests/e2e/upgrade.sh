@@ -5,7 +5,7 @@
 # 1. Builds the schema exactly as it was BEFORE this release (up to ClientIdentities).
 # 2. Puts data in it the old way: a Ugandan bureau, three wallets with no currency
 #    column at all (it doesn't exist yet), a cash till, transactions.
-# 3. Starts the NEW API on it — start-up applies the WalletCurrency, IncomeAccounts, Cashiers, OfficeAlerts, ProfitLoss, MoneyGuards and SpeedIndexes migrations and the
+# 3. Starts the NEW API on it — start-up applies the WalletCurrency, IncomeAccounts, Cashiers, OfficeAlerts, ProfitLoss, MoneyGuards, SpeedIndexes and CreditLimits migrations and the
 #    wallet backfill, exactly as on Render.
 # 4. Checks: migration recorded, column added, right currencies filled in, the wallet
 #    holding money left alone, not one balance or amount changed, API healthy.
@@ -107,7 +107,10 @@ check "No existing client is given credit by the upgrade" "$(q 'SELECT count(*) 
 check "Every existing exchange keeps its profit in the float until the correction runs" "$(q 'SELECT count(*) FROM "ExchangeTransactions" WHERE NOT "ProfitInFloat"')" "0"
 check "SpeedIndexes migration recorded" "$(q "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%_SpeedIndexes'")" "1"
 check "The till-statement and currency indexes exist" "$(q "SELECT count(*) FROM pg_indexes WHERE indexname IN ('IX_Transactions_CompanyId_SourceAccountType_Currency_TransactionDate','IX_Transactions_TransactionDate','IX_Transactions_CompanyId_Currency','IX_Transactions_CompanyId_CounterCurrency','IX_AuditLogs_CreatedAt')")" "5"
-check "No migration left pending (history = 9 entries)" "$(q 'SELECT count(*) FROM "__EFMigrationsHistory"')" "9"
+check "CreditLimits migration recorded" "$(q "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%_CreditLimits'")" "1"
+check "Every existing client starts on the bureau's default credit limit (none set)" "$(q 'SELECT count(*) FROM "Users" WHERE "CreditLimit" IS NOT NULL')" "0"
+check "No bureau has a manager approval PIN yet" "$(q 'SELECT count(*) FROM "Companies" WHERE "ManagerPinHash" IS NOT NULL')" "0"
+check "No migration left pending (history = 10 entries)" "$(q 'SELECT count(*) FROM "__EFMigrationsHistory"')" "10"
 cur() { q "SELECT coalesce(\"Currency\"::text,'NULL') FROM \"MpesaAgents\" WHERE \"Code\"='$1'"; }
 check "Unused old M-Pesa wallet -> KES" "$(cur OLD-MP-EMPTY)" "0"
 check "Old M-Pesa wallet holding 350,000 is NOT relabelled (still home UGX)" "$(cur OLD-MP-MONEY)" "NULL"
