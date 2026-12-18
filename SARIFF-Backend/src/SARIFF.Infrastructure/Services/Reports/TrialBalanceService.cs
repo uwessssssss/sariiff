@@ -248,7 +248,9 @@ public class TrialBalanceService
                          .OrderBy(l => Array.IndexOf(GroupOrder, l.Group)).ThenBy(l => l.Name))
             {
                 if (l.Debit == 0 && l.Credit == 0 && (l.Held ?? 0) == 0) continue;
-                decimal? by = l.AssetSense switch { true => l.Debit - l.Credit, false => l.Credit - l.Debit, null => null };
+                // In the account's own sense: a debit adds to an asset, a credit to what is owed.
+                decimal? by = null;
+                if (l.AssetSense.HasValue) by = l.AssetSense.Value ? l.Debit - l.Credit : l.Credit - l.Debit;
                 decimal? mismatch = by is { } b && l.Held is { } held ? held - b : null;
                 if (mismatch is { } m && Math.Abs(m) >= Tolerance && l.Group != "Client accounts")
                     problems.Add($"{l.Name} holds {CurrencyInfo.Code(cur)} {l.Held:N2}, but its opening and postings make {by:N2}: it was changed without a posting.");
