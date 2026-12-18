@@ -247,16 +247,16 @@ public partial class ProfitLossService
                     // Cost that came or went other than by trading (funding, withdrawals), against
                     // the value that moved with it: the gain carried in or out of the float.
                     var costByTrades = TradeCost(cur, movedTrades, home) - TradeCost(cur, movedVoids, home);
-                    var moved = floatMoves.Where(m => m.Currency == cur && m.MovementDate >= startUtc && m.MovementDate < endUtc
+                    var nonTrade = floatMoves.Where(m => m.Currency == cur && m.MovementDate >= startUtc && m.MovementDate < endUtc
                                                        && m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
                                                        && !(m.Reference ?? "").StartsWith("VOID-")).ToList();
                     // Foreign money bought for the float with home money at a purchase rate carries no
                     // gain from anywhere: like a trade, its gain against mid arises here (the fix list's
                     // TB4 check found KES 500 unexplained on USD 1,000 bought at 129.5, mid 130).
                     // Its rate is kept from 19 Dec 2026.
-                    var bought = moved.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate is > 0).ToList();
+                    var bought = nonTrade.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate is > 0).ToList();
                     var boughtCost = bought.Sum(m => Math.Round(m.Delta * m.Rate!.Value, 2, MidpointRounding.AwayFromZero));
-                    var otherMoves = moved.Where(m => !(m.MovementType == FloatMovementType.Fund && m.Rate is > 0)).Sum(m => m.Delta * Mid(cur, m.MovementDate));
+                    var otherMoves = nonTrade.Where(m => !(m.MovementType == FloatMovementType.Fund && m.Rate is > 0)).Sum(m => m.Delta * Mid(cur, m.MovementDate));
                     var carry = (cost - oc - costByTrades - boughtCost) - otherMoves;
                     change = Round(Round(unrealised) - opening.Value + carry);
                     floatChange += change.Value;
