@@ -85,8 +85,25 @@ public partial class ProfitLossService
         // the database where it's needed.
         var floatMoves = await _db.FloatMovements.AsNoTracking()
             .Where(m => m.CompanyId == companyId && m.MovementDate >= fromUtc)
-            .Select(m => new { m.MovementDate, m.MovementType, m.Currency, m.Reference, m.Rate, Delta = m.BalanceAfter - m.BalanceBefore })
+            .Select(m => new { m.Id, m.MovementDate, m.CreatedAt, m.MovementType, m.Currency, m.Reference, m.Rate, m.RelatedAccountId, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
+        // Fundings bought with another currency and no rate on record: their posting's amount.
+        var boughtWith = new Dictionary<Guid, decimal>();
+        var oldBuys = floatMoves.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate == null && m.Currency != home && m.RelatedAccountId != null).ToList();
+        if (oldBuys.Count > 0)
+        {
+            var since = oldBuys.Min(m => m.CreatedAt).AddSeconds(-10);
+            var buyPosts = await _db.Transactions.AsNoTracking()
+                .Where(t => t.CompanyId == companyId && !t.IsDeleted && t.Reference == "FLOAT-TXN" && t.TransactionType == TransactionType.Credit && t.CreatedAt >= since)
+                .Select(t => new { t.SourceAccountId, t.Currency, t.Amount, t.CreatedAt }).ToListAsync();
+            foreach (var m in oldBuys)
+            {
+                var p = buyPosts.Where(t => t.SourceAccountId == m.RelatedAccountId && t.Currency != m.Currency
+                                            && Math.Abs((t.CreatedAt - m.CreatedAt).TotalSeconds) <= 10)
+                    .OrderBy(t => Math.Abs((t.CreatedAt - m.CreatedAt).Ticks)).FirstOrDefault();
+                if (p != null) boughtWith[m.Id] = p.Amount;
+            }
+        }
         // Trades that moved the float (cash exchanges, and client-account ones made before the
         // 16 Dec 2026 fix); corrections are FIX- movements that took old ones back out.
         var periodCodes = trades.Select(t => t.Code).Concat(voided.Select(t => t.Code))
@@ -254,9 +271,15 @@ public partial class ProfitLossService
                     // gain from anywhere: like a trade, its gain against mid arises here (the fix list's
                     // TB4 check found KES 500 unexplained on USD 1,000 bought at 129.5, mid 130).
                     // Its rate is kept from 19 Dec 2026.
-                    var bought = nonTrade.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate is > 0).ToList();
-                    var boughtCost = bought.Sum(m => Math.Round(m.Delta * m.Rate!.Value, 2, MidpointRounding.AwayFromZero));
-                    var otherMoves = nonTrade.Where(m => !(m.MovementType == FloatMovementType.Fund && m.Rate is > 0)).Sum(m => m.Delta * Mid(cur, m.MovementDate));
+                    // Before 19 Dec the rate wasn't kept: such a funding is the one whose bank or till
+                    // posting (same account, same moment) is in another currency; that posting is its cost.
+                    decimal? BoughtFor(Guid id, decimal delta, decimal? rate)
+                        => rate is > 0 ? Math.Round(delta * rate.Value, 2, MidpointRounding.AwayFromZero)
+                         : boughtWith.TryGetValue(id, out var paid) ? paid : null;
+                    var bought = nonTrade.Where(m => m.MovementType == FloatMovementType.Fund && BoughtFor(m.Id, m.Delta, m.Rate) != null).ToList();
+                    var boughtCost = bought.Sum(m => BoughtFor(m.Id, m.Delta, m.Rate)!.Value);
+                    var boughtIds = bought.Select(m => m.Id).ToHashSet();
+                    var otherMoves = nonTrade.Where(m => !boughtIds.Contains(m.Id)).Sum(m => m.Delta * Mid(cur, m.MovementDate));
                     var carry = (cost - oc - costByTrades - boughtCost) - otherMoves;
                     change = Round(Round(unrealised) - opening.Value + carry);
                     floatChange += change.Value;
