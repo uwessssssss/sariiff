@@ -18,6 +18,7 @@ import StaffScreen from '../screens/office/StaffScreen';
 import IncomeScreen from '../screens/office/IncomeScreen';
 import InvoicesScreen from '../screens/office/InvoicesScreen';
 import ReconciliationScreen from '../screens/office/ReconciliationScreen';
+import ProfitLossScreen from '../screens/office/ProfitLossScreen';
 import ReportsScreen from '../screens/office/ReportsScreen';
 
 export type RootStackParamList = {
@@ -32,6 +33,7 @@ export type RootStackParamList = {
   Invoices: undefined;
   Reconciliation: undefined;
   Reports: undefined;
+  ProfitLoss: undefined;
   Staff: undefined;
 };
 
@@ -96,6 +98,8 @@ export function RootNavigator() {
             <Stack.Screen name="Reconciliation" component={ReconciliationScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Reports" component={ReportsScreen}
+              options={{ animation: 'slide_from_right', presentation: 'card' }} />
+            <Stack.Screen name="ProfitLoss" component={ProfitLossScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />
             <Stack.Screen name="Staff" component={StaffScreen}
               options={{ animation: 'slide_from_right', presentation: 'card' }} />

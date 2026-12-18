@@ -818,3 +818,13 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - e2e accuracy: the trial balance over everything the suite posts has difference 0 in every currency and no problems.
   - e2e requirements: a cashier is refused (403).
   - Screens TBW1–TBW2, proven to fail on c457a3c.
+
+### 18 Dec: phone P&L and trial balance (owner: "Profit and loss, trial balance should be implemented for mobile app also")
+- **Calls:** `getProfitLossStatement(from, to)` → `/api/report/profit-loss`, and `getTrialBalance()` → `/api/report/trial-balance`. The same server figures the web shows; the phone works nothing out itself. The old `getProfitLoss` (exchange-only report) is left for its existing callers.
+- **Screen `ProfitLossScreen`:** More → Profit & loss, managers only (cashiers don't see it, and the server refuses them anyway).
+  - Ranges: Today, This month (default), Last month, This year, in bureau-local dates. Only the latest request may fill the screen.
+  - Statement: exchange profit, currency spread, other income, total revenue, expenses, operating profit, revaluation, profit including revaluation.
+  - Net worth check with "Not explained", the profit check, notes.
+  - Trial balance (all time): green "Balanced" or red "Not balanced" with the problems; each currency shows debits, credits and Difference, and opens to its accounts with any "Not explained" amount highlighted.
+  - 44 px touch targets, header role, alert role on red status.
+- **Tests:** screens PLP1–PLP4 (URLs, menu for manager vs cashier, statement and red trial balance rendered, Today asks one day, last month's first and last day), proven to fail on dec2257.
