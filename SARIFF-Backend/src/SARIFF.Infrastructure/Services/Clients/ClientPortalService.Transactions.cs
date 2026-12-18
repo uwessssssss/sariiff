@@ -26,10 +26,28 @@ public partial class ClientPortalService
         // balances were recomputed over the filtered rows only (a search for "rent" showed
         // balances that ignored everything else), the currency and type filters looked at
         // the posting's first side, and page 1 held the OLDEST rows.
-        IEnumerable<ClientTransactionDto> lines = await LedgerAsync(companyId, clientId);
-
         // Dates picked in the app are bureau-local days; the end day is included in full.
         var (fromUtc, toExclusive) = BureauClock.Range(filters.StartDate, filters.EndDate);
+
+        // Only what the page needs is built (the whole ledger was, on every request, audit M19):
+        // from the period's start, and with no other filter, from the oldest line on this page.
+        // Earlier postings are summed into the starting balances by the database.
+        var loadFrom = fromUtc;
+        int? total = null;
+        var plain = string.IsNullOrWhiteSpace(filters.Search) && !filters.Currency.HasValue && !filters.Type.HasValue;
+        if (plain)
+        {
+            var q = GetClientTransactionsQuery(companyId, clientId);
+            if (fromUtc.HasValue) { var v = fromUtc.Value; q = q.Where(t => t.TransactionDate >= v); }
+            if (toExclusive.HasValue) { var v = toExclusive.Value; q = q.Where(t => t.TransactionDate < v); }
+            total = await q.CountAsync();
+            var oldestOnPage = await q.OrderByDescending(t => t.TransactionDate).ThenByDescending(t => t.CreatedAt)
+                .Skip(Math.Min(page * pageSize, Math.Max(total.Value, 1)) - 1)
+                .Select(t => (DateTime?)t.TransactionDate).FirstOrDefaultAsync();
+            if (oldestOnPage is { } o && (loadFrom is null || o > loadFrom)) loadFrom = o;
+        }
+        IEnumerable<ClientTransactionDto> lines = await LedgerAsync(companyId, clientId, loadFrom);
+
         if (fromUtc.HasValue) { var v = fromUtc.Value; lines = lines.Where(t => t.Date >= v); }
         if (toExclusive.HasValue) { var v = toExclusive.Value; lines = lines.Where(t => t.Date < v); }
         if (filters.Currency.HasValue) { var v = filters.Currency.Value; lines = lines.Where(t => t.Currency == v); }
@@ -48,13 +66,16 @@ public partial class ClientPortalService
         var pageItems = matched.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
         return new ApiResponse<PagedResult<ClientTransactionDto>>(true, "Success",
-            new PagedResult<ClientTransactionDto>(pageItems, matched.Count, page, pageSize));
+            new PagedResult<ClientTransactionDto>(pageItems, total ?? matched.Count, page, pageSize));
     }
 
     public async Task<ApiResponse<ClientTransactionDto>> GetTransactionByIdAsync(Guid companyId, Guid clientId, Guid transactionId)
     {
         // From the ledger, so the balances match the list and the statement.
-        var line = (await LedgerAsync(companyId, clientId)).FirstOrDefault(t => t.Id == transactionId);
+        // From the ledger (so the balances match the list), built from that posting's day on.
+        var when = await GetClientTransactionsQuery(companyId, clientId).Where(t => t.Id == transactionId)
+            .Select(t => (DateTime?)t.TransactionDate).FirstOrDefaultAsync();
+        var line = when == null ? null : (await LedgerAsync(companyId, clientId, when)).FirstOrDefault(t => t.Id == transactionId);
 
         if (line == null)
             return new ApiResponse<ClientTransactionDto>(false, "Transaction not found", null);
@@ -71,7 +92,7 @@ public partial class ClientPortalService
             throw new Exception("Transaction not found");
 
         var client = await _context.Users.FindAsync(clientId);
-        var dto = (await LedgerAsync(companyId, clientId)).First(t => t.Id == transactionId);
+        var dto = (await LedgerAsync(companyId, clientId, transaction.TransactionDate)).First(t => t.Id == transactionId);
 
         var sb = new StringBuilder();
         sb.AppendLine("=====================================");

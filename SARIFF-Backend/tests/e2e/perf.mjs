@@ -94,6 +94,13 @@ async function pool(n, workers, fn) {
     ["Client portal CSV export", CT, "/api/portal/transactions/export"],
     ["Client portal statement PDF", CT, "/api/portal/statement/pdf"],
     ["Client portal analytics", CT, "/api/portal/analytics"],
+    // 18 Dec 2026 (audit group 2, speed): what the screens ask for now.
+    ["Till statement, this month, newest 1,000 (the till page opens on it)", T, `/api/cash/statement/${UGX}?startDate=${monthStart}&endDate=${today}&take=1000`],
+    ["Transactions report (month, 500 a page)", T, `/api/report/transactions?page=1&pageSize=500&startDate=${monthStart}&endDate=${today}`],
+    ["Profit & loss (month)", T, `/api/report/profit-loss?from=${monthStart}&to=${today}`],
+    ["Currencies in use (dashboard, every 60 s)", T, "/api/dashboard/currencies"],
+    ["Client portal transactions (page 20)", CT, "/api/portal/transactions?page=20&pageSize=20"],
+    ["Client picker search", T, "/api/client?page=1&pageSize=50&search=Okello"],
   ];
   const SA = await login({ code: "SA-2026-001", phone: "+254700000000", password: "Test@123" });
   if (SA) endpoints.push(["Admin dashboard", SA, "/api/admin/dashboard/extended"], ["Admin bureaus", SA, "/api/admin/companies"], ["Admin analytics", SA, "/api/admin/analytics/overview"], ["Admin audit log", SA, "/api/admin/audit-logs?page=1&pageSize=50"]);

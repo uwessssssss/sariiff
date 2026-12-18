@@ -40,7 +40,8 @@ public partial class ClientPortalService
         // real running balances. (Before Nov 2026 the statement picked rows by the posting's
         // FIRST currency: money the client received on the second side of a cross-currency
         // posting was missing from its own statement, and the closing balance was short.)
-        var ledger = (await LedgerAsync(companyId, clientId)).Where(l => l.Currency == statementCurrency).ToList();
+        // Built from the period's start: what came before is summed by the database (M19).
+        var ledger = (await LedgerAsync(companyId, clientId, noStart ? null : startDate)).Where(l => l.Currency == statementCurrency).ToList();
         var items = ledger.Where(l => l.Date >= startDate && l.Date < endExclusive).ToList();
         // no start picked: the statement begins at the client's first entry (not year 0001)
         if (noStart) periodStartLocal = items.Count > 0 ? BureauClock.ToLocal(items[0].Date).Date : endDate;
@@ -60,8 +61,11 @@ public partial class ClientPortalService
                                           && b.Currency == statementCurrency && !b.IsDeleted);
             baseOpening = ccb?.OpeningBalance ?? 0m;
         }
-        var lastBefore = ledger.LastOrDefault(l => l.Date < startDate);
-        var periodOpeningBalance = lastBefore?.BalanceAfter ?? baseOpening;
+        // The account's opening in this currency plus everything before the period.
+        var periodOpeningBalance = baseOpening;
+        if (!noStart && (await ClientFlowsAsync(GetClientTransactionsQuery(companyId, clientId).Where(t => t.TransactionDate < startDate), clientId))
+                .TryGetValue(statementCurrency, out var before))
+            periodOpeningBalance += before.In - before.Out;
 
         var totalCredits = items.Where(l => l.Type == "Credit").Sum(l => l.Amount);
         var totalDebits = items.Where(l => l.Type != "Credit").Sum(l => l.Amount);
@@ -142,7 +146,7 @@ public partial class ClientPortalService
         var (fromUtc, toExclusive) = BureauClock.Range(startDate, endDate);
 
         // The client's own side of each posting, with real running balances (see GetTransactionsAsync).
-        IEnumerable<ClientTransactionDto> lines = await LedgerAsync(companyId, clientId);
+        IEnumerable<ClientTransactionDto> lines = await LedgerAsync(companyId, clientId, fromUtc);
         if (fromUtc.HasValue) { var v = fromUtc.Value; lines = lines.Where(t => t.Date >= v); }
         if (toExclusive.HasValue) { var v = toExclusive.Value; lines = lines.Where(t => t.Date < v); }
         if (currency.HasValue) { var v = currency.Value; lines = lines.Where(t => t.Currency == v); }

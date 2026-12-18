@@ -25,6 +25,9 @@ public abstract class BaseApiController : ControllerBase
     /// <summary>A cashier (their own login under the bureau), not the manager.</summary>
     protected bool IsCashier => User.FindFirst(AuthService.StaffRoleClaim)?.Value == AuthService.CashierRole;
 
+    /// <summary>A statement's "newest N lines": 1 to 5,000, or all of them when not asked.</summary>
+    protected static int? ClampTake(int? take) => take is > 0 ? Math.Min(take.Value, 5000) : null;
+
     /// <summary>A 403 for a part of a request only the manager may do (the rest of the endpoint is open to cashiers).</summary>
     protected IActionResult ManagerOnlyResult(string what) =>
         StatusCode(403, new ApiResponse<object>(false, $"Only the manager can {what}.", null));

@@ -204,6 +204,7 @@ const { check, done } = reporter("REQUIREMENTS");
       ["change a client's phone (M1)", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: "+256701234999", idPassport: null, isActive: null }],
       ["allow a client credit (M16)", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: true }],
       ["create a balance-alert rule (M8)", "POST", "/api/balance-alerts", { clientId: S.client.id, currency: Cur.UGX, direction: 0, threshold: 1, notifyAllOfficeUsers: true }],
+      ["see the trial balance", "GET", "/api/report/trial-balance", undefined],
       ["open a bank account with a balance", "POST", "/api/bank", { bankName: "Cashier Bank", accountNumber: "CB-1", accountName: "X", branchCode: null, currency: Cur.UGX, openingBalance: 5000000 }],
     ]) {
       const r = await api(method, path, CA, body);

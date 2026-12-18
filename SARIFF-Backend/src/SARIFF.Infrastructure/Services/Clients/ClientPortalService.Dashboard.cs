@@ -27,7 +27,12 @@ public partial class ClientPortalService
         var profile = await BuildProfileAsync(companyId, client);
 
         // Recent transactions (last 10)
-        var recentTransactions = (await LedgerAsync(companyId, clientId)).TakeLast(10).Reverse().ToList();
+        // Only the last 10 lines are built: from the 10th newest posting's day on, with the
+        // balance before it summed by the database.
+        var tenth = await GetClientTransactionsQuery(companyId, clientId)
+            .OrderByDescending(t => t.TransactionDate).ThenByDescending(t => t.CreatedAt)
+            .Skip(9).Select(t => (DateTime?)t.TransactionDate).FirstOrDefaultAsync();
+        var recentTransactions = (await LedgerAsync(companyId, clientId, tenth)).TakeLast(10).Reverse().ToList();
 
         // Recent alerts (last 5)
         var recentAlerts = await _context.Set<ClientAlert>()

@@ -94,7 +94,9 @@ public partial class ClientPortalService
     /// running balance per currency that starts from the account's opening balances. The last
     /// line of each currency ends on the client's current balance in that currency.
     /// </summary>
-    private async Task<List<ClientTransactionDto>> LedgerAsync(Guid companyId, Guid clientId)
+    /// <param name="fromUtc">Only lines from then on; what came before is summed by the database
+    /// into each currency's starting balance (the whole ledger was rebuilt per request, audit M19).</param>
+    private async Task<List<ClientTransactionDto>> LedgerAsync(Guid companyId, Guid clientId, DateTime? fromUtc = null)
     {
         var client = await _context.Users.FirstOrDefaultAsync(u => u.Id == clientId && u.CompanyId == companyId);
         var running = new Dictionary<Currency, decimal>
@@ -108,7 +110,14 @@ public partial class ClientPortalService
                      .Select(b => new { b.Currency, b.OpeningBalance }).ToListAsync())
             running[o.Currency] = o.OpeningBalance;
 
-        var transactions = await GetClientTransactionsQuery(companyId, clientId)
+        var rows = GetClientTransactionsQuery(companyId, clientId);
+        if (fromUtc is { } from)
+        {
+            foreach (var (cur, flow) in await ClientFlowsAsync(rows.Where(t => t.TransactionDate < from), clientId))
+                running[cur] = (running.TryGetValue(cur, out var b) ? b : 0) + flow.In - flow.Out;
+            rows = rows.Where(t => t.TransactionDate >= from);
+        }
+        var transactions = await rows
             .OrderBy(t => t.TransactionDate).ThenBy(t => t.CreatedAt)
             .ToListAsync();
 
@@ -143,10 +152,37 @@ public partial class ClientPortalService
     private async Task<string> BureauNameAsync(Guid companyId) =>
         await _context.Companies.Where(c => c.Id == companyId).Select(c => c.Name).FirstOrDefaultAsync() ?? string.Empty;
 
+    /// <summary>
+    /// Money in and out per currency on the client's own side of the given postings, summed by the
+    /// database (same rule as MapToClientTransactionDto: the client's leg is the source leg when they
+    /// are the source, else the destination leg, in the counter amount and currency).
+    /// </summary>
+    private static async Task<Dictionary<Currency, (decimal In, decimal Out)>> ClientFlowsAsync(IQueryable<Transaction> rows, Guid clientId)
+    {
+        var src = await rows.Where(t => t.SourceAccountType == AccountType.Client && t.SourceAccountId == clientId)
+            .GroupBy(t => t.Currency)
+            .Select(g => new { Cur = g.Key,
+                In = g.Sum(t => t.TransactionType == TransactionType.Credit ? t.Amount : 0m),
+                Out = g.Sum(t => t.TransactionType == TransactionType.Credit ? 0m : t.Amount) })
+            .ToListAsync();
+        var dst = await rows.Where(t => !(t.SourceAccountType == AccountType.Client && t.SourceAccountId == clientId))
+            .GroupBy(t => t.CounterCurrency ?? t.Currency)
+            .Select(g => new { Cur = g.Key,
+                In = g.Sum(t => t.TransactionType == TransactionType.Debit ? (t.CounterAmount ?? t.Amount) : 0m),
+                Out = g.Sum(t => t.TransactionType == TransactionType.Debit ? 0m : (t.CounterAmount ?? t.Amount)) })
+            .ToListAsync();
+        var result = new Dictionary<Currency, (decimal In, decimal Out)>();
+        foreach (var r in src.Concat(dst))
+            result[r.Cur] = result.TryGetValue(r.Cur, out var had) ? (had.In + r.In, had.Out + r.Out) : (r.In, r.Out);
+        return result;
+    }
+
     private async Task<ClientProfileDto> BuildProfileAsync(Guid companyId, User client)
     {
-        var transactions = await GetClientTransactionsQuery(companyId, client.Id).ToListAsync();
-        var (inKES, outKES, inUSD, outUSD) = CalculateInOut(transactions, client.Id);
+        // Totals summed by the database (every posting was loaded to add them up).
+        var flows = await ClientFlowsAsync(GetClientTransactionsQuery(companyId, client.Id), client.Id);
+        var (inKES, outKES) = flows.TryGetValue(Currency.KES, out var k) ? k : (0m, 0m);
+        var (inUSD, outUSD) = flows.TryGetValue(Currency.USD, out var u) ? u : (0m, 0m);
 
         // Balances in currencies beyond KES/USD (UGX, EUR, ...)
         var otherBalances = await _context.ClientCurrencyBalances

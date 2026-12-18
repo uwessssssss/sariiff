@@ -110,6 +110,10 @@ public class ReconciliationService : IReconciliationService
     {
         var baseCurrency = await _context.BaseCurrencyAsync(companyId);
         var result = new List<AccountReconciliationSummaryDto>();
+        // Every account's counts in two grouped queries (it loaded each account's whole history to count it).
+        var counts = await AccountStatsAsync(companyId);
+        (int pending, int matched, int unmatched) Stats(AccountType type, Guid id) =>
+            counts.TryGetValue((type, id), out var c) ? c : (0, 0, 0);
 
         // Bank Accounts
         var banks = await _context.BankAccounts
@@ -118,7 +122,7 @@ public class ReconciliationService : IReconciliationService
 
         foreach (var bank in banks)
         {
-            var stats = await GetAccountStatsAsync(companyId, AccountType.Bank, bank.Id);
+            var stats = Stats(AccountType.Bank, bank.Id);
             result.Add(new AccountReconciliationSummaryDto(
                 bank.Id,
                 bank.Code,
@@ -139,7 +143,7 @@ public class ReconciliationService : IReconciliationService
 
         foreach (var agent in agents)
         {
-            var stats = await GetAccountStatsAsync(companyId, AccountType.Mpesa, agent.Id);
+            var stats = Stats(AccountType.Mpesa, agent.Id);
             result.Add(new AccountReconciliationSummaryDto(
                 agent.Id,
                 agent.Code,
@@ -160,7 +164,7 @@ public class ReconciliationService : IReconciliationService
 
         foreach (var cash in cashAccounts)
         {
-            var stats = await GetAccountStatsAsync(companyId, AccountType.Cash, cash.Id);
+            var stats = Stats(AccountType.Cash, cash.Id);
             result.Add(new AccountReconciliationSummaryDto(
                 cash.Id,
                 $"CASH-{cash.Currency}",
@@ -399,20 +403,38 @@ public class ReconciliationService : IReconciliationService
 
     // ==================== Private Helpers ====================
 
-    private async Task<(int pending, int matched, int unmatched)> GetAccountStatsAsync(
-        Guid companyId, AccountType accountType, Guid accountId)
+    /// <summary>
+    /// Pending / matched / unmatched postings per bank, wallet and till, counted by the database.
+    /// A posting is counted once per account: on its source leg, and on its destination leg only
+    /// when that is a different account (a float transfer names the same account on both).
+    /// </summary>
+    internal async Task<Dictionary<(AccountType, Guid), (int pending, int matched, int unmatched)>> AccountStatsAsync(Guid companyId)
     {
-        var transactions = await _context.Transactions.AsNoTracking()
-            .Where(t => t.CompanyId == companyId && !t.IsDeleted &&
-                        ((t.SourceAccountType == accountType && t.SourceAccountId == accountId) ||
-                         (t.DestAccountType == accountType && t.DestAccountId == accountId)))
+        var kinds = new[] { AccountType.Bank, AccountType.Mpesa, AccountType.Cash };
+        var live = _context.Transactions.AsNoTracking().Where(t => t.CompanyId == companyId && !t.IsDeleted);
+        var src = await live.Where(t => kinds.Contains(t.SourceAccountType))
+            .GroupBy(t => new { Type = t.SourceAccountType, Id = t.SourceAccountId, t.ReconciliationStatus })
+            .Select(g => new { g.Key.Type, g.Key.Id, g.Key.ReconciliationStatus, N = g.Count() })
+            .ToListAsync();
+        var dst = await live.Where(t => kinds.Contains(t.DestAccountType)
+                                        && !(t.SourceAccountType == t.DestAccountType && t.SourceAccountId == t.DestAccountId))
+            .GroupBy(t => new { Type = t.DestAccountType, Id = t.DestAccountId, t.ReconciliationStatus })
+            .Select(g => new { g.Key.Type, g.Key.Id, g.Key.ReconciliationStatus, N = g.Count() })
             .ToListAsync();
 
-        return (
-            transactions.Count(t => t.ReconciliationStatus == ReconciliationStatus.Pending),
-            transactions.Count(t => t.ReconciliationStatus == ReconciliationStatus.Matched),
-            transactions.Count(t => t.ReconciliationStatus == ReconciliationStatus.Unmatched)
-        );
+        var result = new Dictionary<(AccountType, Guid), (int pending, int matched, int unmatched)>();
+        foreach (var r in src.Concat(dst))
+        {
+            (int pending, int matched, int unmatched) c = result.TryGetValue((r.Type, r.Id), out var have) ? have : (0, 0, 0);
+            result[(r.Type, r.Id)] = r.ReconciliationStatus switch
+            {
+                ReconciliationStatus.Pending => (c.pending + r.N, c.matched, c.unmatched),
+                ReconciliationStatus.Matched => (c.pending, c.matched + r.N, c.unmatched),
+                ReconciliationStatus.Unmatched => (c.pending, c.matched, c.unmatched + r.N),
+                _ => c,
+            };
+        }
+        return result;
     }
 
     private async Task<string?> GetUserNameAsync(Guid userId)

@@ -20,7 +20,9 @@ public record StatementDto(
     decimal TotalCredit,
     decimal NetMovement,
     // Transaction Lines
-    List<StatementLineDto> Transactions
+    List<StatementLineDto> Transactions,
+    // How many lines the period has (Transactions may be only the newest of them: StatementFilterDto.Take)
+    int TotalLines = 0
 );
 
 public record StatementLineDto(
@@ -79,5 +81,6 @@ public record StatementFilterDto(
     DateTime? StartDate,
     DateTime? EndDate,
     Currency? Currency,                    // Filter by currency
-    TransactionType? TransactionType       // Filter by type
+    TransactionType? TransactionType,      // Filter by type
+    int? Take = null                       // only the newest N lines (totals still cover the whole period)
 );

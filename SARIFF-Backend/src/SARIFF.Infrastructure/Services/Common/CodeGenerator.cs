@@ -96,6 +96,23 @@ RETURNING ""Value"";";
         catch (ArgumentException) { return c; }
     });
 
+    /// <summary>
+    /// True when the series already has its counter row (PostgreSQL). Then the highest code in use
+    /// needn't be looked up: the counter is ahead of it. That lookup sorted every code of the year
+    /// on each new posting (audit M18). The first code of a series (and the test database) still
+    /// seeds from the highest code in use.
+    /// </summary>
+    internal static async Task<bool> HasCounterAsync(AppDbContext context, string scope)
+    {
+        var connectionString = context.Database.IsNpgsql() ? context.Database.GetConnectionString() : null;
+        if (string.IsNullOrEmpty(connectionString)) return false;
+        await using var connection = new NpgsqlConnection(CounterConnectionString(connectionString));
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(@"SELECT 1 FROM ""CodeCounters"" WHERE ""Scope"" = @scope", connection);
+        command.Parameters.AddWithValue("scope", scope);
+        return await command.ExecuteScalarAsync() != null;
+    }
+
     internal static async Task<int> NextAsync(AppDbContext context, string scope, int dbMax)
     {
         var connectionString = context.Database.IsNpgsql() ? context.Database.GetConnectionString() : null;
@@ -125,8 +142,8 @@ RETURNING ""Value"";";
         var prefix = $"TXN-{year}-";
         var cacheKey = $"{companyId}_{prefix}";
         
-        // Get the max sequence number from existing codes
-        var maxCode = await context.Transactions.IgnoreQueryFilters()
+        // Get the max sequence number from existing codes (only for a series without a counter yet)
+        var maxCode = await HasCounterAsync(context, cacheKey) ? null : await context.Transactions.IgnoreQueryFilters()
             .Where(t => t.CompanyId == companyId && t.Code.StartsWith(prefix))
             .Select(t => t.Code)
             .OrderByDescending(c => c!.Length).ThenByDescending(c => c) // numeric order: "10000" > "9999"
@@ -277,7 +294,7 @@ RETURNING ""Value"";";
         var prefix = $"EXP-{year}-";
         var cacheKey = $"{companyId}_{prefix}";
         
-        var maxCode = await context.Expenses.IgnoreQueryFilters()
+        var maxCode = await HasCounterAsync(context, cacheKey) ? null : await context.Expenses.IgnoreQueryFilters()
             .Where(e => e.CompanyId == companyId && e.Code.StartsWith(prefix))
             .Select(e => e.Code)
             .OrderByDescending(c => c!.Length).ThenByDescending(c => c) // numeric order: "10000" > "9999"
@@ -358,7 +375,7 @@ RETURNING ""Value"";";
         var prefix = $"EXC-{year}-";
         var cacheKey = $"{companyId}_{prefix}";
 
-        var maxCode = await context.ExchangeTransactions.IgnoreQueryFilters()
+        var maxCode = await HasCounterAsync(context, cacheKey) ? null : await context.ExchangeTransactions.IgnoreQueryFilters()
             .Where(e => e.CompanyId == companyId && e.Code.StartsWith(prefix))
             .Select(e => e.Code)
             .OrderByDescending(c => c!.Length).ThenByDescending(c => c) // numeric order: "10000" > "9999"

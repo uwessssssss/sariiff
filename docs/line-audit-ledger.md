@@ -772,3 +772,49 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - Payouts to clients in four tests now come from a balance the client holds.
   - The two P&L tests expect the float's unsettled profit to stay 0 on client-account exchanges.
 - **Not done in this step** (audit groups 2–4): speed (H7–H9, M17–M22), design (H10, H11, M0, M23–M27), and security hardening (M9 except opening balances, M10–M12, the lows). M6 (cashiers see the exchange profit figures) is only partly done: the Settle Profit buttons are hidden.
+
+### 18 Dec: speed (audit group 2: H7–H9, M17–M22; owner: "Go")
+- **H7 (till statement):**
+  - The web till page opens on this month and asks the server for those dates, newest 1,000 lines per till. A note says how many older lines the period holds.
+  - The phone's till, bank and wallet statements open on this month, newest 300 lines, with a This month / All time switch.
+  - Statements take `?take=N` and return `TotalLines`. Opening, totals and closing still cover the whole period.
+  - New index: (CompanyId, SourceAccountType, Currency, TransactionDate).
+  - The perf test proved "this month" alone wasn't enough: a busy month was 6,000 lines and 882 KB. That's why `take` exists.
+- **H8 (reconciliation):** counts per account come from two grouped queries. A float transfer is counted once.
+- **H9 (web reports):** transactions and exchanges are fetched for the picked dates, filtered by the server, 500 a page. Before, they were fetched all-time, 200 a page, and filtered in the browser. The cards now total the picked period, not all time.
+- **M17 (P&L):** loads only postings and float movements from the period's start. Everything before is summed per account and currency by the database (change and first date). The last-posting check is one indexed lookup per till, bank or wallet.
+- **M18 (codes):** posting, exchange and expense codes skip the "highest code this year" sort once their counter row exists.
+- **M19 (client portal):**
+  - The ledger is built from a start date, with earlier postings summed by the database.
+  - The list builds only down to its page's oldest line, and the dashboard only its last 10.
+  - The receipt, statement, CSV and analytics are built from their own dates.
+  - Profile totals are summed by the database.
+- **M20 (dashboard):** the currencies in use come from one indexed "is there any?" per currency, not two DISTINCTs over the ledger. New indexes: (CompanyId, Currency), and (CompanyId, CounterCurrency) where it is not null.
+- **M21 (super admin):** new indexes on Transactions.TransactionDate and AuditLogs.CreatedAt.
+- **M22 (client pickers):** the web and phone posting forms load the first 50 clients. Typing at least 2 characters asks the server, and matches join the list already loaded.
+- **Migration `SpeedIndexes` (9th):** indexes only. The upgrade test checks all 5 indexes and 9 history entries.
+- **Tests:**
+  - .NET SP1–SP5 compare every number with the whole-history result, worked out by hand.
+  - Screens SPW1–SPW3 and SPP1 are proven to fail on 16bb9c1.
+  - The perf test times the new requests: this-month till statement (newest 1,000), report page of 500, monthly P&L, currencies, portal page 20, and client search.
+
+### 18 Dec: trial balance (owner: "In and out must be equal when everything is posted correctly. The difference must be zero." then "ok do that")
+- **Endpoint:** `GET /api/report/trial-balance`, managers only. Built by `TrialBalanceService`. Everything is summed by the database in grouped queries; nothing is loaded posting by posting.
+- **Per currency:** each account's debits and credits. Accounts are the tills, banks, mobile money, the exchange float, clients (one line), income, expenses, opening balances, and currency conversion.
+  - Total debits − total credits = difference, which must be 0.
+  - Each kept balance is compared with its opening plus its postings. "Not explained" must be 0.
+- **Where the books keep only one side:**
+  - A `FLOAT-TXN` posting's other side is "Float fundings and withdrawals". The float movement of the same funding, withdrawal or settlement meets it there. It may be in another currency: the first e2e run showed USD 10 bought for UGX 36,400, which the first version of this check wrongly called a float mismatch.
+  - An `EXC-` posting inside a client account balances through currency conversion.
+  - A two-currency posting balances each currency through currency conversion.
+  - The float's own lines come from all of its movements. The float's opening is what it held before its first movement.
+  - A one-sided posting with any other reference has no other side, so it shows as a difference.
+- **Web:** a Trial balance section under the P&L, with a green "Balanced" line or a red list of problems. Each currency gets a table with a "Not explained" column and a Difference total.
+- **Tests:**
+  - .NET TB1: every kind of entry, posted correctly, gives difference 0 in KES and USD, and every account matches. The entries are deposits and withdrawals, a transfer, a two-currency conversion, an expense and its deletion, a float funding, cash trades both ways, a client-account exchange, a profit settlement, and a reversal.
+  - .NET TB2: a till changed without a posting is named, with "not explained" −700.
+  - .NET TB3: a one-sided posting gives a KES difference of 2,500.
+  - .NET TB4: two sides that disagree give a difference of 100.
+  - e2e accuracy: the trial balance over everything the suite posts has difference 0 in every currency and no problems.
+  - e2e requirements: a cashier is refused (403).
+  - Screens TBW1–TBW2, proven to fail on c457a3c.

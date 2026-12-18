@@ -3,7 +3,7 @@
 import { AccountSummary, CURRENCY_CODES, ClientBalance, DailyReportData, ExchangeSummaryData, ProfitLossData, ReportType, clientBalanceMap, computeCashflow, dailyBalancesByCurrency, ensureRates, netKesEquivalent, toCurrencyNum } from "../helpers";
 import { ExchangeDirection, allPages, apiRequest, getBankAccounts, getCashAccounts, getClients, getCurrentExchangeRate, getDailyReport, getExchangeFloat, getExchangeTodaySummary, getExchangeTransactions, getMpesaAgents } from "@/lib/api";
 import { bureauFlow } from "@/lib/moneyflow";
-import { localDate } from "@/lib/dates";
+import { localDate, rangeBounds } from "@/lib/dates";
 import { toast } from "sonner";
 import { useAllowedCurrencies, useBaseCurrency } from "@/lib/useBaseCurrency";
 import { useCallback, useState } from "react";
@@ -20,6 +20,12 @@ export function useReportsState() {
   );
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  // The report's dates as the server takes them ("" for All dates).
+  const period = dateRange === "all" ? { from: "", to: "" } : rangeBounds(dateRange, dateFrom, dateTo);
+  const periodQuery = useCallback(
+    (fromKey: string, toKey: string) => (period.from ? `&${fromKey}=${period.from}&${toKey}=${period.to}` : ""),
+    [period.from, period.to],
+  );
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [currencyFilter, setCurrencyFilter] = useState<string>(
@@ -153,8 +159,10 @@ export function useReportsState() {
   const fetchTransactions = useCallback(async () => {
     try {
       await ensureRates();
-      // Use the correct report endpoint
-      const response = await allPages((p, n) => apiRequest<any>(`/api/report/transactions?page=${p}&pageSize=${n}`));
+      // Only the picked dates, filtered by the server, 500 a page. It fetched every transaction
+      // ever, 200 at a time (250 requests at 50,000), and dropped most of them here (audit H9).
+      const dates = periodQuery("startDate", "endDate");
+      const response = await allPages((p, n) => apiRequest<any>(`/api/report/transactions?page=${p}&pageSize=${n}${dates}`), 500);
 
       if (response.success && response.data) {
         const txnData = Array.isArray(response.data)
@@ -204,7 +212,7 @@ export function useReportsState() {
       console.error("Error fetching transactions:", error);
       toast.error("Failed to load data. Please refresh.");
     }
-  }, []);
+  }, [periodQuery]);
   // Fetch client balances
   const fetchClientBalances = useCallback(async () => {
     try {
@@ -314,7 +322,8 @@ export function useReportsState() {
   const fetchExchangeSummary = useCallback(async () => {
     try {
       const [exchangeRes, rateRes, floatRes, summaryRes] = await Promise.all([
-        allPages((p, n) => getExchangeTransactions(p, n)),
+        // The picked dates only, filtered by the server (it fetched every exchange ever).
+        allPages((p, n) => getExchangeTransactions(p, n, undefined, undefined, period.from || undefined, period.to || undefined), 500),
         getCurrentExchangeRate(),
         getExchangeFloat(),
         getExchangeTodaySummary(),
@@ -402,7 +411,7 @@ export function useReportsState() {
       console.error("Error fetching exchange summary:", error);
       toast.error("Failed to load exchange summary");
     }
-  }, [base]);
+  }, [base, period.from, period.to]);
 
   return {
     currencyOk,

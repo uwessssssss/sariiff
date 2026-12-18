@@ -639,7 +639,10 @@ public class StatementHelper
             TotalDebit: totalDebit,
             TotalCredit: totalCredit,
             NetMovement: closing - opening,
-            Transactions: shown);
+            // A busy till's month is thousands of lines: a screen asks for the newest ones only
+            // (the whole history went to the phone, 15 MB at 100,000 lines, audit H7).
+            Transactions: filter.Take is > 0 and var take ? shown.Take(take).ToList() : shown,
+            TotalLines: shown.Count);
     }
 
     // ==================== SQL TOTALS ====================

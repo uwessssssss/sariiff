@@ -16,6 +16,7 @@ import { ExchangeView } from "./sections/ExchangeView";
 import { ProfitSummaryCards } from "./sections/ProfitSummaryCards";
 import { ProfitCharts } from "./sections/ProfitCharts";
 import { ProfitLossStatement } from "./sections/ProfitLossStatement";
+import { TrialBalance } from "./sections/TrialBalance";
 
 export function Reports() {
   const vm = useReports();
@@ -331,6 +332,9 @@ export function Reports() {
 
                     {/* The statement, revaluation, check and official rates */}
                     <ProfitLossStatement vm={vm} />
+
+                    {/* Debits equal credits, every account against its postings */}
+                    <TrialBalance />
                   </>
                 )}
               </div>

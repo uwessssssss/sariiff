@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<IExchangeService, ExchangeService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ProfitLossService>();
+        services.AddScoped<TrialBalanceService>();
         services.AddScoped<IDashboardService, DashboardService>();
         
         // Other services

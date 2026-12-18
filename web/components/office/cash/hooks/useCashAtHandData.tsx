@@ -5,6 +5,10 @@ import { CreateCashAccountDto, Currency, UpdateCashAccountDto, createCashAccount
 import { toast } from "sonner";
 import { useAllowedCurrencies } from "@/lib/useBaseCurrency";
 import { useCallback, useState } from "react";
+import { rangeBounds } from "@/lib/dates";
+
+/** Newest lines loaded per till for the list (totals on the cards cover everything). */
+const LINES_PER_TILL = 1000;
 
 /** CashAtHand: data (part 1 of 2 of useCashAtHand). */
 export function useCashAtHandData() {
@@ -46,7 +50,11 @@ export function useCashAtHandData() {
     openingBalance: 0,
   });
   // Filters
-  const [dateFilter, setDateFilter] = useState("all");
+  // This month by default: "All dates" sent the till's whole history every time the page
+  // opened (1.7 s and 15 MB at 100,000 lines, audit H7). The server cuts the dates.
+  const [dateFilter, setDateFilter] = useState("month");
+  // Lines in the period beyond the newest ones loaded (a busy till's month runs to thousands).
+  const [linesHidden, setLinesHidden] = useState(0);
   const [typeFilter, setTypeFilter] = useState("all");
   const [currencyFilter, setCurrencyFilter] = useState("all");
   // Map backend DTO to frontend CashAccount interface
@@ -148,9 +156,11 @@ export function useCashAtHandData() {
       const currencies: number[] = rows.length
         ? Array.from(new Set(rows.map((a: any) => Number(a.currency))))
         : acc?.success ? [] : [0, 1, 2, 3];
+      const { from, to } = dateFilter === "all" ? { from: "", to: "" } : rangeBounds(dateFilter);
       const responses = await Promise.all(
-        currencies.map((c) => getCashAccountStatement(c).catch(() => null)),
+        currencies.map((c) => getCashAccountStatement(c, from || undefined, to || undefined, LINES_PER_TILL).catch(() => null)),
       );
+      setLinesHidden(responses.reduce((n, r: any) => n + Math.max(0, (r?.data?.totalLines ?? 0) - (r?.data?.transactions?.length ?? 0)), 0));
 
       const transactions: Transaction[] = [];
       responses.forEach((res, i) => {
@@ -173,7 +183,7 @@ export function useCashAtHandData() {
     } finally {
       setIsLoadingTransactions(false);
     }
-  }, []);
+  }, [dateFilter]);
   // Refresh all data
   const handleRefresh = async () => {
     setIsLoading(true);
@@ -390,6 +400,7 @@ export function useCashAtHandData() {
     setFormData,
     dateFilter,
     setDateFilter,
+    linesHidden,
     typeFilter,
     setTypeFilter,
     currencyFilter,

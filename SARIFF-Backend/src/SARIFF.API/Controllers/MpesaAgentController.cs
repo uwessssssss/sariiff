@@ -74,10 +74,11 @@ public class MpesaAgentController : BaseApiController
         [FromQuery] DateTime? startDate, 
         [FromQuery] DateTime? endDate,
         [FromQuery] Currency? currency,
-        [FromQuery] TransactionType? transactionType)
+        [FromQuery] TransactionType? transactionType,
+        [FromQuery] int? take = null)
     {
         if (!CompanyId.HasValue) return Unauthorized();
-        var result = await _mpesaService.GetStatementAsync(CompanyId.Value, id, new StatementFilterDto(startDate, endDate, currency, transactionType));
+        var result = await _mpesaService.GetStatementAsync(CompanyId.Value, id, new StatementFilterDto(startDate, endDate, currency, transactionType, ClampTake(take)));
         return result.Success ? Ok(result) : NotFound(result);
     }
 }

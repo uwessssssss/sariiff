@@ -35,6 +35,13 @@ const PM = { Cash: 0, Bank: 1, Mpesa: 2, Transfer: 3 };
 const isAsset = (t: number) => t === AccountType.Cash || t === AccountType.Bank || t === AccountType.Mpesa;
 interface AccOpt { id: string; name: string; type: number; currency: number; balance: number; clientId?: string; }
 
+/** The clients already known plus new rows, one entry per client (newer data wins). */
+function mergeById(prev: any[], rows: any[]): any[] {
+  const byId = new Map(prev.map((c) => [c.id, c]));
+  for (const c of rows) byId.set(c.id, c);
+  return [...byId.values()];
+}
+
 export default function TransactionsScreen() {
   const submitSession = useRef(api.newIdempotencyKey());
   const { base } = useBaseCurrency();
@@ -99,11 +106,13 @@ export default function TransactionsScreen() {
     } catch {} finally { if (append) loadingMore.current = false; }
   }, [searchText, filterCurrency, filter]);
   const loadAccs = useCallback(async () => {
-    try { const [c, b, m, cl] = await Promise.all([api.getCashAccounts(), api.getBankAccounts(), api.getMpesaAgents(), api.getAllClients()]);
-      // Every client (not the first 500), and only accounts that may take a posting: the
+    try { const [c, b, m, cl] = await Promise.all([api.getCashAccounts(), api.getBankAccounts(), api.getMpesaAgents(), api.getClients(1, 50)]);
+      // The first clients only; typing in the picker asks the server for matches (every client
+      // was downloaded each time, audit M22). Only accounts that may take a posting: the
       // server refuses a switched-off bank account or wallet and an archived client.
       const active = (xs: any[]) => (xs || []).filter((x: any) => x.isActive !== false);
-      setAccs({ cash: c.success ? c.data : [], bank: b.success ? active(b.data) : [], mpesa: m.success ? active(m.data) : [], clients: active(cl) });
+      setAccs((prev) => ({ cash: c.success ? c.data : [], bank: b.success ? active(b.data) : [], mpesa: m.success ? active(m.data) : [],
+        clients: mergeById(prev.clients, active(cl.success ? cl.data?.items || [] : [])) }));
       api.getCompanyCurrencies().then((r: any) => { if (r?.success && r.data?.currencies) setCompanyCurrencies(r.data.currencies.map((x: any) => x.value)); }).catch(() => {});
     } catch {}
   }, []);
@@ -309,6 +318,18 @@ export default function TransactionsScreen() {
 
   const [accSearch, setAccSearch] = useState('');
   const [accSearchCtr, setAccSearchCtr] = useState('');
+  // Typing a client's name, phone or code asks the server, a moment after the last key; matches
+  // join the clients already known (a chosen client stays in the list).
+  useEffect(() => {
+    const terms = [accSearch, accSearchCtr].map((t) => t.trim()).filter((t) => t.length >= 2);
+    if (!terms.length) return;
+    const timer = setTimeout(() => {
+      for (const t of terms) api.getClients(1, 50, t).then((r) => {
+        if (r.success && r.data?.items) setAccs((prev) => ({ ...prev, clients: mergeById(prev.clients, r.data!.items.filter((x: any) => x.isActive !== false)) }));
+      }).catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [accSearch, accSearchCtr]);
 
   // Render function (NOT a component) — avoids TextInput remount/focus loss on re-render
   const renderAccPicker = (type: number, sel: string, onSel: (id: string) => void, searchVal: string, setSearchVal: (v: string) => void) => {

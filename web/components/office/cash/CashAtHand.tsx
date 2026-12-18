@@ -154,6 +154,12 @@ export function CashAtHand() {
           </div>
         </motion.div>
 
+        {vm.linesHidden > 0 && (
+          <p role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+            Showing the newest 1,000 lines per till; {vm.linesHidden.toLocaleString()} older {vm.linesHidden === 1 ? "line is" : "lines are"} in this period. Pick a shorter period, or open the till&apos;s statement.
+          </p>
+        )}
+
         {/* Transactions Table */}
         <TransactionsTable vm={vm} />
       </div>

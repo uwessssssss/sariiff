@@ -39,13 +39,16 @@ public class DashboardService : IDashboardService
             .Where(b => b.CompanyId == companyId && !b.IsDeleted)
             .Select(b => b.Currency).Distinct().ToListAsync());
 
-        // Transactions — both the primary currency and the counter currency
-        used.UnionWith(await _context.Transactions.AsNoTracking()
-            .Where(t => t.CompanyId == companyId && !t.IsDeleted)
-            .Select(t => t.Currency).Distinct().ToListAsync());
-        used.UnionWith(await _context.Transactions.AsNoTracking()
-            .Where(t => t.CompanyId == companyId && !t.IsDeleted && t.CounterCurrency != null)
-            .Select(t => t.CounterCurrency!.Value).Distinct().ToListAsync());
+        // Transactions — both the primary currency and the counter currency. One indexed "is there
+        // any?" per currency not already found: the dashboard asks every 60 seconds, and a DISTINCT
+        // over the bureau's whole ledger ran twice each time (audit M20).
+        var txns = _context.Transactions.AsNoTracking().Where(t => t.CompanyId == companyId && !t.IsDeleted);
+        foreach (var c in Enum.GetValues<Currency>())
+        {
+            if (used.Contains(c)) continue;
+            if (await txns.AnyAsync(t => t.Currency == c) || await txns.AnyAsync(t => t.CounterCurrency == c))
+                used.Add(c);
+        }
 
         // Client balances beyond KES/USD (UGX, EUR, ...)
         used.UnionWith(await _context.ClientCurrencyBalances
