@@ -201,6 +201,19 @@ name: Office every screen and pop-up
 - tapOn:
     point: "90%,96%"
 - waitForAnimationToEnd
+# Profit & loss (manager only, 18 Dec): the statement, the net worth check, the trial balance
+- scrollUntilVisible:
+    element: "Profit & loss"
+- tapOn: "Profit & loss"
+- waitForAnimationToEnd
+- assertVisible: "Operating profit"
+- takeScreenshot: 38-more-profit-loss
+- scrollUntilVisible:
+    element: "Trial balance"
+- takeScreenshot: 39-more-trial-balance
+- runFlow: broken.yaml
+- back
+- waitForAnimationToEnd
 # Cashiers & audit (manager only): seats, rate lock, alerts, cashiers, who did what
 - scrollUntilVisible:
     element: "Cashiers & audit"
@@ -211,6 +224,8 @@ name: Office every screen and pop-up
 - runFlow: broken.yaml
 - back
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Profile & Settings"
 - tapOn: "Profile & Settings"
 - waitForAnimationToEnd
 - takeScreenshot: 29-more-profile
