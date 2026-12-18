@@ -78,6 +78,39 @@ export interface OfficialRate { date: string; currency: number; rate: number }
 export async function getProfitLoss(from: string, to: string): Promise<ApiResponse<ProfitLossStatement>> {
   return apiRequest<ProfitLossStatement>(`/api/report/profit-loss?from=${from}&to=${to}`);
 }
+/** One account (or the bureau's clients together) on the trial balance, in one currency. */
+export interface TrialBalanceLine {
+  group: string;
+  name: string;
+  debit: number;
+  credit: number;
+  /** Opening + postings, in the account's own sense (null where no balance is kept). */
+  byPostings: number | null;
+  held: number | null;
+  /** held − byPostings: must be 0. */
+  mismatch: number | null;
+}
+export interface TrialBalanceCurrency {
+  currency: number;
+  code: string;
+  lines: TrialBalanceLine[];
+  totalDebit: number;
+  totalCredit: number;
+  /** Debits − credits: must be 0. */
+  difference: number;
+  ok: boolean;
+}
+export interface TrialBalance {
+  generatedAt: string;
+  homeCurrency: number;
+  ok: boolean;
+  currencies: TrialBalanceCurrency[];
+  problems: string[];
+}
+/** Manager only: every posting's two sides per currency, and every account against its postings. */
+export async function getTrialBalance(): Promise<ApiResponse<TrialBalance>> {
+  return apiRequest<TrialBalance>("/api/report/trial-balance");
+}
 export async function getOfficialRates(date: string): Promise<ApiResponse<OfficialRate[]>> {
   return apiRequest<OfficialRate[]>(`/api/report/official-rates?date=${date}`);
 }

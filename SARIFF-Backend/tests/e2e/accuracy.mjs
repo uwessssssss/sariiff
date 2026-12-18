@@ -411,6 +411,13 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   check(`Client balances report: UGX owed to clients = ${fmt(round2(owedTo))}`, eq(ru?.totalCredit, round2(owedTo)), JSON.stringify(ru));
   check(`Client balances report: UGX owed by clients = ${fmt(round2(owedBy))}`, eq(ru?.totalDebit ?? 0, round2(owedBy)), JSON.stringify(ru));
 
+  // ---------- the trial balance over everything this suite posted (owner, 18 Dec 2026: "the difference must be zero")
+  const tb = await api("GET", "/api/report/trial-balance", T);
+  check("Trial balance loads", tb.success === true, tb.message);
+  for (const c of tb.data?.currencies || [])
+    check(`Trial balance ${c.code}: debits ${fmt(c.totalDebit)} = credits ${fmt(c.totalCredit)} (difference 0)`, eq(c.difference, 0), `difference ${fmt(c.difference)}`);
+  check("Trial balance: every account holds what its opening and postings make", tb.data?.ok === true, (tb.data?.problems || []).join(" | "));
+
   writeFileSync(STATE_FILE, JSON.stringify({ ...S, usdTillId: USDTILL, bankId: BANK, clientB: B, invoiceId: inv.data?.id }, null, 2));
   done();
 })().catch((e) => { check("accuracy test crashed", false, e.stack); done(); });

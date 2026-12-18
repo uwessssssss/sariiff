@@ -797,3 +797,24 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - .NET SP1–SP5 compare every number with the whole-history result, worked out by hand.
   - Screens SPW1–SPW3 and SPP1 are proven to fail on 16bb9c1.
   - The perf test times the new requests: this-month till statement (newest 1,000), report page of 500, monthly P&L, currencies, portal page 20, and client search.
+
+### 18 Dec: trial balance (owner: "In and out must be equal when everything is posted correctly. The difference must be zero." then "ok do that")
+- **Endpoint:** `GET /api/report/trial-balance`, managers only. Built by `TrialBalanceService`. Everything is summed by the database in grouped queries; nothing is loaded posting by posting.
+- **Per currency:** each account's debits and credits. Accounts are the tills, banks, mobile money, the exchange float, clients (one line), income, expenses, opening balances, and currency conversion.
+  - Total debits − total credits = difference, which must be 0.
+  - Each kept balance is compared with its opening plus its postings. "Not explained" must be 0.
+- **Where the books keep only one side:**
+  - A `FLOAT-TXN` posting's other side is the float.
+  - An `EXC-` posting inside a client account balances through currency conversion.
+  - A two-currency posting balances each currency through currency conversion.
+  - The float's trades and corrections come from its movements; its fundings come from the `FLOAT-TXN` postings, so they aren't counted twice. The float's opening is what it held before its first movement.
+  - A one-sided posting with any other reference has no other side, so it shows as a difference.
+- **Web:** a Trial balance section under the P&L, with a green "Balanced" line or a red list of problems. Each currency gets a table with a "Not explained" column and a Difference total.
+- **Tests:**
+  - .NET TB1: every kind of entry, posted correctly, gives difference 0 in KES and USD, and every account matches. The entries are deposits and withdrawals, a transfer, a two-currency conversion, an expense and its deletion, a float funding, cash trades both ways, a client-account exchange, a profit settlement, and a reversal.
+  - .NET TB2: a till changed without a posting is named, with "not explained" −700.
+  - .NET TB3: a one-sided posting gives a KES difference of 2,500.
+  - .NET TB4: two sides that disagree give a difference of 100.
+  - e2e accuracy: the trial balance over everything the suite posts has difference 0 in every currency and no problems.
+  - e2e requirements: a cashier is refused (403).
+  - Screens TBW1–TBW2, proven to fail on c457a3c.

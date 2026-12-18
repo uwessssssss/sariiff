@@ -16,11 +16,26 @@ public class ReportController : BaseApiController
 {
     private readonly IReportService _reportService;
     private readonly ProfitLossService _profitLoss;
+    private readonly TrialBalanceService _trialBalance;
 
-    public ReportController(IReportService reportService, ProfitLossService profitLoss)
+    public ReportController(IReportService reportService, ProfitLossService profitLoss, TrialBalanceService trialBalance)
     {
         _reportService = reportService;
         _profitLoss = profitLoss;
+        _trialBalance = trialBalance;
+    }
+
+    /// <summary>
+    /// The trial balance now: every posting's two sides per currency (debits must equal credits)
+    /// and every account against its opening and postings. Managers only, like the P&amp;L.
+    /// </summary>
+    [HttpGet("trial-balance")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> GetTrialBalance()
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        var result = await _trialBalance.GetAsync(CompanyId.Value);
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 
     /// <summary>
