@@ -73,16 +73,19 @@ public partial class ProfitLossService
             return s == null ? (0m, 0m) : (s.Quantity, s.TotalCost);
         }
         var hasStock = liveStock.Values.Any(v => v.Qty != 0 || v.Cost != 0) || snaps.Count > 0;
-        // A float opened inside the period held nothing at its start (audit N10: the check said
-        // "Not available" all through a bureau's first month).
-        var openingKnown = !hasStock || (firstSnap.HasValue && firstSnap.Value <= openDay) || (f != null && f.CreatedAt >= fromUtc);
+        // A float opened inside the period, whose first movement starts from 0, held nothing at the
+        // period's start (audit N10: the check said "Not available" all through a bureau's first month).
+        var startedEmpty = f != null && f.CreatedAt >= fromUtc
+            && await _db.FloatMovements.AsNoTracking().Where(m => m.CompanyId == companyId).OrderBy(m => m.CreatedAt)
+                   .Select(m => (decimal?)m.BalanceBefore).FirstOrDefaultAsync() == 0m;
+        var openingKnown = !hasStock || (firstSnap.HasValue && firstSnap.Value <= openDay) || startedEmpty;
 
         // Only movements from the period's start on are loaded (everything ever was, audit M17):
         // balances at a day's end are today's less what came after; what came before is summed by
         // the database where it's needed.
         var floatMoves = await _db.FloatMovements.AsNoTracking()
             .Where(m => m.CompanyId == companyId && m.MovementDate >= fromUtc)
-            .Select(m => new { m.MovementDate, m.MovementType, m.Currency, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
+            .Select(m => new { m.MovementDate, m.MovementType, m.Currency, m.Reference, m.Rate, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
         // Trades that moved the float (cash exchanges, and client-account ones made before the
         // 16 Dec 2026 fix); corrections are FIX- movements that took old ones back out.
@@ -244,11 +247,17 @@ public partial class ProfitLossService
                     // Cost that came or went other than by trading (funding, withdrawals), against
                     // the value that moved with it: the gain carried in or out of the float.
                     var costByTrades = TradeCost(cur, movedTrades, home) - TradeCost(cur, movedVoids, home);
-                    var otherMoves = floatMoves.Where(m => m.Currency == cur && m.MovementDate >= startUtc && m.MovementDate < endUtc
-                                                            && m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
-                                                            && !(m.Reference ?? "").StartsWith("VOID-"))
-                        .Sum(m => m.Delta * Mid(cur, m.MovementDate));
-                    var carry = (cost - oc - costByTrades) - otherMoves;
+                    var moved = floatMoves.Where(m => m.Currency == cur && m.MovementDate >= startUtc && m.MovementDate < endUtc
+                                                       && m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
+                                                       && !(m.Reference ?? "").StartsWith("VOID-")).ToList();
+                    // Foreign money bought for the float with home money at a purchase rate carries no
+                    // gain from anywhere: like a trade, its gain against mid arises here (the fix list's
+                    // TB4 check found KES 500 unexplained on USD 1,000 bought at 129.5, mid 130).
+                    // Its rate is kept from 19 Dec 2026.
+                    var bought = moved.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate is > 0).ToList();
+                    var boughtCost = bought.Sum(m => Math.Round(m.Delta * m.Rate!.Value, 2, MidpointRounding.AwayFromZero));
+                    var otherMoves = moved.Where(m => !(m.MovementType == FloatMovementType.Fund && m.Rate is > 0)).Sum(m => m.Delta * Mid(cur, m.MovementDate));
+                    var carry = (cost - oc - costByTrades - boughtCost) - otherMoves;
                     change = Round(Round(unrealised) - opening.Value + carry);
                     floatChange += change.Value;
                 }
