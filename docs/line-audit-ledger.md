@@ -804,10 +804,10 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - Total debits − total credits = difference, which must be 0.
   - Each kept balance is compared with its opening plus its postings. "Not explained" must be 0.
 - **Where the books keep only one side:**
-  - A `FLOAT-TXN` posting's other side is the float.
+  - A `FLOAT-TXN` posting's other side is "Float fundings and withdrawals". The float movement of the same funding, withdrawal or settlement meets it there. It may be in another currency: the first e2e run showed USD 10 bought for UGX 36,400, which the first version of this check wrongly called a float mismatch.
   - An `EXC-` posting inside a client account balances through currency conversion.
   - A two-currency posting balances each currency through currency conversion.
-  - The float's trades and corrections come from its movements; its fundings come from the `FLOAT-TXN` postings, so they aren't counted twice. The float's opening is what it held before its first movement.
+  - The float's own lines come from all of its movements. The float's opening is what it held before its first movement.
   - A one-sided posting with any other reference has no other side, so it shows as a difference.
 - **Web:** a Trial balance section under the P&L, with a green "Balanced" line or a red list of problems. Each currency gets a table with a "Not explained" column and a Difference total.
 - **Tests:**

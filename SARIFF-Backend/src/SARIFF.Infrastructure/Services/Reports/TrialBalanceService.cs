@@ -17,9 +17,10 @@ namespace SARIFF.Infrastructure.Services;
 ///   - opening balances (the other side of each account's opening figure);
 ///   - currency conversion (the other side of each currency in a conversion: USD 100 in against
 ///     KES 13,000 out balances USD and KES separately through it).
-/// Where the books keep only one side, the other is the float (a float funding or withdrawal is
-/// posted once, on the bank or till) or currency conversion (a conversion inside a client's
-/// account). A one-sided posting with any other reference has no other side: it shows as a
+/// Where the books keep only one side, the other is "float fundings and withdrawals" (a funding is
+/// posted on the bank or till, and as a float movement, possibly in another currency) or currency
+/// conversion (a conversion inside a client's account). The float's own lines come from its
+/// movements. A one-sided posting with any other reference has no other side: it shows as a
 /// difference.
 ///
 /// Second check: every account must hold what its opening and postings add up to. A balance
@@ -67,6 +68,10 @@ public class TrialBalanceService
         Line Float(Currency c) => Get("float", c, "Exchange float", "Exchange float", true);
         Line Conversion(Currency c) => Get("conversion", c, "Currency conversion", "Currency conversion", null);
         Line Openings(Currency c) => Get("opening", c, "Opening balances", "Opening balances", null);
+        // Fundings, withdrawals and profit settlements: posted once on the bank or till (FLOAT-TXN)
+        // and once as a float movement, not always in the same currency (USD bought for the float
+        // with shillings from the bank). Both meet here; a same-currency transfer nets to 0.
+        Line FloatTransfers(Currency c) => Get("float-transfers", c, "Currency conversion", "Float fundings and withdrawals", null);
 
         // ---------------- the accounts, what they held at the start and hold now ----------------
         var known = new Dictionary<(AccountType, Guid), (string Group, string Name, bool? Asset)>();
@@ -173,7 +178,7 @@ public class TrialBalanceService
         foreach (var r in dests) AccountLeg(r.Type, r.Id, r.Cur, Other(r.Side), r.Amount);
         foreach (var r in singles)
         {
-            if (r.Kind == 0) Post(Float(r.Cur), Other(r.Side), r.Amount);
+            if (r.Kind == 0) Post(FloatTransfers(r.Cur), Other(r.Side), r.Amount);
             else if (r.Kind == 1) Post(Conversion(r.Cur), Other(r.Side), r.Amount);
             else problems.Add($"{r.Count} posting{(r.Count == 1 ? "" : "s")} in {CurrencyInfo.Code(r.Cur)} name{(r.Count == 1 ? "s" : "")} one account on both sides ({r.Side.ToString().ToLowerInvariant()} {r.Amount:N2}) with no other side recorded.");
         }
@@ -191,9 +196,11 @@ public class TrialBalanceService
                 Out = g.Sum(m => m.BalanceAfter < m.BalanceBefore ? m.BalanceBefore - m.BalanceAfter : 0m)
             })
             .ToListAsync();
-        foreach (var r in moves.Where(r => r.Type is FloatMovementType.ExchangeIn or FloatMovementType.ExchangeOut or FloatMovementType.Adjustment))
+        foreach (var r in moves)
         {
-            var fl = Float(r.Cur); var cv = Conversion(r.Cur);
+            var fl = Float(r.Cur);
+            var cv = r.Type is FloatMovementType.ExchangeIn or FloatMovementType.ExchangeOut or FloatMovementType.Adjustment
+                ? Conversion(r.Cur) : FloatTransfers(r.Cur);
             fl.Debit += r.In; cv.Credit += r.In;
             fl.Credit += r.Out; cv.Debit += r.Out;
         }
