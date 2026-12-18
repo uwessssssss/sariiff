@@ -70,7 +70,7 @@ suite(async () => {
         netWorth: { available: true, reason: null, opening: 0, closing: 1000100, change: 1000100, operatingProfit: 100, revaluation: 100, openingBalances: 1000000, corrections: -100, difference: 0, ok: true, message: "Every change … explained" },
       };
       const t = text(mount(View, { vm: vm({ profitLossData: { statement: st } }) }).tree);
-      expect(/Explained by corrections to earlier records/.test(t) && /KES -100/.test(t), `no corrections line: ${t.slice(-500)}`);
+      expect(/Explained by corrections to earlier records/.test(t) && /-KES 100/.test(t), `no corrections line: ${t.slice(-500)}`);
     } finally { world.context = undefined; }
   }); });
 });

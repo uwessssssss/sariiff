@@ -54,13 +54,13 @@ t("wallets", "a Kenyan bureau's network list hides MTN (UGX)", M.types.MOBILE_MO
 // ---------- 4. Showing money
 t("formatting", "web UGX: no decimals", W.api.formatMoney(1800000, UGX), "UGX 1,800,000");
 t("formatting", "web USD: cents", W.api.formatMoney(12.5, USD), "USD 12.50");
-t("formatting", "web negative keeps its minus", W.api.formatMoney(-5000, UGX), "UGX -5,000");
-t("formatting", "web unknown/empty amount is 0", W.api.formatMoney(undefined, KES), "KES 0");
+t("formatting", "web negative keeps its minus", W.api.formatMoney(-5000, UGX), "-UGX 5,000");   // M0 (audit 16 Dec): one format, the phone's sign first
+t("formatting", "web unknown/empty amount is 0", W.api.formatMoney(undefined, KES), "KES 0.00");   // M0: KES shows cents everywhere
 t("formatting", "mobile negative keeps its minus", M.types.formatCurrency(-1000, KES).startsWith("-"), true);
 t("formatting", "mobile NaN shows 0", M.types.formatCurrency(NaN, USD).includes("0.00"), true);
 // M19: Ugandan shillings have no cents; the phone showed "USh 1,800,000.00" where the web shows whole shillings.
-t("formatting", "mobile UGX: whole shillings", M.types.formatCurrency(1800000, UGX), "USh 1,800,000");
-t("formatting", "mobile USD keeps cents", M.types.formatCurrency(12.5, USD), "$12.50");
+t("formatting", "mobile UGX: whole shillings", M.types.formatCurrency(1800000, UGX), "UGX 1,800,000");   // M0: the code, as on the web
+t("formatting", "mobile USD keeps cents", M.types.formatCurrency(12.5, USD), "USD 12.50");
 t("formatting", "currency code for every currency (web)", [KES, USD, UGX, EUR].map(W.api.currencyCode), ["KES", "USD", "UGX", "EUR"]);
 t("formatting", "currency code for every currency (mobile)", [KES, USD, UGX, EUR].map(M.types.currencyCode), ["KES", "USD", "UGX", "EUR"]);
 
@@ -78,7 +78,7 @@ t("date range", "unreadable date is outside", inR("not a date", "today"), false)
 // ---------- 5. Totals never mix currencies
 const rows = [{ a: 1000, c: KES }, { a: 2000000, c: UGX }, { a: 500, c: KES }, { a: 0, c: USD }];
 t("totals", "sumByCurrency keeps KES and UGX apart, home first, zero dropped", M.types.sumByCurrency(rows, r => r.a, r => r.c, UGX), [{ currency: UGX, total: 2000000 }, { currency: KES, total: 1500 }]);
-t("totals", "no totals → a zero in the home currency (whole shillings, M19)", M.types.formatTotals([], UGX), "USh 0");
+t("totals", "no totals → a zero in the home currency (whole shillings, M19)", M.types.formatTotals([], UGX), "UGX 0");
 t("totals", "client balance rows hide empty KES/USD for a UGX client", M.types.balanceRowsFrom({ balanceKES: 0, balanceUSD: 0, otherBalances: [{ currency: UGX, currencyCode: "UGX", balance: 750000 }] }).map(r => r.code), ["UGX"]);
 t("totals", "…but can show them when asked", M.types.balanceRowsFrom({ otherBalances: [] }, true).map(r => r.code), ["KES", "USD"]);
 

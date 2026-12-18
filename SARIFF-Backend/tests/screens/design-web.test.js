@@ -3,6 +3,15 @@
 //   node design-web.test.js <web>
 const { suite, app, mount, mountHook, text, find, tag, tick, proof, server, world, toasts, vm, withBrowser } = require("./kit");
 
+// The invoice hook imports the PDF library, which can't load outside a browser: stand it in.
+for (const name of ["jspdf", "jspdf-autotable"]) {
+  try {
+    const at = require.resolve(name, { paths: [require("./kit").WEB] });
+    const stub = function () {};
+    require.cache[at] = { id: at, filename: at, loaded: true, exports: Object.assign(stub, { default: stub, jsPDF: stub, __esModule: true }) };
+  } catch { /* not installed: nothing to stand in */ }
+}
+
 const button = (tree, re) => find(tree, (e) => tag(e) === "button" && re.test(text(e) + " " + (e.props.title || "") + " " + (e.props["aria-label"] || "")))[0];
 const cashier = { user: { staffRole: "Cashier" } };
 const manager = { user: { staffRole: null } };
@@ -24,8 +33,8 @@ suite(async () => {
   }); });
 
   await proof("DW2", "M23: a cashier isn't offered Delete on banks, mobile money or a client; the manager is", async (expect) => {
-    const bank = { id: "b1", bankName: "KCB", accountName: "Main", accountNumber: "001", currency: 0, balance: 0, isActive: true };
-    const agent = { id: "m1", agentName: "Till 1", agentNumber: "5555", phoneNumber: "0711", currency: 0, balance: 0, provider: 0, isActive: true };
+    const bank = { id: "b1", bankName: "KCB", accountName: "Main", accountNumber: "001", currency: 0, balance: 0, netMovement: 0, openingBalance: 0, isActive: true };
+    const agent = { id: "m1", agentName: "Till 1", agentNumber: "5555", phoneNumber: "0711", currency: 0, balance: 0, netMovement: 0, openingBalance: 0, provider: 0, isActive: true };
     const page = { indexOfFirstAccount: 0, indexOfLastAccount: 1, accountsCurrentPage: 1, totalAccountPages: 1, indexOfFirstAgent: 0, indexOfLastAgent: 1, agentsCurrentPage: 1, totalAgentPages: 1,
       getCurrencyName: () => "KES", getCurrencySymbol: () => "KES" };
     const { AccountsTable } = app("components/office/banks/sections/AccountsTable");

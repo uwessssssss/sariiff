@@ -32,14 +32,10 @@ type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "value" 
   currency?: number | string | null;
 };
 
-export const AmountInput = React.forwardRef<HTMLInputElement, Props>(function AmountInput(
-  { value, onValueChange, currency, placeholder, ...rest },
-  ref,
-) {
+export function AmountInput({ value, onValueChange, currency, placeholder, ...rest }: Props) {
   const dp = amountDecimals(currency);
   return (
     <input
-      ref={ref}
       type="text"
       inputMode={dp === 0 ? "numeric" : "decimal"}
       autoComplete="off"
@@ -49,4 +45,4 @@ export const AmountInput = React.forwardRef<HTMLInputElement, Props>(function Am
       {...rest}
     />
   );
-});
+}

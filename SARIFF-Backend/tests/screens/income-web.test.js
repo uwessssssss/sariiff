@@ -44,7 +44,7 @@ suite(async () => {
       pick(m, "income-into", "1:bank-1");
       type(m, "income-amount", "40,000");
       type(m, "income-description", "Shop 3, November");
-      expect(/Dr KCB – Main KES 40,000 · Cr Consultancy KES 40,000/.test(text(m.tree)), `entry: ${text(m.tree).slice(0, 400)}`);
+      expect(/Dr KCB – Main KES 40,000\.00 · Cr Consultancy KES 40,000\.00/.test(text(m.tree)), `entry: ${text(m.tree).slice(0, 400)}`);
       await submit(m);
     });
     const post = server.requests.find((r) => /\/api\/income$/.test(path(r)) && r.method === "POST");
@@ -52,7 +52,7 @@ suite(async () => {
       && post.body.amount === 40000 && post.body.currency === KES && post.body.description === "Shop 3, November" && !("withholdingTax" in post.body),
       `sent: ${JSON.stringify(post && post.body)}`);
     expect(saved === 1, `onSaved called ${saved} times`);
-    expect(toasts.some(([k, msg]) => k === "success" && /Consultancy: KES 40,000 into KCB – Main/.test(msg)), `toasts: ${JSON.stringify(toasts)}`);
+    expect(toasts.some(([k, msg]) => k === "success" && /Consultancy: KES 40,000\.00 into KCB – Main/.test(msg)), `toasts: ${JSON.stringify(toasts)}`);
   });
 
   await proof("I3", "Record income: a zero or text amount is refused before sending", async (expect) => {
@@ -81,7 +81,7 @@ suite(async () => {
       for (let i = 0; i < 6; i++) { await tick(10); m.render(); }
       const row = (name) => find(m.tree, (e) => e.props && e.props["data-account"] === name)[0];
       expect(!!row("Commission") && !!row("Consultancy") && !!row("Old rent"), "not every account is listed");
-      expect(/KES 12,000 · 2 postings/.test(text(row("Commission"))), `Commission row: ${row("Commission") && text(row("Commission"))}`);
+      expect(/KES 12,000\.00 · 2 postings/.test(text(row("Commission"))), `Commission row: ${row("Commission") && text(row("Commission"))}`);
       expect(/Nothing recorded yet/.test(text(row("Consultancy"))) && /Advisory work/.test(text(row("Consultancy"))), "Consultancy row");
       expect(/Switched off/.test(text(row("Old rent"))) && /Switch on/.test(text(row("Old rent"))), "the switched-off account is not marked");
       const del = (name) => find(row(name), (e) => tag(e) === "button" && /Delete/.test(text(e))).length;
@@ -152,7 +152,7 @@ suite(async () => {
       m.render();
       pick(m, "income-account", "a-com");
       type(m, "income-amount", "300");
-      expect(/Dr Amina Yusuf \(KB-C-001\) KES 300 \(their balance goes down\) · Cr Commission KES 300/.test(text(m.tree)), `entry: ${text(m.tree).slice(0, 500)}`);
+      expect(/Dr Amina Yusuf \(KB-C-001\) KES 300\.00 \(their balance goes down\) · Cr Commission KES 300\.00/.test(text(m.tree)), `entry: ${text(m.tree).slice(0, 500)}`);
       await submit(m);
     });
     const search = server.requests.find((r) => r.url.includes("/api/client?"));
