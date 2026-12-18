@@ -17,5 +17,5 @@ export const getTodayTransactionsSummary = () => apiRequest<any>('/api/transacti
 /** The P&L statement for bureau-local dates (YYYY-MM-DD), both included: the same as the web's. */
 export const getProfitLossStatement = (from: string, to: string) =>
   apiRequest<any>(`/api/report/profit-loss?from=${from}&to=${to}`);
-/** Every posting's two sides per currency (debits must equal credits), and every account against its postings. */
-export const getTrialBalance = () => apiRequest<any>('/api/report/trial-balance');
+/** Closing balances per currency at the end of a day (YYYY-MM-DD; today when omitted), the home-currency total and the checks. */
+export const getTrialBalance = (asOf?: string) => apiRequest<any>(`/api/report/trial-balance${asOf ? `?asOf=${asOf}` : ''}`);

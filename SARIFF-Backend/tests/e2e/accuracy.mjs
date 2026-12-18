@@ -417,6 +417,36 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   for (const c of tb.data?.currencies || [])
     check(`Trial balance ${c.code}: debits ${fmt(c.totalDebit)} = credits ${fmt(c.totalCredit)} (difference 0)`, eq(c.difference, 0), `difference ${fmt(c.difference)}`);
   check("Trial balance: every account holds what its opening and postings make", tb.data?.ok === true, (tb.data?.problems || []).join(" | "));
+  // 19 Dec 2026 (fix list TB1–TB7): every check runs and passes, the home-currency total is explained,
+  // a past day loads, and three tampers (a wrong float, a funding's bank side, an exchange's leg) are caught.
+  for (const c of tb.data?.checks || []) check(`Trial balance check: ${c.name}`, c.ok === true, c.detail);
+  check("Trial balance: the home-currency total is worked out", tb.data?.home?.available === true, tb.data?.home?.reason);
+  check("Trial balance: nothing unexplained in the home currency", eq(tb.data?.home?.notExplained, 0) && tb.data?.home?.ok === true, JSON.stringify(tb.data?.home?.lines));
+  check("Trial balance: home debits = home credits", eq(tb.data?.home?.totalDebit, tb.data?.home?.totalCredit), `${tb.data?.home?.totalDebit} / ${tb.data?.home?.totalCredit}`);
+  check("Trial balance: every line is one closing balance, debit or credit",
+    (tb.data?.currencies || []).every((c) => c.lines.every((l) => !(l.debit > 0 && l.credit > 0))), "a line with both columns");
+  const yesterday = new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);   // Nairobi
+  const past = await api("GET", `/api/report/trial-balance?asOf=${yesterday}`, T);
+  check(`Trial balance as of ${yesterday} loads, balanced, as a past day`, past.success === true && past.data?.isToday === false
+    && (past.data?.currencies || []).every((c) => eq(c.difference, 0)), past.message);
+  const future = await api("GET", "/api/report/trial-balance?asOf=2099-01-01", T);
+  check("Trial balance for a day still to come is refused", future.success === false, future.message);
+  if (process.env.TB_TAMPER_DB) {
+    const { execFileSync } = await import("node:child_process");
+    const sql = (q) => execFileSync("psql", [process.env.TB_TAMPER_DB, "-v", "ON_ERROR_STOP=1", "-qtAc", q], { encoding: "utf8" });
+    const again = async () => (await api("GET", "/api/report/trial-balance", T)).data;
+    const failed = (d, name) => d && d.ok === false && (d.checks || []).some((c) => c.name.startsWith(name) && c.ok === false);
+    sql(`UPDATE "ExchangeFloats" SET "KesBalance" = "KesBalance" + 5000`);
+    try { const d = await again(); check("Tamper: KES 5,000 put in the float in the database → Not balanced", failed(d, "The float holds"), (d?.problems || []).join(" | ")); }
+    finally { sql(`UPDATE "ExchangeFloats" SET "KesBalance" = "KesBalance" - 5000`); }
+    sql(`UPDATE "Transactions" SET "Amount" = "Amount" - 10000 WHERE "Id" IN (SELECT "TransactionId" FROM "FloatMovements" WHERE "TransactionId" IS NOT NULL AND "MovementType" = 0)`);
+    try { const d = await again(); check("Tamper: a funding's bank side 10,000 short → Not balanced", failed(d, "Every float funding"), (d?.problems || []).join(" | ")); }
+    finally { sql(`UPDATE "Transactions" SET "Amount" = "Amount" + 10000 WHERE "Id" IN (SELECT "TransactionId" FROM "FloatMovements" WHERE "TransactionId" IS NOT NULL AND "MovementType" = 0)`); }
+    sql(`UPDATE "FloatMovements" SET "Reference" = 'LOST-' || "Reference" WHERE "MovementType" = 3 AND "Reference" LIKE 'EXC-%'`);
+    try { const d = await again(); check("Tamper: an exchange's pay-out leg lost → Not balanced", failed(d, "Every exchange"), (d?.problems || []).join(" | ")); }
+    finally { sql(`UPDATE "FloatMovements" SET "Reference" = substr("Reference", 6) WHERE "MovementType" = 3 AND "Reference" LIKE 'LOST-EXC-%'`); }
+    check("Tampers put back: balanced again", (await again())?.ok === true, "");
+  }
 
   writeFileSync(STATE_FILE, JSON.stringify({ ...S, usdTillId: USDTILL, bankId: BANK, clientB: B, invoiceId: inv.data?.id }, null, 2));
   done();

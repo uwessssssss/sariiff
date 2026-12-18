@@ -79,7 +79,7 @@ public partial class ExchangeService
     /// <summary>
     /// FIXED: Create transaction with proper balance fields
     /// </summary>
-    private async Task CreateFloatTransactionAsync(
+    private async Task<Transaction> CreateFloatTransactionAsync(
         Guid companyId, Guid userId, AccountType accountType, Guid accountId,
         TransactionType txnType, decimal amount, Currency currency,
         decimal balanceBefore, decimal balanceAfter,
@@ -107,6 +107,7 @@ public partial class ExchangeService
             CreatedByUserId = userId
         };
         _context.Transactions.Add(transaction);
+        return transaction;
     }
 
     private static ExchangeRateResponseDto MapRateToResponse(ExchangeRate r) => new(

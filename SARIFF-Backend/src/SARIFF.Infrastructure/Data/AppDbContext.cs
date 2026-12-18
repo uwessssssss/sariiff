@@ -540,7 +540,10 @@ public class AppDbContext : DbContext
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.Property(x => x.BalanceBefore).HasPrecision(18, 2);
             e.Property(x => x.BalanceAfter).HasPrecision(18, 2);
+            e.Property(x => x.Rate).HasPrecision(18, 6);
             e.HasIndex(x => new { x.CompanyId, x.MovementDate });
+            e.HasIndex(x => new { x.CompanyId, x.Reference });     // a trade's legs, a void (audit L14, TB5)
+            e.HasIndex(x => x.TransactionId);
             e.HasQueryFilter(x => !x.IsDeleted);
         });
         

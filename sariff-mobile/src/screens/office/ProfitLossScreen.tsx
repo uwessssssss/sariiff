@@ -49,7 +49,8 @@ export default function ProfitLossScreen() {
     setLoading(true); setFailed(null);
     const { from, to } = rangeDates(range);
     try {
-      const [p, t] = await Promise.all([api.getProfitLossStatement(from, to), api.getTrialBalance()]);
+      // The trial balance at the end of the range: last month's is at its last day (TB3).
+      const [p, t] = await Promise.all([api.getProfitLossStatement(from, to), api.getTrialBalance(to < localDate(new Date()) ? to : undefined)]);
       if (mine !== seq.current) return;
       if (p.success && p.data) setPl(p.data); else { setPl(null); setFailed(p.message || "Couldn't load the profit and loss."); }
       if (t.success && t.data) setTb(t.data); else setTb(null);
@@ -178,9 +179,33 @@ export default function ProfitLossScreen() {
         {tb && (
           <View style={[styles.card, shadows.sm]}>
             <Text style={styles.section}>Trial balance</Text>
-            <Text style={styles.sub}>All time, as of now. Every posting has two sides: debits must equal credits in each currency (difference 0), and each account must hold what its opening and postings make.</Text>
-            <Status ok={tb.ok} text={tb.ok ? 'Balanced. Debits equal credits in every currency, and every account holds what its postings say.' : 'Not balanced'} />
+            <Text style={styles.sub}>At the end of {String(tb.asOf || '').slice(0, 10) || 'today'}. Each account's balance, debit or credit: in each currency debits must equal credits, and in {tb.home ? 'the home currency' : 'each currency'} nothing may be unexplained.</Text>
+            <Status ok={tb.ok} text={tb.ok ? 'Balanced. Debits equal credits in every currency, and every check passed.' : 'Not balanced'} />
             {!tb.ok && (tb.problems || []).map((p: string, i: number) => <Text key={i} style={[styles.note, { color: colors.danger }]}>• {p}</Text>)}
+            {(tb.checks || []).map((c: any) => (
+              <View key={c.name} style={styles.check} accessible accessibilityLabel={`${c.name}: ${c.ok == null ? 'not run' : c.ok ? 'passed' : 'failed'}. ${c.detail}`}>
+                <Ionicons name={c.ok == null ? 'ellipse-outline' : c.ok ? 'checkmark-circle' : 'close-circle'} size={16}
+                  color={c.ok == null ? colors.textTertiary : c.ok ? colors.success : colors.danger} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowLabel}>{c.name}</Text>
+                  <Text style={styles.sub}>{c.detail}</Text>
+                </View>
+              </View>
+            ))}
+            {tb.home?.available && (
+              <View style={styles.tbCurrency}>
+                <Text style={styles.strong}>In the home currency, at the valuation rate</Text>
+                {(tb.home.lines || []).map((l: any) => (
+                  <View key={l.name} style={styles.row}>
+                    <Text style={[styles.rowLabel, { flex: 1 }, l.name === 'Not explained' && { color: colors.danger, fontWeight: fontWeight.bold }]}>{l.name}</Text>
+                    <Text style={styles.amount}>{l.debit ? `Dr ${money(l.debit)}` : `Cr ${money(l.credit)}`}</Text>
+                  </View>
+                ))}
+                <Text style={[styles.strong, { color: tb.home.ok ? colors.success : colors.danger, marginTop: 4 }]}>
+                  {tb.home.ok ? 'Nothing unexplained' : `${money(tb.home.notExplained)} not explained`}
+                </Text>
+              </View>
+            )}
             {(tb.currencies || []).map((c: any) => {
               const open = openCurrency === c.currency;
               return (
@@ -201,8 +226,8 @@ export default function ProfitLossScreen() {
                     const off = l.mismatch != null && Math.abs(l.mismatch) >= 0.01;
                     return (
                       <View key={i} style={[styles.tbLine, off && { backgroundColor: colors.dangerLight }]}>
-                        <Text style={styles.rowLabel}>{l.name}{l.group !== l.name ? `  ·  ${l.group}` : ''}</Text>
-                        <Text style={styles.sub}>Dr {money(l.debit, c.currency)} · Cr {money(l.credit, c.currency)}{l.held != null ? ` · holds ${money(l.held, c.currency)}` : ''}</Text>
+                        <Text style={styles.rowLabel}>{l.name}{l.count ? ` (${l.count})` : ''}{l.group !== l.name ? `  ·  ${l.group}` : ''}</Text>
+                        <Text style={styles.sub}>{l.debit ? `Dr ${money(l.debit, c.currency)}` : `Cr ${money(l.credit, c.currency)}`}{l.held != null ? ` · holds ${money(l.held, c.currency)}` : ''}</Text>
                         {off && <Text style={[styles.sub, { color: colors.danger }]}>Not explained: {money(l.mismatch, c.currency)}</Text>}
                       </View>
                     );
@@ -250,5 +275,6 @@ const styles = StyleSheet.create({
   statusText: { flex: 1, fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
   tbCurrency: { marginTop: spacing.md, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.sm },
   tbHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  check: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.sm },
   tbLine: { paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: borderRadius.sm, marginTop: 2 },
 });

@@ -73,7 +73,9 @@ public partial class ProfitLossService
             return s == null ? (0m, 0m) : (s.Quantity, s.TotalCost);
         }
         var hasStock = liveStock.Values.Any(v => v.Qty != 0 || v.Cost != 0) || snaps.Count > 0;
-        var openingKnown = !hasStock || (firstSnap.HasValue && firstSnap.Value <= openDay);
+        // A float opened inside the period held nothing at its start (audit N10: the check said
+        // "Not available" all through a bureau's first month).
+        var openingKnown = !hasStock || (firstSnap.HasValue && firstSnap.Value <= openDay) || (f != null && f.CreatedAt >= fromUtc);
 
         // Only movements from the period's start on are loaded (everything ever was, audit M17):
         // balances at a day's end are today's less what came after; what came before is summed by
