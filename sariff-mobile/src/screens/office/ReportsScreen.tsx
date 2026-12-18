@@ -228,7 +228,7 @@ export default function ReportsScreen() {
                 ];
               })}
               {flows.length === 0 && <InfoRow label="Cash Flow" value="No activity" valueColor={colors.textSecondary} />}
-              <InfoRow label="Total Transactions" value={String(report.transactionSummary?.totalCount ?? (report.transactions || []).length)} valueColor="#4F46E5" />
+              <InfoRow label="Total Transactions" value={String(report.transactionSummary?.totalCount ?? (report.transactions || []).length)} valueColor="#A5B4FC" />
               </>); })()}
             </View>
           </View>
@@ -256,7 +256,7 @@ export default function ReportsScreen() {
               {(Array.isArray(report.bankAccounts) ? report.bankAccounts : []).map((a: any, i: number) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 6 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(91,156,255,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                    <Ionicons name="business-outline" size={18} color="#2563EB" />
+                    <Ionicons name="business-outline" size={18} color="#7FB3FF" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 13, fontWeight: '600' as any, color: colors.text }}>{a.bankName || a.name}</Text>
@@ -271,7 +271,7 @@ export default function ReportsScreen() {
               {(Array.isArray(report.mpesaAgents) ? report.mpesaAgents : []).map((a: any, i: number) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 6 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(57,217,176,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                    <Ionicons name="phone-portrait-outline" size={18} color="#059669" />
+                    <Ionicons name="phone-portrait-outline" size={18} color="#39D9B0" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 13, fontWeight: '600' as any, color: colors.text }}>{a.agentName || a.name}</Text>

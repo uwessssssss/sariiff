@@ -61,7 +61,7 @@ export function SetRateSheet({ vm }: { vm: ExchangeScreenVM }) {
           <InfoRow
             label="Current Buy"
             value={fmtRate(rates[rateCurrency].buyRate)}
-            valueColor="#059669"
+            valueColor="#39D9B0"
           />
           <InfoRow
             label="Current Sell"

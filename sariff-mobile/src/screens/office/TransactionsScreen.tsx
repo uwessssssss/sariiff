@@ -1,4 +1,5 @@
 import { parseAmount, anyBadAmount } from "../../utils/amount";
+import { plainError } from '../../utils/errors';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Animated, Modal, ScrollView, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,7 +27,7 @@ function rateLabel(base: number, from?: number, to?: number): string {
   return `1 ${currencyCode(from)} = ? ${currencyCode(to)}`;
 }
 import { shareViaWhatsApp, buildTransactionMessage } from '../../utils/notifications';
-import { Input, EmptyState, LoadingScreen, ModalSheet, FormSection, ChipGroup, ActionBtn, InfoRow } from '../../components/ui';
+import { Input, EmptyState, LoadFailed, LoadingScreen, ModalSheet, FormSection, ChipGroup, ActionBtn, InfoRow } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 type FilterType = 'all' | 'credit' | 'debit';
@@ -83,6 +84,7 @@ export default function TransactionsScreen() {
   // The list's end can be reached several times while page N+1 is still loading: without
   // this, page N+1 was fetched and appended twice (every row of it shown twice).
   const loadingMore = useRef(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadTxns = useCallback(async (p = 1, append = false) => {
     if (append && loadingMore.current) return;
     const seq = append ? listSeq.current : ++listSeq.current;
@@ -102,8 +104,9 @@ export default function TransactionsScreen() {
           return [...prev, ...(r.data.items || []).filter((t: any) => !seen.has(t.id))];
         });
         setTotalPages(r.data.totalPages || 1); setPage(p);
-      }
-    } catch {} finally { if (append) loadingMore.current = false; }
+        if (!append) setLoadFailed(false);
+      } else if (!append) setLoadFailed(true);
+    } catch { if (!append && seq === listSeq.current) setLoadFailed(true); } finally { if (append) loadingMore.current = false; }
   }, [searchText, filterCurrency, filter]);
   const loadAccs = useCallback(async () => {
     try { const [c, b, m, cl] = await Promise.all([api.getCashAccounts(), api.getBankAccounts(), api.getMpesaAgents(), api.getClients(1, 50)]);
@@ -267,10 +270,10 @@ export default function TransactionsScreen() {
         }
       }
       else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
-    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     setFormLoading(false);
   };
-  const handleEdit = async () => { if (!editId) return; setFormLoading(true); try { const r = await api.updateTransaction(editId, { description: editDesc, notes: editNotes || undefined }); if (r.success) { Toast.show({ type: 'success', text1: 'Updated' }); setModal('none'); setEditId(null); loadTxns(1); } else Toast.show({ type: 'error', text1: 'Failed', text2: r.message }); } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); } setFormLoading(false); };
+  const handleEdit = async () => { if (!editId) return; setFormLoading(true); try { const r = await api.updateTransaction(editId, { description: editDesc, notes: editNotes || undefined }); if (r.success) { Toast.show({ type: 'success', text1: 'Updated' }); setModal('none'); setEditId(null); loadTxns(1); } else Toast.show({ type: 'error', text1: 'Failed', text2: r.message }); } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); } setFormLoading(false); };
 
   // PIN-protected reverse
   const [pendingReverse, setPendingReverse] = useState<{ id: string; code: string } | null>(null);
@@ -295,7 +298,7 @@ export default function TransactionsScreen() {
         const r = await api.deleteTransaction(id, 'Reversed from mobile');
         if (r.success) { Toast.show({ type: 'success', text1: 'Reversed' }); loadTxns(1); /* reconcile balances */ }
         else { setTxns(prev); Toast.show({ type: 'error', text1: 'Failed', text2: r.message }); }
-      } catch (e: any) { setTxns(prev); Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+      } catch (e: any) { setTxns(prev); Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     }}]);
   };
   const handleAction = (item: TransactionDto) => {
@@ -415,7 +418,7 @@ export default function TransactionsScreen() {
       </View>
       <FlatList data={txns} keyExtractor={i => i.id} contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        onEndReached={() => page < totalPages && loadTxns(page + 1, true)} ListEmptyComponent={<EmptyState icon="receipt-outline" title="No transactions" />}
+        onEndReached={() => page < totalPages && loadTxns(page + 1, true)} ListEmptyComponent={loadFailed ? <LoadFailed what="transactions" onRetry={() => loadTxns(1)} /> : <EmptyState icon="receipt-outline" title="No transactions" />}
         renderItem={({ item }) => { const cr = isAsset(item.sourceAccountType) ? item.transactionType === TransactionType.Debit : item.transactionType === TransactionType.Credit; const rev = !!item.isReversed; return (
           <TouchableOpacity style={[s.txnCard, shadows.sm]} onPress={() => handleAction(item)} activeOpacity={0.7}>
             <View style={[s.txnIcon, { backgroundColor: cr ? 'rgba(57,217,176,0.12)' : 'rgba(255,107,129,0.12)' }]}><Ionicons name={cr ? 'arrow-down' : 'arrow-up'} size={16} color={cr ? '#16A34A' : '#DC2626'} /></View>
@@ -533,7 +536,7 @@ export default function TransactionsScreen() {
         <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg }} activeOpacity={1} onPress={() => { setShowPinModal(false); setPendingReverse(null); }}>
           <TouchableOpacity activeOpacity={1} style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, alignItems: 'center' }}>
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(91,156,255,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 12 }}>
-              <Ionicons name="lock-closed" size={28} color="#4F46E5" />
+              <Ionicons name="lock-closed" size={28} color="#A5B4FC" />
             </View>
             <Text style={{ fontSize: 18, fontWeight: '700' as any, color: colors.text }}>Enter Bureau PIN</Text>
             <Text style={{ fontSize: 13, color: colors.textTertiary, marginTop: 4, textAlign: 'center' }}>Enter the 4-digit bureau PIN to continue</Text>
@@ -549,7 +552,7 @@ export default function TransactionsScreen() {
               ))}
             </View>
 
-            {pinVerifying && <Text style={{ color: '#4F46E5', fontSize: 13, fontWeight: '600' as any, marginBottom: 8 }}>Verifying...</Text>}
+            {pinVerifying && <Text style={{ color: '#A5B4FC', fontSize: 13, fontWeight: '600' as any, marginBottom: 8 }}>Verifying...</Text>}
             {pinError ? <Text style={{ color: '#FF6B81', fontSize: 13, marginBottom: 8 }}>{pinError}</Text> : null}
 
             <TouchableOpacity style={{ marginTop: 8 }} onPress={handleForgotPinReset}>

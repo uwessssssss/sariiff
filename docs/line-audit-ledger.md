@@ -828,3 +828,23 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - Trial balance (all time): green "Balanced" or red "Not balanced" with the problems; each currency shows debits, credits and Difference, and opens to its accounts with any "Not explained" amount highlighted.
   - 44 px touch targets, header role, alert role on red status.
 - **Tests:** screens PLP1–PLP4 (URLs, menu for manager vs cashier, statement and red trial balance rendered, Today asks one day, last month's first and last day), proven to fail on dec2257.
+
+### 18 Dec: audit group 3, design (owner: "Go")
+- **H10 (web invoices):** Create Invoice is disabled with a spinner while it saves, and a second press before the screen re-renders is ignored. The network already merged identical writes, but the second press still showed a second "created" message.
+- **H11 (phone lists):** Transactions, Invoices, Clients, Expenses, and the client's Statement and Alerts now say "Couldn't load …" with Try again when the first page fails. Before, they said "No transactions". Shared `LoadFailed` in the UI kit.
+- **M23 (web):** Delete on banks, mobile money and the client pop-up is shown to managers only, as the phone does. The server already refused cashiers (403). The till was already done.
+- **M24 (web):** a shared `AmountInput` takes digits and one point only, with no decimals for UGX and 2 for the others. It is a text box, so the mouse wheel does nothing. Used in the posting form and the exchange, fund, withdraw, settle, calculator and day-close boxes. The remaining number boxes (rates, opening balances, counts) ignore "e" and "+", and lose focus on the wheel instead of changing. A minus is still allowed, since some balances are negative.
+- **M25 (phone):** day-close variances and history use `formatSigned`, for example "+KES 1,500.00" and "-UGX 1,500,000". Before, they showed "-1500000.00".
+- **M26:**
+  - Web crash screens say "This page hit a problem…" with a reference, and no longer show the exception.
+  - The phone's 15 caught-error toasts say "Something went wrong. Please try again." and log the detail (`utils/errors.ts`).
+  - A network failure reads "Couldn't reach Sarif…". For a write it adds: check the list before trying again.
+- **M27 (phone):**
+  - `textMuted` changed from #4B5468 (2.3:1) to #8A94AB (5.7:1).
+  - Dark-on-dark text colours on 18 screens were moved to the theme's light equivalents. Every text colour on the screens is now at least 4.5:1.
+  - The invoice PDF's colours stay as they are, because they print on a white page.
+- **M0 (both apps):** one money format, `formatMoney`: the code first, then the number, with cents for every currency except UGX. Examples: "KES 1,500.00", "UGX 2,400,000", "USD 7,750.00", "-KES 300.00".
+  - The web's `formatCurrency` ("Ksh", "US$", "USh") and the portal's copy now use it.
+  - The phone's "$", "USh" and "€" became the codes.
+  - KES now shows cents everywhere. Before, some web screens rounded KES to whole shillings, so a KES 0.40 difference read as "KES 0".
+- **Tests:** screens DW1–DW5 and DP1–DP6, proven to fail on dec2257.

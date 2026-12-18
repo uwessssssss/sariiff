@@ -1,4 +1,5 @@
 import { parseAmount, anyBadAmount } from "../../../../utils/amount";
+import { plainError } from '../../../../utils/errors';
 import { AccountType, Currency, ExchangeFloatDto, ExchangeRateDto, ExchangeTransactionDto, amountText, currencyCode, foreignCurrenciesFor } from "../../../../types";
 import { Alert, Animated } from "react-native";
 import { ModalType } from "../helpers";
@@ -139,7 +140,7 @@ export function useExchangeScreenState() {
               }
             } catch (e: any) {
               setTxns(prev);
-              Toast.show({ type: "error", text1: "Error", text2: e.message });
+              Toast.show({ type: "error", text1: "Error", text2: plainError(e) });
             }
           },
         },
@@ -172,7 +173,7 @@ export function useExchangeScreenState() {
         load();
       } else Toast.show({ type: "error", text1: "Failed", text2: res.message });
     } catch (e: any) {
-      Toast.show({ type: "error", text1: "Error", text2: e.message });
+      Toast.show({ type: "error", text1: "Error", text2: plainError(e) });
     }
     setFormLoading(false);
   };
@@ -223,7 +224,7 @@ export function useExchangeScreenState() {
         load();
       } else Toast.show({ type: "error", text1: "Failed", text2: res.message });
     } catch (e: any) {
-      Toast.show({ type: "error", text1: "Error", text2: e.message });
+      Toast.show({ type: "error", text1: "Error", text2: plainError(e) });
     }
     setFormLoading(false);
   };

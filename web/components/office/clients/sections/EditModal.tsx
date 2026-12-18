@@ -235,10 +235,11 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
 
             {/* Footer */}
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-3">
+              {isManager && (
               <button type="button" onClick={() => { setShowEditModal(false); setShowDeleteConfirm(true); }}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50">
                 <Trash2 className="w-4 h-4" />Delete client
-              </button>
+              </button>)}
               <div className="ml-auto flex gap-3">
                 <button type="button" onClick={() => setShowEditModal(false)}
                   className="rounded-lg px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700">

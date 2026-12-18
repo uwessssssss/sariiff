@@ -30,18 +30,21 @@ export const currencyCode = (c: number | string): string =>
   typeof c === "number" ? CURRENCY_META[c]?.code || "KES" : c;
 /** Every supported currency, in enum order. */
 export const ALL_CURRENCIES = [0, 1, 2, 3] as const;
-/** Shillings are shown without cents; dollars and euros with cents. */
-export const currencyDecimals = (c: number | string): number => {
-  const code = currencyCode(c);
-  return code === "KES" || code === "UGX" ? 0 : 2;
-};
-/** "UGX 2,400,000" / "USD 7,750.00" — code + number, never a guessed symbol. */
+/**
+ * Ugandan shillings have no cents; Kenyan shillings, dollars and euros show 2 decimals.
+ * M0 (audit 16 Dec 2026): Kenyan shillings were shown without cents here and with cents elsewhere,
+ * so a KES 0.40 difference read as "KES 0". One rule now, the same as the phone's.
+ */
+export const currencyDecimals = (c: number | string): number => (currencyCode(c) === "UGX" ? 0 : 2);
+/**
+ * THE money format for the web and the phone: "KES 1,500.00", "UGX 2,400,000", "USD 7,750.00",
+ * "-KES 300.00". The code, never a symbol ("Ksh", "$", "USh" all appeared before M0).
+ */
 export const formatMoney = (amount: number, c: number | string): string => {
   const d = currencyDecimals(c);
-  return `${currencyCode(c)} ${(amount || 0).toLocaleString("en-US", {
-    minimumFractionDigits: d,
-    maximumFractionDigits: d,
-  })}`;
+  const v = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
+  const n = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return `${v < 0 && Number(n.replace(/,/g, "")) !== 0 ? "-" : ""}${currencyCode(c)} ${n}`;
 };
 // ---- Per-currency figures sent by the API (every currency in use) ----
 export interface CurrencyAmountDto {

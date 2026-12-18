@@ -2,6 +2,6 @@
 export { GradientCard, SummaryCard, SummaryGrid, HeroCard } from "./cards";
 export type { SummaryTone } from "./cards";
 export { StatRow, TransactionRow, SectionHeader } from "./rows";
-export { Button, Input, EmptyState } from "./controls";
+export { Button, Input, EmptyState, LoadFailed } from "./controls";
 export { CountUp, Shimmer, LoadingScreen } from "./feedback";
 export { ModalSheet, FormSection, ChipGroup, ActionBtn, InfoRow } from "./sheet";

@@ -1,4 +1,5 @@
 import { parseAmount, anyBadAmount } from "../../utils/amount";
+import { plainError } from '../../utils/errors';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Animated, ScrollView, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +10,7 @@ import Toast from 'react-native-toast-message';
 import * as api from '../../services/api';
 import { Currency, amountText, formatCurrency, formatDate, currencyCode, allowedCurrenciesFor, sumByCurrency, formatTotals } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
-import { Input, EmptyState, LoadingScreen, ModalSheet, FormSection, ActionBtn, InfoRow } from '../../components/ui';
+import { Input, EmptyState, LoadFailed, LoadingScreen, ModalSheet, FormSection, ActionBtn, InfoRow } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 import { localDate } from '../../utils/dates';
 
@@ -34,11 +35,11 @@ function buildInvoiceHtml(inv: any, bureau?: any): string {
   const fmt = (n: number) =>
     cur + amountText(Math.abs(n || 0), inv.currency);
   const d = (s: string) => (s ? new Date(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
-  const stMap: Record<number, { label: string; color: string }> = {
-    0: { label: 'DRAFT', color: '#64748B' },
-    1: { label: 'SENT', color: '#2563EB' },
-    2: { label: 'PAID', color: '#16A34A' },
-    3: { label: 'CANCELLED', color: '#DC2626' },
+  const stMap: Record<number, { label: string; color: string }> = { // PDF (white page)
+    0: { label: 'DRAFT', color: '#64748B' }, // PDF (white page)
+    1: { label: 'SENT', color: '#2563EB' }, // PDF (white page)
+    2: { label: 'PAID', color: '#16A34A' }, // PDF (white page)
+    3: { label: 'CANCELLED', color: '#DC2626' }, // PDF (white page)
   };
   const st = stMap[inv.status] || stMap[0];
   const items: any[] = inv.items || [];
@@ -140,11 +141,12 @@ export default function InvoicesScreen() {
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState([{ description: '', quantity: '1', unitPrice: '' }]);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
     try {
       const res = await api.getAllInvoices();
-      if (res.success) setInvoices(res.data);
-    } catch {}
+      if (res.success) { setInvoices(res.data); setLoadFailed(false); } else setLoadFailed(true);
+    } catch { setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
@@ -179,7 +181,7 @@ export default function InvoicesScreen() {
         setItems([{ description: '', quantity: '1', unitPrice: '' }]);
       }
       else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
-    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     setFormLoading(false);
   };
 
@@ -279,7 +281,7 @@ export default function InvoicesScreen() {
       <FlatList data={filtered} keyExtractor={item => item.id}
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        ListEmptyComponent={<EmptyState icon="document-text-outline" title="No invoices" />}
+        ListEmptyComponent={loadFailed ? <LoadFailed what="invoices" onRetry={load} /> : <EmptyState icon="document-text-outline" title="No invoices" />}
         renderItem={({ item }) => {
           const st = statusConfig[item.status] || statusConfig[0];
           return (
@@ -360,7 +362,7 @@ export default function InvoicesScreen() {
               <InfoRow label="Subtotal" value={formatCurrency(subtotal, currency)} />
               <InfoRow label={`Tax (${taxRate}%)`} value={formatCurrency(tax, currency)} />
               <View style={{ borderTopWidth: 2, borderTopColor: '#111827', marginTop: 8, paddingTop: 8 }}>
-                <InfoRow label="Total" value={formatCurrency(subtotal + tax, currency)} valueColor="#4F46E5" />
+                <InfoRow label="Total" value={formatCurrency(subtotal + tax, currency)} valueColor="#A5B4FC" />
               </View>
             </View>
 

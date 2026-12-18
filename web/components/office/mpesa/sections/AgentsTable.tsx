@@ -4,8 +4,12 @@ import { Edit3, FileText, Phone, Trash2, User, Zap } from "lucide-react";
 import { currencyCode, providerLabel } from "@/lib/api";
 import { motion } from "framer-motion";
 import { type MPesaAccountsVM } from "../useMPesaAccounts";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 
 export function AgentsTable({ vm }: { vm: MPesaAccountsVM }) {
+  // M23 (audit 16 Dec): the server refuses a cashier's delete (403), so a cashier isn't offered it.
+  const isManager = !isCashierRole(useAuth().user);
   const { agentsCurrentPage, currentAgents, filteredAgents, handleEditAgent, indexOfFirstAgent, indexOfLastAgent, setAgentsCurrentPage, setSelectedAgent, setShowDeleteAgent, totalAgentPages } = vm;
   return (
     <div className="bg-white rounded-2xl border border-slate-200  overflow-hidden">
@@ -140,7 +144,7 @@ export function AgentsTable({ vm }: { vm: MPesaAccountsVM }) {
                           <Edit3 className="w-3.5 h-3.5" />
                           Edit
                         </button>
-                        <button aria-label="Delete"
+                        {isManager && (<button aria-label="Delete"
                           onClick={() => {
                             setSelectedAgent(agent);
                             setShowDeleteAgent(true);
@@ -148,7 +152,7 @@ export function AgentsTable({ vm }: { vm: MPesaAccountsVM }) {
                           className="flex items-center gap-1.5 px-3 py-2 transition-all text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-red-50 text-red-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </button>)}
                       </div>
                     </td>
                   </motion.tr>

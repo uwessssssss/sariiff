@@ -296,7 +296,7 @@ export default function AccountsScreen() {
                 ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('bank', a.id, a.bankName) }]),
                 { text: 'Cancel', style: 'cancel' },
               ])}>
-              <View style={[styles.accIcon, { backgroundColor: 'rgba(91,156,255,0.12)' }]}><Ionicons name="business" size={20} color="#4F46E5" /></View>
+              <View style={[styles.accIcon, { backgroundColor: 'rgba(91,156,255,0.12)' }]}><Ionicons name="business" size={20} color="#A5B4FC" /></View>
               <View style={styles.accInfo}>
                 <Text style={styles.accName}>{a.bankName}</Text>
                 <Text style={styles.accMeta}>{a.accountName} · {a.accountNumber}</Text>
@@ -389,7 +389,7 @@ export default function AccountsScreen() {
                 </View>
               ) : (<>
                 {(statement.totalLines ?? 0) > (statement.transactions?.length ?? 0) && (
-                  <Text accessibilityRole="text" style={{ color: '#B45309', fontSize: 12, marginBottom: spacing.sm }}>
+                  <Text accessibilityRole="text" style={{ color: '#F6B45E', fontSize: 12, marginBottom: spacing.sm }}>
                     Newest {statement.transactions.length} of {statement.totalLines} lines shown. Totals cover all of them.
                   </Text>
                 )}

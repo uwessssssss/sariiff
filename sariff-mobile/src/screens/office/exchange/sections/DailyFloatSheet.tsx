@@ -1,6 +1,6 @@
 import { parseAmount } from "../../../../utils/amount";
 import { ActionBtn, FormSection, InfoRow, Input, ModalSheet } from "../../../../components/ui";
-import { CURRENCY_COLOR, Currency, formatCurrency } from "../../../../types";
+import { CURRENCY_COLOR, Currency, formatCurrency, formatSigned } from "../../../../types";
 import { Text, View } from "react-native";
 import { colors } from "../../../../theme";
 import { type ExchangeScreenVM } from "../useExchangeScreen";
@@ -29,12 +29,12 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
         <InfoRow
           label={`System ${baseCode}`}
           value={formatCurrency(float?.kesBalance || 0, base)}
-          valueColor="#059669"
+          valueColor="#39D9B0"
         />
         <InfoRow
           label="System USD"
           value={formatCurrency(float?.usdBalance || 0, Currency.USD)}
-          valueColor="#2563EB"
+          valueColor="#7FB3FF"
         />
         {(float?.otherBalances || []).map((o) => (
           <InfoRow
@@ -77,8 +77,7 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
           />
           {dailyOtherCounts[o.currency] ? (
             <Text style={{ fontSize: 12, marginTop: 4, color: parseAmount(dailyOtherCounts[o.currency]) - o.balance === 0 ? "#39D9B0" : "#FF6B81" }}>
-              Variance: {parseAmount(dailyOtherCounts[o.currency]) - o.balance >= 0 ? "+" : ""}
-              {(parseAmount(dailyOtherCounts[o.currency]) - o.balance).toFixed(2)}
+              Variance: {formatSigned(parseAmount(dailyOtherCounts[o.currency]) - o.balance, o.currency)}
             </Text>
           ) : null}
         </FormSection>
@@ -108,20 +107,20 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
           </Text>
           <InfoRow
             label={`${baseCode}`}
-            value={`${parseAmount(dailyKesCount) - (float?.kesBalance || 0) >= 0 ? "+" : ""}${(parseAmount(dailyKesCount) - (float?.kesBalance || 0)).toFixed(2)}`}
+            value={formatSigned(parseAmount(dailyKesCount) - (float?.kesBalance || 0), base)}
             valueColor={
               parseAmount(dailyKesCount) - (float?.kesBalance || 0) === 0
-                ? "#059669"
-                : "#DC2626"
+                ? "#39D9B0"
+                : "#FF6B81"
             }
           />
           <InfoRow
             label="USD"
-            value={`${parseAmount(dailyUsdCount) - (float?.usdBalance || 0) >= 0 ? "+" : ""}${(parseAmount(dailyUsdCount) - (float?.usdBalance || 0)).toFixed(2)}`}
+            value={formatSigned(parseAmount(dailyUsdCount) - (float?.usdBalance || 0), Currency.USD)}
             valueColor={
               parseAmount(dailyUsdCount) - (float?.usdBalance || 0) === 0
-                ? "#059669"
-                : "#DC2626"
+                ? "#39D9B0"
+                : "#FF6B81"
             }
           />
         </View>

@@ -168,9 +168,13 @@ async function sendRequest<T>(
       };
     }
 
+    // M26 (audit 16 Dec): "Network request failed" / "Failed to fetch" was shown as it was.
+    try { console.warn("[sarif] request failed", endpoint, error?.message); } catch {}
     return {
       success: false,
-      message: error.message || "Network error",
+      message: isRead
+        ? "Couldn't reach Sarif. Check your connection and try again."
+        : "Couldn't reach Sarif, so this wasn't confirmed. Check your connection, then check the list before trying again.",
       data: null as any,
     };
   }

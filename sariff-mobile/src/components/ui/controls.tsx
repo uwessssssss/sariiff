@@ -219,3 +219,14 @@ export function EmptyState({
     </View>
   );
 }
+
+// ==================== LOAD FAILED ====================
+/** H11 (audit 16 Dec): a list that failed to load said "No transactions". It says it couldn't load. */
+export function LoadFailed({ onRetry, what = 'this list' }: { onRetry: () => void; what?: string }) {
+  return (
+    <View accessibilityRole="alert">
+      <EmptyState icon="cloud-offline-outline" title={`Couldn't load ${what}`}
+        subtitle="Check your connection, then try again." action="Try again" onAction={onRetry} />
+    </View>
+  );
+}

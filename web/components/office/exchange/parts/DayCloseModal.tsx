@@ -1,5 +1,6 @@
 "use client";
 
+import { AmountInput } from "@/components/ui/AmountInput";
 import { AlertTriangle, RefreshCw, X } from "lucide-react";
 import { type CurrencyCountDto, DailySummaryDto, ExchangeFloatDto, formatNumber } from "@/lib/api";
 import { ModalWrapper } from "../helpers";
@@ -22,7 +23,7 @@ export function DayCloseModal({
   onClosing: (kesCount: number, usdCount: number, notes?: string, otherCounts?: CurrencyCountDto[]) => void;
   loading: boolean;
 }) {
-  const { baseCode } = useBaseCurrency();
+  const { base, baseCode } = useBaseCurrency();
   const [mode, setMode] = useState<"opening" | "closing">("opening");
   const [kesCount, setKesCount] = useState("");
   const [usdCount, setUsdCount] = useState("");
@@ -130,10 +131,10 @@ export function DayCloseModal({
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {baseCode} Physical Count *
               </label>
-              <input
-                type="number"
+              <AmountInput
                 value={kesCount}
-                onChange={(e: any) => setKesCount(e.target.value)}
+                onValueChange={setKesCount}
+                currency={base}
                 className="rounded-lg w-full px-3 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder={`Count physical ${baseCode}`}
               />
@@ -145,10 +146,10 @@ export function DayCloseModal({
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 USD Physical Count *
               </label>
-              <input
-                type="number"
+              <AmountInput
                 value={usdCount}
-                onChange={(e: any) => setUsdCount(e.target.value)}
+                onValueChange={setUsdCount}
+                currency={1}
                 className="rounded-lg w-full px-3 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Count physical USD"
               />
@@ -161,12 +162,10 @@ export function DayCloseModal({
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   {o.currencyCode} Physical Count *
                 </label>
-                <input
-                  type="number"
+                <AmountInput
                   value={otherCounts[o.currency] ?? ""}
-                  onChange={(e: any) =>
-                    setOtherCounts((prev) => ({ ...prev, [o.currency]: e.target.value }))
-                  }
+                  currency={o.currency}
+                  onValueChange={(v) => setOtherCounts((prev) => ({ ...prev, [o.currency]: v }))}
                   className="rounded-lg w-full px-3 py-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder={`Count physical ${o.currencyCode}`}
                 />

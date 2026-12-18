@@ -206,7 +206,7 @@ export function StaffAuditList() {
         <>
           {data.items.map((i, n) => (
             <View key={`${i.at}-${n}`} style={styles.auditRow}>
-              <Text style={styles.label}>{i.who} <Text style={[styles.muted, i.whoRole === 'Cashier' && { color: '#B45309' }]}>{i.whoRole}</Text></Text>
+              <Text style={styles.label}>{i.who} <Text style={[styles.muted, i.whoRole === 'Cashier' && { color: '#F6B45E' }]}>{i.whoRole}</Text></Text>
               <Text style={styles.auditWhat}>{ACTION[i.action] ?? i.action}{i.entityType !== 'SignIn' ? ` · ${KIND[i.entityType] ?? i.entityType}` : ''}{i.details ? `: ${i.details}` : ''}</Text>
               <Text style={styles.muted}>{when(i.at)}</Text>
             </View>

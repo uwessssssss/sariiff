@@ -66,7 +66,7 @@ export function ExchangeDetailsSheet({ vm }: { vm: ExchangeScreenVM }) {
                 detailTxn.profit,
                 detailTxn.profitCurrency ?? base,
               )}
-              valueColor="#10B981"
+              valueColor="#39D9B0"
             />
             <InfoRow label="Date" value={formatDateTime(detailTxn.date)} />
           </View>

@@ -1,25 +1,15 @@
-import { AccountType, CURRENCY_META, ClientType, Currency, ExchangeDirection, ExchangeType, PaymentMethod, ReconciliationStatus, TransactionType, UserRole, currencyCode } from "./enums";
+import { AccountType, CURRENCY_META, ClientType, Currency, ExchangeDirection, ExchangeType, PaymentMethod, ReconciliationStatus, TransactionType, UserRole, currencyCode, formatMoney } from "./enums";
 
 // ==============================================
 // Helper Functions
 // ==============================================
 
+/** The same as formatMoney (M0): "KES 1,500.00", not Intl's "Ksh 1,500.00" / "US$" / "USh". */
 export function formatCurrency(
   amount: number,
   currency: Currency | string,
 ): string {
-  const currencyCode =
-    typeof currency === "number"
-      ? CURRENCY_META[currency]?.code || "KES"
-      : currency;
-  // UGX has no minor unit in practice — show whole shillings.
-  const decimals = currencyCode === "UGX" ? 0 : 2;
-  return new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: currencyCode,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(amount);
+  return formatMoney(amount, currency);
 }
 export function formatNumber(num: number): string {
   return new Intl.NumberFormat("en-KE").format(num);

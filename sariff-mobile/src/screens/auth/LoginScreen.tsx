@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { plainError } from '../../utils/errors';
 import {
   View,
   Text,
@@ -136,7 +137,7 @@ export default function LoginScreen() {
       Toast.show({
         type: "error",
         text1: "Error",
-        text2: err.message,
+        text2: plainError(err),
       });
     } finally {
       setLoading(false);

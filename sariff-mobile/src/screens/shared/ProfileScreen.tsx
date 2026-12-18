@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { plainError } from '../../utils/errors';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Alert,
   KeyboardAvoidingView, Platform,
@@ -111,7 +112,7 @@ export default function ProfileScreen() {
         Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
       }
     } catch (err: any) {
-      Toast.show({ type: 'error', text1: 'Error', text2: err.message });
+      Toast.show({ type: 'error', text1: 'Error', text2: plainError(err) });
     } finally {
       setChangingPassword(false);
     }
@@ -135,7 +136,7 @@ export default function ProfileScreen() {
         const pRes = await api.getClientProfile();
         if (pRes.success) setProfile(pRes.data);
       } else { Toast.show({ type: 'error', text1: 'Failed', text2: res.message }); }
-    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: e.message }); }
+    } catch (e: any) { Toast.show({ type: 'error', text1: 'Error', text2: plainError(e) }); }
     setUpdatingProfile(false);
   };
 
