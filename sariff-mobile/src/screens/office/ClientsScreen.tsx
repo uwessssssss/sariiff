@@ -505,9 +505,7 @@ export default function ClientsScreen() {
             <ActionBtn title="Convert to Permanent" onPress={handleConvert} icon="arrow-up-circle-outline" gradient={['#059669', '#10B981']} />
           )}
                 {/* Credit: owed against the limit; the manager sets the limit in one tap */}
-                {selectedClient && (
-                  <CreditMeter client={selectedClient} home={base} isManager={isManager} saving={limitSaving} onSetLimit={setCreditLimit} />
-                )}
+                <CreditMeter client={selectedClient} home={base} isManager={isManager} saving={limitSaving} onSetLimit={setCreditLimit} />
                 {/* Edit Form (inline) */}
                 {showEdit && (
                   <View style={[styles.infoCard, shadows.sm, { marginTop: spacing.md }]}>
