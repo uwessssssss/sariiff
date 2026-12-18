@@ -61,7 +61,11 @@ public record ClientResponseDto(
     // How much the client may owe the bureau, in the home currency, and whether that is the
     // bureau's default (KES 100,000 or its equivalent) rather than one the manager set.
     decimal CreditLimit = 0,
-    bool CreditLimitIsDefault = true
+    bool CreditLimitIsDefault = true,
+    // What the client owes the bureau now: every balance below zero at today's mid rate, in the home
+    // currency. CreditUnvalued: they owe a currency with no rate set, so it isn't in CreditOwed.
+    decimal CreditOwed = 0,
+    bool CreditUnvalued = false
 );
 
 /// <summary>

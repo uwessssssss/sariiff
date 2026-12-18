@@ -52,6 +52,8 @@ export interface CreateTransactionDto {
   paymentMethod: PaymentMethod;
   /** Back-dating: omitted means now. */
   transactionDate?: string;
+  /** The manager's approval PIN, typed on a cashier's screen when this takes a client past their credit limit. */
+  managerPin?: string;
 }
 export interface TransactionResponseDto {
   id: string;

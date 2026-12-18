@@ -10,6 +10,8 @@ import { toastConfig } from '../../components/toastConfig';
 import * as api from '../../services/api';
 import { TransactionDto, TransactionType, amountText, AccountType, Currency, formatCurrency, formatDateTime, getAccountTypeLabel, getCurrencyLabel, currencyCode, CURRENCY_COLOR, allowedCurrenciesFor } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
+import { ManagerApprovalSheet } from '../../components/CreditCard';
+import { isCreditLimitRefusal, type CreditLimitRefusal } from '../../utils/credit';
 
 // Any currency pair. With the home currency (KES in Kenya, UGX in Uganda) on one
 // side the rate is "home per 1 unit of the other currency" (how bureaus quote);
@@ -213,6 +215,17 @@ export default function TransactionsScreen() {
     Alert.alert('Contact Administrator', 'Please contact your bureau administrator to reset or change the transaction PIN.');
   };
 
+  // Past a client's credit limit (owner, 18 Dec 2026): the manager types their approval PIN on this
+  // phone and the same posting is sent again with it.
+  const [creditRefusal, setCreditRefusal] = useState<CreditLimitRefusal | null>(null);
+  const [creditMessage, setCreditMessage] = useState<string | undefined>();
+  const managerPin = useRef<string | undefined>(undefined);
+  const approveCredit = async (pin: string) => {
+    managerPin.current = pin;
+    try { await handleCreate(); } finally { managerPin.current = undefined; }
+  };
+  const dismissCredit = () => { setCreditRefusal(null); setCreditMessage(undefined); };
+
   const handleCreate = async () => {
     if (busy.current) return;
     busy.current = true;
@@ -231,10 +244,16 @@ export default function TransactionsScreen() {
     try {
       const fx = !!needsFx; let fa = parseAmount(amount); const pc = priAcc?.currency ?? currency; const cc = ctrAcc?.currency ?? currency;
       if (fx && priAcc && ctrAcc) fa = convertAmount(parseAmount(amount), ctrAcc.currency, priAcc.currency, parseAmount(exchRate), base);
-      const txPayload = { transactionType: txnType, sourceAccountType: priType, sourceAccountId: getRealId(priId), destAccountType: ctrType, destAccountId: getRealId(ctrId), amount: fa, currency: pc, counterAmount: fx ? parseAmount(amount) : undefined, counterCurrency: fx ? cc : undefined, exchangeRate: fx ? parseAmount(exchRate) : undefined, paymentMethod: payMethod, description, notes: notes || undefined };
+      const txPayload = { transactionType: txnType, sourceAccountType: priType, sourceAccountId: getRealId(priId), destAccountType: ctrType, destAccountId: getRealId(ctrId), amount: fa, currency: pc, counterAmount: fx ? parseAmount(amount) : undefined, counterCurrency: fx ? cc : undefined, exchangeRate: fx ? parseAmount(exchRate) : undefined, paymentMethod: payMethod, description, notes: notes || undefined, ...(managerPin.current ? { managerPin: managerPin.current } : {}) };
       // One key per submission: a second press after a timeout can't record it twice.
       const res = await api.withIdempotencyKey(api.submissionKey(submitSession.current, txPayload), () => api.createTransaction(txPayload));
+      if (!res.success && isCreditLimitRefusal(res.data)) {
+        setCreditRefusal(res.data);
+        setCreditMessage(res.data.managerPinRejected ? res.message : undefined);
+        return;
+      }
       if (res.success) {
+        dismissCredit();
         // Key kept until the form is opened again: a late tap replays this result.
         const lb = isIncrease ? (isAsset(priType) ? 'Received' : 'Deposited') : (isAsset(priType) ? 'Paid out' : 'Withdrawn');
         const txnCode = res.data?.code || '';
@@ -473,6 +492,8 @@ export default function TransactionsScreen() {
         </View>
         <ActionBtn title={isIncrease ? (isAsset(priType) ? 'Receive Money' : 'Deposit') : (isAsset(priType) ? 'Pay Out' : 'Withdraw')} onPress={handleCreateWithPin} loading={formLoading}
           icon={isIncrease ? 'add-circle-outline' : 'remove-circle-outline'} gradient={isIncrease ? ['#059669', '#10B981'] : ['#DC2626', '#EF4444']} />
+        {/* Inside the form's sheet: on iOS a second Modal opened beside the first one doesn't show. */}
+        <ManagerApprovalSheet refusal={creditRefusal} message={creditMessage} onApprove={approveCredit} onClose={dismissCredit} />
       </ModalSheet>
 
       {/* ===== EDIT ===== */}

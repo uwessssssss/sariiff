@@ -1,5 +1,5 @@
 // Web: money guards (audit of 16 Dec 2026; owner, 17 Dec: "your decision on 1 is right", "Yes"
-// to credit clients). The server refuses these to a cashier; the screens stop offering them, and
+// to credit clients; 18 Dec: credit limits). The server refuses these to a cashier; the screens stop offering them, and
 // ask for what the server now needs. Every test fails on the screens before (0915d3d).
 //   node money-guards-web.test.js <web>
 const { suite, app, mount, text, find, tag, tick, proof, server, world, withBrowser, vm, WEB } = require("./kit");
@@ -60,31 +60,49 @@ suite(async () => {
     });
   }); });
 
-  await proof("MGW3", "The manager allows a client credit from the edit screen; a cashier can't, nor change the phone", async (expect) => { await withBrowser(async () => {
+  await proof("MGW3", "Credit limits (18 Dec): the manager raises a client's limit in one tap; a cashier sees the meter only, and can't change the phone", async (expect) => { await withBrowser(async () => {
     const { EditModal } = app("components/office/clients/sections/EditModal");
-    const client = { id: "cl1", code: "CL-1", fullName: "Amina Wanjiru", whatsAppNumber: "+256700000001", email: "", idPassport: "", isActive: true, clientType: 1, allowCredit: false,
-      netMovementKES: 0, openingBalanceKES: 0, otherBalances: [] };
-    const make = (sets) => vm({ selectedClient: client, showEditModal: true, allowedCurrencies: [0], homeCurrency: 0, samples: { phoneCompact: "0700000000" }, isSubmitting: false,
-      editFormData: { fullName: client.fullName, whatsAppNumber: client.whatsAppNumber, email: "", idPassport: "", isActive: true, allowCredit: false },
-      setEditFormData: (d) => sets.push(d) });
-    const credit = (t) => find(t, (e) => tag(e) === "button" && e.props.role === "switch" && e.props["aria-label"] === "Allow credit")[0];
+    const client = { id: "cl1", code: "CL-1", fullName: "Amina Wanjiru", whatsAppNumber: "+256700000001", email: "", idPassport: "", isActive: true, clientType: 1,
+      creditLimit: 100000, creditLimitIsDefault: true, creditOwed: 85000, netMovementKES: 0, openingBalanceKES: 0, otherBalances: [] };
+    const make = () => vm({ selectedClient: client, showEditModal: true, allowedCurrencies: [0], homeCurrency: 0, samples: { phoneCompact: "0700000000" }, isSubmitting: false,
+      editFormData: { fullName: client.fullName, whatsAppNumber: client.whatsAppNumber, email: "", idPassport: "", isActive: true },
+      setEditFormData: () => {}, setSelectedClient: () => {}, fetchClients: () => {} });
+    const preset = (t, label) => find(t, (e) => tag(e) === "button" && text(e).trim() === label)[0];
     await as(cashier, async () => {
-      const t = mount(EditModal, { vm: make([]) }).tree;
+      const t = mount(EditModal, { vm: make() }).tree;
       const phone = byId(t, "edit-whatsApp");
       expect(phone && phone.props.readOnly === true, "a cashier can type a new login phone for the client");
-      const sw = credit(t);
-      expect(sw && sw.props.disabled === true, "a cashier can switch the client's credit (or there is no credit switch)");
+      expect(/Near the limit/.test(text(t)) && /KES 15,000/.test(text(t)), "the meter should show near the limit with KES 15,000 room left");
+      expect(!preset(t, "500k"), "a cashier is offered a limit button");
     });
     await as(manager, async () => {
-      const sets = [];
-      const t = mount(EditModal, { vm: make(sets) }).tree;
-      const sw = credit(t);
-      expect(!!sw && !sw.props.disabled, "the manager has no credit switch");
-      if (!sw) return;
-      sw.props.onClick();
-      expect(sets.some((d) => d.allowCredit === true), `switching credit on set: ${JSON.stringify(sets)}`);
-      expect(byId(t, "edit-whatsApp").props.readOnly !== true, "the manager can't change the phone");
+      server.clear();
+      server.reply((url, body, method) => noPin(url) ?? (bare(url).endsWith("/api/client/cl1") && method === "PUT" ? { ...client, creditLimit: 500000, creditLimitIsDefault: false } : undefined));
+      const m = mount(EditModal, { vm: make() });
+      const b = preset(m.tree, "500k");
+      expect(!!b && !b.props.disabled, "the manager has no one-tap 500k limit");
+      if (!b) return;
+      b.props.onClick();
+      await settle(m);
+      const sent = server.requests.find((r) => r.method === "PUT" && bare(r.url).endsWith("/api/client/cl1"));
+      expect(sent && sent.body && sent.body.creditLimit === 500000, `the limit sent: ${JSON.stringify(sent && sent.body)}`);
+      expect(byId(m.tree, "edit-whatsApp").props.readOnly !== true, "the manager can't change the phone");
     });
+  }); });
+
+  await proof("MGW7", "Past a client's limit the cashier sees what they'd owe and how far over, and the manager's 4-digit PIN is sent with the posting", async (expect) => { await withBrowser(async () => {
+    const { ManagerApprovalModal } = app("components/office/credit/ManagerApprovalModal");
+    const refusal = { code: "CREDIT_LIMIT", clientId: "cl1", clientName: "Amina Wanjiru", currency: 0, wouldOwe: 112000, limit: 100000, over: 12000, unvalued: [], managerPinSet: true, managerPinRejected: false };
+    const sentPins = [];
+    const m = mount(ManagerApprovalModal, { refusal, onApprove: async (pin) => { sentPins.push(pin); }, onClose: () => {} });
+    const t = text(m.tree);
+    expect(/Amina Wanjiru/.test(t) && /KES 112,000/.test(t) && /KES 100,000/.test(t) && /KES 12,000/.test(t), `the numbers aren't all shown: ${t.slice(0, 300)}`);
+    const boxes = find(m.tree, (e) => tag(e) === "input" && /PIN digit/.test(e.props["aria-label"] || ""));
+    expect(boxes.length === 4, `PIN boxes: ${boxes.length}`);
+    for (const [i, d] of ["2", "5", "8", "0"].entries()) { await find(m.render() || m.tree, (e) => tag(e) === "input" && e.props["aria-label"] === `PIN digit ${i + 1}`)[0].props.onChange({ target: { value: d } }); await tick(5); m.render(); }
+    expect(sentPins.join() === "2580", `PIN sent: ${JSON.stringify(sentPins)}`);
+    const none = mount(ManagerApprovalModal, { refusal: { ...refusal, managerPinSet: false }, onApprove: async () => {}, onClose: () => {} });
+    expect(/hasn.t set an approval PIN/.test(text(none.tree)), "no word that the manager has no PIN yet");
   }); });
 
   await proof("MGW4", "A cashier can't add, pause or remove balance alerts (the manager's watch on money)", async (expect) => { await withBrowser(async () => {
