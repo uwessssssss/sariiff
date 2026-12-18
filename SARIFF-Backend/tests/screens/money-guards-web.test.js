@@ -91,7 +91,10 @@ suite(async () => {
   }); });
 
   await proof("MGW7", "Past a client's limit the cashier sees what they'd owe and how far over, and the manager's 4-digit PIN is sent with the posting", async (expect) => { await withBrowser(async () => {
-    const { ManagerApprovalModal } = app("components/office/credit/ManagerApprovalModal");
+    let ManagerApprovalModal;
+    try { ({ ManagerApprovalModal } = app("components/office/credit/ManagerApprovalModal")); } catch { /* not there before 18 Dec */ }
+    expect(!!ManagerApprovalModal, "there is no manager approval screen: past the limit the cashier only gets a refusal");
+    if (!ManagerApprovalModal) return;
     const refusal = { code: "CREDIT_LIMIT", clientId: "cl1", clientName: "Amina Wanjiru", currency: 0, wouldOwe: 112000, limit: 100000, over: 12000, unvalued: [], managerPinSet: true, managerPinRejected: false };
     const sentPins = [];
     const m = mount(ManagerApprovalModal, { refusal, onApprove: async (pin) => { sentPins.push(pin); }, onClose: () => {} });
