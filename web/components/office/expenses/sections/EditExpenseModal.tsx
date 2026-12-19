@@ -8,6 +8,8 @@ import { type ExpensesAccountVM } from "../useExpensesAccount";
 export function EditExpenseModal({ vm }: { vm: ExpensesAccountVM }) {
   const { editFormData, handleUpdateExpense, isSubmitting, selectedExpense, setEditFormData, setShowEditExpense, showEditExpense } = vm;
   return (
+    <>
+    {vm.pinModal}
     <AnimatePresence>
         {showEditExpense && selectedExpense && (
           <ModalWrapper onClose={() => setShowEditExpense(false)}>
@@ -197,5 +199,6 @@ export function EditExpenseModal({ vm }: { vm: ExpensesAccountVM }) {
           </ModalWrapper>
         )}
       </AnimatePresence>
+    </>
   );
 }

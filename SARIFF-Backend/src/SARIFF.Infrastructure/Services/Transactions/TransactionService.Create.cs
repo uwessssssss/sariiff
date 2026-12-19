@@ -12,9 +12,12 @@ public partial class TransactionService
 {
     /// <summary>Most a two-currency posting may differ from the bureau's own mid rates (a typo guard, as for exchanges).</summary>
     public const decimal CrossRateLimitPercent = 10m;
+    /// <summary>A cashier's limit while the manager has locked the rate (N2).</summary>
+    public const decimal CashierLockedRateLimitPercent = 2m;
 
     public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
     {
+        if (await DayLock.RefusalAsync(_context, companyId, dto.TransactionDate) is { } dayClosed) return new ApiResponse<TransactionResponseDto>(false, dayClosed, null);
         // Input validation
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Transaction amount");
         if (!amountCheck.IsValid)
@@ -76,10 +79,22 @@ public partial class TransactionService
 
         // A two-currency posting is a conversion: its rate must be near the bureau's own. Any rate
         // used to be accepted (USD 100 against KES 50,000 at a 128/132 board).
-        if (twoCurrencies && await RateGapPercentAsync(_context, companyId, dto.Amount, dto.Currency, dto.CounterAmount!.Value, dto.CounterCurrency!.Value) is { } gap
-            && gap > CrossRateLimitPercent)
-            return new ApiResponse<TransactionResponseDto>(false,
-                $"{dto.Currency} {dto.Amount:N2} against {dto.CounterCurrency} {dto.CounterAmount:N2} is {gap:0.#}% away from today's rates (at most {CrossRateLimitPercent:0}%). Check the amounts, or update today's rate.", null);
+        if (twoCurrencies)
+        {
+            var gap = await RateGapPercentAsync(_context, companyId, dto.Amount, dto.Currency, dto.CounterAmount!.Value, dto.CounterCurrency!.Value);
+            // N1 (fix list, 18 Dec 2026): with no rate for a currency the check was skipped and any
+            // amounts went through. Now there must be a rate to check against.
+            if (gap is null)
+                return new ApiResponse<TransactionResponseDto>(false,
+                    $"Set today's rate for {await MissingRateAsync(companyId, dto.Currency, dto.CounterCurrency!.Value)} first: a posting in two currencies is checked against today's rates.", null);
+            // N2: while the manager has locked the rate, a cashier's conversion may be only as far
+            // from it as a rate change that alerts the manager (2%); otherwise the 10% typo guard.
+            var limit = await CashierUnderRateLockAsync(companyId, userId) ? CashierLockedRateLimitPercent : CrossRateLimitPercent;
+            if (gap > limit)
+                return new ApiResponse<TransactionResponseDto>(false,
+                    $"{dto.Currency} {dto.Amount:N2} against {dto.CounterCurrency} {dto.CounterAmount:N2} is {gap:0.#}% away from today's rates (at most {limit:0}%"
+                    + (limit == CashierLockedRateLimitPercent ? " while the manager has locked the rate" : "") + "). Check the amounts, or update today's rate.", null);
+        }
 
         // FIX #3: If called from ExchangeRateService (which already opened a dbTransaction),
         // don't open a nested one. PostgreSQL doesn't support nested transactions.

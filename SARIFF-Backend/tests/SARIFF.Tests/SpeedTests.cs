@@ -127,6 +127,7 @@ public class SpeedTests
     public async Task SP4_A_currency_used_only_as_a_counter_currency_is_still_in_use()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         b.Amina.BalanceKES = 100_000; await b.Db.SaveChangesAsync();
         var row = Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Client, b.Baraka.Id, 14_000, Currency.KES,
             counterAmount: 100, counterCurrency: Currency.EUR, rate: 140, date: DaysAgo(200));

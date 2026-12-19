@@ -29,7 +29,7 @@ public partial class ExchangeService
         // showed 0 exchanges and the morning's float until the day was closed.
         if (existing is { IsClosed: true })
             return new ApiResponse<DailySummaryDto>(true, "Success",
-                MapToDailySummaryDto(existing, await DayCurrencyRowsAsync(existing.Id), baseCur));
+                await WithDayExtrasAsync(companyId, MapToDailySummaryDto(existing, await DayCurrencyRowsAsync(existing.Id), baseCur), existing.ClosedAt, recordedOpening: true));
 
         // Build live summary from today's exchanges
         var float_ = await GetOrCreateFloatAsync(companyId);
@@ -70,7 +70,7 @@ public partial class ExchangeService
             BaseCurrency: baseCur
         );
 
-        return new ApiResponse<DailySummaryDto>(true, "Success", dto);
+        return new ApiResponse<DailySummaryDto>(true, "Success", await WithDayExtrasAsync(companyId, dto, null, recordedOpening: existing != null));
     }
 
     /// <summary>
@@ -154,7 +154,13 @@ public partial class ExchangeService
 
         await _context.SaveChangesAsync();
 
-        return new ApiResponse<DailySummaryDto>(true, "Opening float recorded", MapToDailySummaryDto(summary, openingRows, baseCur));
+        var opened = await WithDayExtrasAsync(companyId, MapToDailySummaryDto(summary, openingRows, baseCur), null, recordedOpening: true);
+        var off = new List<string>();
+        if (opened.OpeningKesVariance is { } kv && kv != 0) off.Add($"{CurrencyInfo.Code(baseCur)} {kv:+#,0.00;-#,0.00}");
+        if (opened.OpeningUsdVariance is { } uv && uv != 0) off.Add($"USD {uv:+#,0.00;-#,0.00}");
+        return new ApiResponse<DailySummaryDto>(true,
+            off.Count == 0 ? "Opening float recorded" : $"Opening float recorded. The count differs from the float as the day began: {string.Join(", ", off)}.",
+            opened);
     }
 
     /// <summary>
@@ -269,7 +275,8 @@ public partial class ExchangeService
 
         await _context.SaveChangesAsync();
 
-        return new ApiResponse<DailySummaryDto>(true, "Day closed successfully", MapToDailySummaryDto(summary, rows, baseCur));
+        return new ApiResponse<DailySummaryDto>(true, "Day closed successfully",
+            await WithDayExtrasAsync(companyId, MapToDailySummaryDto(summary, rows, baseCur), summary.ClosedAt, recordedOpening: true));
     }
 
     /// <summary>
@@ -290,5 +297,69 @@ public partial class ExchangeService
 
         return new ApiResponse<List<DailySummaryDto>>(true, "Success",
             summaries.Select(s => MapToDailySummaryDto(s, allRows.Where(r => r.DailyExchangeSummaryId == s.Id).ToList(), baseCur)).ToList());
+    }
+
+    /// <summary>
+    /// S5 and S6 for a day's sheet:
+    ///  - what moved in or out of the float other than by trades, per currency (fundings, withdrawals,
+    ///    settlements and corrections: the sheet used to count trades only, so it didn't add up on a
+    ///    day the float was funded);
+    ///  - the recorded opening count against the float as the day began: the float at the end of the
+    ///    day's movements (now, or when it closed) less everything that moved that day.
+    /// </summary>
+    private async Task<DailySummaryDto> WithDayExtrasAsync(Guid companyId, DailySummaryDto d, DateTime? closedAtUtc, bool recordedOpening = false)
+    {
+        var dayStart = BureauClock.DayStartUtc(d.Date.Date);
+        var dayEnd = closedAtUtc ?? BureauClock.DayStartUtc(d.Date.Date.AddDays(1));
+        var moves = await _context.FloatMovements.AsNoTracking()
+            .Where(m => m.CompanyId == companyId && !m.IsDeleted && m.MovementDate >= dayStart && m.MovementDate < dayEnd)
+            .Select(m => new { m.Currency, m.MovementType, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
+            .ToListAsync();
+        var transfers = moves
+            .Where(m => m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
+                        && !(m.Reference ?? "").StartsWith("VOID-"))   // a void and its trade cancel out, and the voided trade isn't on the sheet
+            .GroupBy(m => m.Currency)
+            .Select(g => new FloatTransferDayDto(g.Key, CurrencyInfo.Code(g.Key),
+                g.Where(m => m.Delta > 0).Sum(m => m.Delta), -g.Where(m => m.Delta < 0).Sum(m => m.Delta)))
+            .Where(t => t.In != 0 || t.Out != 0)
+            .OrderBy(t => t.Currency)
+            .ToList();
+        decimal? homeOff = null, usdOff = null;
+        if (recordedOpening)
+        {
+            var moved = moves.GroupBy(m => m.Currency).ToDictionary(g => g.Key, g => g.Sum(m => m.Delta));
+            // ClosingKes/Usd is the float at the end of those movements (live: now; closed: at closing).
+            homeOff = d.OpeningKes - (d.ClosingKes - moved.GetValueOrDefault(d.BaseCurrency));
+            usdOff = d.OpeningUsd - (d.ClosingUsd - moved.GetValueOrDefault(Currency.USD));
+        }
+        return d with { Transfers = transfers, OpeningKesVariance = homeOff, OpeningUsdVariance = usdOff };
+    }
+
+    /// <summary>
+    /// S4: the manager reopens today. The closing counts and variances are cleared (they no longer
+    /// describe the day), and a note keeps when it was reopened and what had been counted.
+    /// </summary>
+    public async Task<ApiResponse<DailySummaryDto>> ReopenDayAsync(Guid companyId, Guid userId)
+    {
+        var baseCur = await _context.BaseCurrencyAsync(companyId);
+        var today = BureauClock.TodayLocal;
+        var summary = await _context.DailyExchangeSummaries
+            .FirstOrDefaultAsync(d => d.CompanyId == companyId && d.Date == today && !d.IsDeleted);
+        if (summary is not { IsClosed: true })
+            return new ApiResponse<DailySummaryDto>(false, "Today isn't closed.", null);
+        var counted = $"{CurrencyInfo.Code(baseCur)} {summary.ActualKesCount:N2}, USD {summary.ActualUsdCount:N2}";
+        summary.Notes = $"{summary.Notes}{(string.IsNullOrWhiteSpace(summary.Notes) ? "" : " | ")}Reopened at {BureauClock.LocalNow:HH:mm} (had been closed at {(summary.ClosedAt is { } c ? BureauClock.ToLocal(c).ToString("HH:mm") : "?")} on a count of {counted}).";
+        if (summary.Notes.Length > 2000) summary.Notes = summary.Notes[^2000..];
+        summary.IsClosed = false;
+        summary.ClosedAt = null;
+        summary.ClosedByUserId = null;
+        summary.ActualKesCount = summary.ActualUsdCount = null;
+        summary.KesVariance = summary.UsdVariance = null;
+        summary.UpdatedAt = DateTime.UtcNow;
+        foreach (var r in await DayCurrencyRowsAsync(summary.Id)) { r.ActualCount = null; r.Variance = null; }
+        await _context.SaveChangesAsync();
+        return await GetTodaySummaryAsync(companyId) is { Success: true } live
+            ? new ApiResponse<DailySummaryDto>(true, "Day reopened", live.Data)
+            : new ApiResponse<DailySummaryDto>(true, "Day reopened", null);
     }
 }

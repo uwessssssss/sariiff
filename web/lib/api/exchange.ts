@@ -22,6 +22,8 @@ export interface SetExchangeRateDto {
   buyRate: number;
   sellRate: number;
   foreignCurrency?: number; // Currency enum of the foreign currency (default USD)
+  /** The manager confirms a move of more than 10% from the current rate (S1). */
+  confirmLargeMove?: boolean;
 }
 // ==============================================
 // Exchange Float Types (Forex Bureau)
@@ -133,6 +135,11 @@ export interface DailySummaryDto {
   isClosed: boolean;
   /** UGX, EUR, ... day figures */
   otherCurrencies?: CurrencyDaySummaryDto[] | null;
+  /** S5: what moved in or out of the float other than by trades (fundings, withdrawals, settlements). */
+  transfers?: { currency: number; code: string; in: number; out: number }[] | null;
+  /** S6: the recorded opening count against the float as the day began (count − system). */
+  openingKesVariance?: number | null;
+  openingUsdVariance?: number | null;
 }
 export interface ProfitReportDto {
   fromDate: string;
@@ -384,6 +391,10 @@ export async function recordOpeningFloat(
   });
 }
 // Record closing float
+/** S4: the manager reopens today after it was closed. */
+export async function reopenDay(): Promise<ApiResponse<DailySummaryDto>> {
+  return apiRequest("/api/exchange/daily/reopen", { method: "POST" });
+}
 export async function recordClosingFloat(
   dto: ClosingFloatDto,
 ): Promise<ApiResponse<DailySummaryDto>> {

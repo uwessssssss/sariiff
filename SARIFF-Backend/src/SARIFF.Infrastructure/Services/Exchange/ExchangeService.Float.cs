@@ -25,6 +25,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeFloatDto>> FundFloatAsync(Guid companyId, Guid userId, FundFloatDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         // Country rule: no NEW holdings in a currency the bureau's country doesn't use (UGX in Kenya).
         var currencyBlock = await _context.CurrencyNotAllowedAsync(companyId, dto.Currency);
         if (currencyBlock != null)
@@ -166,6 +167,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeFloatDto>> WithdrawFloatAsync(Guid companyId, Guid userId, WithdrawFloatDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Withdrawal amount");
         if (!amountCheck.IsValid)
@@ -259,6 +261,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeFloatDto>> SettleProfitAsync(Guid companyId, Guid userId, SettleProfitDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Settlement amount");
         if (!amountCheck.IsValid)

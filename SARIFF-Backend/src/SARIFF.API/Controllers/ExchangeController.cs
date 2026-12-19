@@ -68,6 +68,9 @@ public class ExchangeController : BaseApiController
             return BadRequest(new ApiResponse<object>(false, locked, null));
         var foreign = dto.ForeignCurrency ?? Currency.USD;
         var before = await alerts.CurrentRateAsync(CompanyId.Value, foreign);
+        if (await alerts.RateMoveRefusalAsync(CompanyId.Value, UserId.Value, foreign, before, dto.BuyRate, dto.SellRate, dto.ConfirmLargeMove) is { } refused)
+            return BadRequest(new ApiResponse<object>(false, refused.Message,
+                refused.CanConfirm ? new ManagerAlerts.ConfirmNeeded(true, ManagerAlerts.MovePercent(before!.Value, dto.BuyRate, dto.SellRate)) : null));
         var result = await _exchangeService.SetRateAsync(CompanyId.Value, UserId.Value, dto);
         if (result.Success) await alerts.RateChangedAsync(CompanyId.Value, UserId.Value, foreign, before, dto.BuyRate, dto.SellRate);
         return result.Success ? Ok(result) : BadRequest(result);
@@ -120,6 +123,16 @@ public class ExchangeController : BaseApiController
             if (await alerts.RateRefusalAsync(CompanyId.Value, UserId.Value) is { } locked)
                 return BadRequest(new ApiResponse<object>(false, locked, null));
             board = await alerts.CurrentRateAsync(CompanyId.Value, dto.Currency);
+            // N5 (fix list, 18 Dec 2026): a purchase rate of 1.3 against a 130 board was taken. The
+            // purchase rate sets what the stock cost, so it is checked against the board's mid.
+            if (board is not { } br || br.Buy <= 0 || br.Sell <= 0)
+                return BadRequest(new ApiResponse<object>(false,
+                    $"Set today's {CurrencyInfo.Code(dto.Currency)} rate first, so the purchase rate can be checked against it.", null));
+            var boardMid = (br.Buy + br.Sell) / 2m;
+            var off = Math.Abs(dto.PurchaseRate.Value - boardMid) / boardMid * 100m;
+            if (off > ManagerAlerts.PurchaseRateLimitPercent)
+                return BadRequest(new ApiResponse<object>(false,
+                    $"A purchase rate of {dto.PurchaseRate.Value:0.####} is {off:0.#}% away from the {CurrencyInfo.Code(dto.Currency)} mid of {boardMid:0.####} (at most {ManagerAlerts.PurchaseRateLimitPercent:0}%). Check for a typo, or update today's rate first.", null));
         }
         var result = await _exchangeService.FundFloatAsync(CompanyId.Value, UserId.Value, dto);
         if (result.Success && dto.PurchaseRate is { } pr && board is { } b && b.Buy > 0 && b.Sell > 0)
@@ -282,7 +295,7 @@ public class ExchangeController : BaseApiController
     /// Record opening float (start of day)
     /// </summary>
     [HttpPost("daily/opening")]
-    public async Task<IActionResult> RecordOpeningFloat([FromBody] OpeningFloatDto dto)
+    public async Task<IActionResult> RecordOpeningFloat([FromBody] OpeningFloatDto dto, [FromServices] ManagerAlerts alerts)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
 
@@ -290,6 +303,21 @@ public class ExchangeController : BaseApiController
             return BadRequest(new ApiResponse<object>(false, "Counts cannot be negative", null));
 
         var result = await _exchangeService.RecordOpeningFloatAsync(CompanyId.Value, UserId.Value, dto);
+        if (result.Success && result.Data is { } d)
+            await alerts.OpeningCountOffAsync(CompanyId.Value, UserId.Value, d.BaseCurrency, d.OpeningKesVariance, d.OpeningUsdVariance);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>
+    /// Reopen today after it was closed (S4: a closed day now refuses trades, fundings and
+    /// postings). Manager only; the closing counts are cleared and a note kept.
+    /// </summary>
+    [HttpPost("daily/reopen")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> ReopenDay()
+    {
+        if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
+        var result = await _exchangeService.ReopenDayAsync(CompanyId.Value, UserId.Value);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -325,6 +353,7 @@ public class ExchangeController : BaseApiController
     /// Get profit report for a date range
     /// </summary>
     [HttpGet("reports/profit")]
+    [Authorize(Policy = "ManagerOnly")]   // M6: the bureau's profit is the manager's, like the P&L
     public async Task<IActionResult> GetProfitReport([FromQuery] DateTime from, [FromQuery] DateTime to)
     {
         if (!CompanyId.HasValue) return Unauthorized();

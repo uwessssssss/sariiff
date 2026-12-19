@@ -23,6 +23,49 @@ namespace SARIFF.Infrastructure.Services;
 public class ManagerAlerts
 {
     public const decimal RateAlertPercent = 2m;
+    /// <summary>Most a board rate may move in one change without the manager confirming it (S1).</summary>
+    public const decimal RateMoveLimitPercent = 10m;
+    /// <summary>Most a purchase rate may be from the board's mid (N5).</summary>
+    public const decimal PurchaseRateLimitPercent = 10m;
+    /// <summary>What a refusal carries when the manager may confirm and resend (S1).</summary>
+    public sealed record ConfirmNeeded(bool ConfirmRequired, decimal MovePercent);
+
+    public static decimal MovePercent((decimal Buy, decimal Sell) before, decimal buy, decimal sell) =>
+        Math.Round(Math.Max(Math.Abs(buy - before.Buy) / before.Buy, Math.Abs(sell - before.Sell) / before.Sell) * 100m, 1);
+
+    /// <summary>
+    /// S6 (stress test, 19 Dec 2026): a cashier's opening count that doesn't match the float as the
+    /// day began was recorded silently. The manager hears of it.
+    /// </summary>
+    public async Task<bool> OpeningCountOffAsync(Guid companyId, Guid userId, Currency home, decimal? homeOff, decimal? usdOff)
+    {
+        var parts = new List<string>();
+        if (homeOff is { } h && h != 0) parts.Add($"{CurrencyInfo.Code(home)} {(h > 0 ? "over" : "short")} by {Math.Abs(h):N2}");
+        if (usdOff is { } u && u != 0) parts.Add($"USD {(u > 0 ? "over" : "short")} by {Math.Abs(u):N2}");
+        var who = await CashierNameAsync(companyId, userId);
+        if (parts.Count == 0 || who == null) return false;
+        return await TellManagerAsync(companyId, userId, "Float", null, "Opening count doesn't match",
+            $"{who}'s opening count is {string.Join(", ", parts)} against the float as the day began ({BureauClock.LocalNow:HH:mm}).");
+    }
+
+    /// <summary>
+    /// S1 (stress test, 19 Dec 2026): a cashier set USD 1300/1320 for 130/132 and a USD 50 buy paid
+    /// out KES 65,000. A move of more than 10% from the current rate is refused to a cashier, and
+    /// needs the manager's confirmation. Null when it may go ahead; the message, and whether the
+    /// manager may confirm it, when not. A first rate has nothing to compare with.
+    /// </summary>
+    public async Task<(string Message, bool CanConfirm)?> RateMoveRefusalAsync(Guid companyId, Guid userId, Currency foreign,
+        (decimal Buy, decimal Sell)? before, decimal buy, decimal sell, bool confirmed)
+    {
+        if (before is not { } b || b.Buy <= 0 || b.Sell <= 0) return null;
+        var move = MovePercent(b, buy, sell);
+        if (move <= RateMoveLimitPercent) return null;
+        var code = CurrencyInfo.Code(foreign);
+        var what = $"{code} {buy:0.####}/{sell:0.####} is {move:0.#}% away from the current {b.Buy:0.####}/{b.Sell:0.####}";
+        if (await CashierNameAsync(companyId, userId) != null)
+            return ($"{what}. A change of more than {RateMoveLimitPercent:0}% needs the manager: check for a typo, or ask the manager to set it.", false);
+        return confirmed ? null : ($"{what}. Check for a typo, then confirm the new rate if it is right.", true);
+    }
 
     private readonly AppDbContext _db;
     private readonly IPushNotificationService _push;
@@ -66,8 +109,13 @@ public class ManagerAlerts
     public async Task<bool> RateChangedAsync(Guid companyId, Guid userId, Currency foreign, (decimal Buy, decimal Sell)? before, decimal buy, decimal sell)
     {
         var who = await CashierNameAsync(companyId, userId);
-        if (who == null || before is not { } b || b.Buy <= 0 || b.Sell <= 0) return false;
-        var move = Math.Max(Math.Abs(buy - b.Buy) / b.Buy, Math.Abs(sell - b.Sell) / b.Sell) * 100m;
+        if (who == null) return false;
+        // M7: a cashier's first rate for a currency has nothing to be compared with, so the manager
+        // hears of it every time (it used to send nothing).
+        if (before is not { } b || b.Buy <= 0 || b.Sell <= 0)
+            return await TellManagerAsync(companyId, userId, "Rate", null, $"First {CurrencyInfo.Code(foreign)} rate set",
+                $"{who} set the first {CurrencyInfo.Code(foreign)} rate: {buy:0.####}/{sell:0.####} at {BureauClock.LocalNow:HH:mm}.");
+        var move = MovePercent(b, buy, sell);
         if (move <= RateAlertPercent) return false;
         return await TellManagerAsync(companyId, userId, "Rate", null, $"{CurrencyInfo.Code(foreign)} rate moved {move:0.#}%",
             $"{who} changed the {CurrencyInfo.Code(foreign)} rate from {b.Buy:0.####}/{b.Sell:0.####} to {buy:0.####}/{sell:0.####} ({move:0.#}% move) at {BureauClock.LocalNow:HH:mm}.");
