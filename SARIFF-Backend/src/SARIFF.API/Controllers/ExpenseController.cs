@@ -110,8 +110,9 @@ public class ExpenseController : BaseApiController
     {
         if (!CompanyId.HasValue) return Unauthorized();
         // M9: changing an expense's amount moves money like creating one, so it takes the PIN too.
-        var amountChanges = dto.Amount.HasValue && await db.Expenses.AsNoTracking()
-            .AnyAsync(e => e.Id == id && e.CompanyId == CompanyId.Value && e.Amount != dto.Amount.Value);
+        var companyId = CompanyId.Value;
+        var amountChanges = dto.Amount is { } newAmount && await db.Expenses.AsNoTracking()
+            .AnyAsync(e => e.Id == id && e.CompanyId == companyId && e.Amount != newAmount);
         if (amountChanges && await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
 
         _logger.LogInformation("Updating expense {Id} for company {CompanyId}", id, CompanyId.Value);
