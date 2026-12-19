@@ -38,8 +38,9 @@ export function CashSection({ vm }: { vm: CashAtHandVM }) {
             >
               <div className="p-6">
                 {/* Header */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
+                {/* Wraps on a narrow phone: the buttons were 2px past a 390px screen */}
+                <div className="flex flex-wrap items-start justify-between gap-y-3 mb-4">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-12 h-12 flex items-center justify-center border rounded-lg ${
                         account.currency === 0
@@ -64,7 +65,7 @@ export function CashSection({ vm }: { vm: CashAtHandVM }) {
                       </p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => setStatementCurrency(account.currency as number)}
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
