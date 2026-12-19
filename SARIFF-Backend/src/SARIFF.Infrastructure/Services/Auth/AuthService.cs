@@ -113,7 +113,9 @@ public partial class AuthService : IAuthService
         _logger.LogInformation("Found SuperAdmin: {Name}", superAdmin.FullName);
 
         // Validate account status
-        var validationResult = ValidateAccountStatus(superAdmin.IsActive, superAdmin.LockedUntil, superAdmin.PasswordHash, request.Code);
+        var validationResult = ValidateAccountStatus(superAdmin.IsActive,
+            await LockWaivedAsync(superAdmin.Id, superAdmin.IsActive, superAdmin.LockedUntil, request.DeviceId) ? null : superAdmin.LockedUntil,
+            superAdmin.PasswordHash, request.Code);
         if (validationResult != null) return validationResult;
 
         // Verify password
@@ -151,7 +153,7 @@ public partial class AuthService : IAuthService
                 await LogLoginAttempt(null, superAdmin.Id, UserRole.SuperAdmin, ipAddress, userAgent, true, "Trusted device");
                 _logger.LogInformation("Trusted device login for SuperAdmin {Code}", request.Code);
 
-                var token = GenerateJwtToken(null, superAdmin.Id, UserRole.SuperAdmin, superAdmin.FullName, superAdmin.Code);
+                var token = GenerateJwtToken(null, superAdmin.Id, UserRole.SuperAdmin, superAdmin.FullName, superAdmin.Code, sessionId: session.Id);
                 return new ApiResponse<object>(true, "Login successful", new TokenResponseDto(
                     token, session.RefreshToken, session.ExpiresAt,
                     UserRole.SuperAdmin, superAdmin.FullName, superAdmin.Code, null, superAdmin.FullName
@@ -201,7 +203,9 @@ public partial class AuthService : IAuthService
         _logger.LogInformation("Found Company: {Name}, Owner: {Owner}", company.Name, company.OwnerName);
 
         // Validate account status
-        var validationResult = ValidateAccountStatus(company.IsActive, company.LockedUntil, company.PasswordHash, request.Code);
+        var validationResult = ValidateAccountStatus(company.IsActive,
+            await LockWaivedAsync(company.Id, company.IsActive, company.LockedUntil, request.DeviceId) ? null : company.LockedUntil,
+            company.PasswordHash, request.Code);
         if (validationResult != null) return validationResult;
 
         // Verify password
@@ -247,7 +251,7 @@ public partial class AuthService : IAuthService
                 await LogLoginAttempt(company.Id, company.Id, UserRole.OfficeUser, ipAddress, userAgent, true, "Trusted device");
                 _logger.LogInformation("Trusted device login for OfficeUser {Code}", request.Code);
 
-                var token = GenerateJwtToken(company.Id, company.Id, UserRole.OfficeUser, company.Name, company.Code, staffRole: ManagerRole);
+                var token = GenerateJwtToken(company.Id, company.Id, UserRole.OfficeUser, company.Name, company.Code, staffRole: ManagerRole, sessionId: session.Id);
                 return new ApiResponse<object>(true, "Login successful", new TokenResponseDto(
                     token, session.RefreshToken, session.ExpiresAt,
                     UserRole.OfficeUser, company.Name, company.Code, company.Id, company.OwnerName, ManagerRole
@@ -289,7 +293,9 @@ public partial class AuthService : IAuthService
             return new ApiResponse<object>(false, "Invalid credentials", null);
         }
 
-        var validationResult = ValidateAccountStatus(staff.IsActive, staff.LockedUntil, staff.PasswordHash, request.Code);
+        var validationResult = ValidateAccountStatus(staff.IsActive,
+            await LockWaivedAsync(staff.Id, staff.IsActive, staff.LockedUntil, request.DeviceId) ? null : staff.LockedUntil,
+            staff.PasswordHash, request.Code);
         if (validationResult != null) return validationResult;
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, staff.PasswordHash))
@@ -325,7 +331,7 @@ public partial class AuthService : IAuthService
                 _context.UserSessions.Add(session);
                 await _context.SaveChangesAsync();
                 await LogLoginAttempt(company.Id, staff.Id, UserRole.OfficeUser, ipAddress, userAgent, true, "Trusted device");
-                var token = GenerateJwtToken(company.Id, staff.Id, UserRole.OfficeUser, company.Name, company.Code, staffRole: CashierRole);
+                var token = GenerateJwtToken(company.Id, staff.Id, UserRole.OfficeUser, company.Name, company.Code, staffRole: CashierRole, sessionId: session.Id);
                 return new ApiResponse<object>(true, "Login successful", new TokenResponseDto(
                     token, session.RefreshToken, session.ExpiresAt, UserRole.OfficeUser, company.Name, company.Code, company.Id, staff.FullName, CashierRole));
             }
@@ -406,7 +412,7 @@ public partial class AuthService : IAuthService
 
         await LogLoginAttempt(client.CompanyId, client.Id, UserRole.Client, ipAddress, userAgent, true, null);
 
-        var token = GenerateJwtToken(client.CompanyId, client.Id, UserRole.Client, client.FullName, client.Code);
+        var token = GenerateJwtToken(client.CompanyId, client.Id, UserRole.Client, client.FullName, client.Code, sessionId: session.Id);
 
         _logger.LogInformation("========================================");
         _logger.LogInformation("CLIENT LOGIN SUCCESSFUL (NO OTP)");
@@ -637,7 +643,7 @@ public partial class AuthService : IAuthService
             _logger.LogInformation("Device trusted for {Name}", name);
         }
 
-        var token = GenerateJwtToken(companyId, userId, otp.Role, name, code, staffRole: staffRole);
+        var token = GenerateJwtToken(companyId, userId, otp.Role, name, code, staffRole: staffRole, sessionId: session.Id);
 
         _logger.LogInformation("========================================");
         _logger.LogInformation("LOGIN COMPLETE - TOKEN ISSUED");
@@ -660,11 +666,23 @@ public partial class AuthService : IAuthService
     public async Task<ApiResponse<TokenResponseDto>> RefreshTokenAsync(RefreshTokenDto request, string ipAddress)
     {
         var tokenHash = HashToken(request.RefreshToken);
-        var session = await _context.UserSessions.FirstOrDefaultAsync(s =>
-            s.RefreshTokenHash == tokenHash && !s.IsRevoked && s.ExpiresAt > DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        var session = await _context.UserSessions.FirstOrDefaultAsync(s => s.RefreshTokenHash == tokenHash);
 
-        if (session == null)
+        // L5: a refresh token that was already swapped for a new one, sent again after the grace
+        // moment, is a copy someone else holds. End the whole family: the real device signs in
+        // again, the copy stops working.
+        if (session is { IsRevoked: true, RotatedAt: { } rotatedAt } && now - rotatedAt > RefreshReuseGrace)
+        {
+            await EndFamilyAsync(session);
+            _logger.LogWarning("Refresh token reused {Seconds}s after it was swapped; family {Family} signed out",
+                (int)(now - rotatedAt).TotalSeconds, session.FamilyId ?? session.Id);
+            return new ApiResponse<TokenResponseDto>(false, RefreshReusedMessage, null);
+        }
+        if (session == null || session.IsRevoked || session.ExpiresAt <= now)
             return new ApiResponse<TokenResponseDto>(false, "Invalid or expired refresh token", null);
+        if ((session.FamilyStartedAt ?? session.CreatedAt).AddDays(SessionMaxDays) <= now)
+            return new ApiResponse<TokenResponseDto>(false, SessionTooOldMessage, null);
 
         string name, code;
         string? ownerName = null;  // NEW
@@ -724,17 +742,19 @@ public partial class AuthService : IAuthService
         if (_context.Database.IsRelational())
         {
             var taken = await _context.UserSessions.Where(s => s.Id == session.Id && !s.IsRevoked)
-                .ExecuteUpdateAsync(u => u.SetProperty(s => s.IsRevoked, true));
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.IsRevoked, true).SetProperty(s => s.RotatedAt, (DateTime?)now));
             if (taken == 0)
                 return new ApiResponse<TokenResponseDto>(false, "Invalid or expired refresh token", null);
         }
         session.IsRevoked = true;
+        session.RotatedAt = now;
+        SessionAliveCache.Invalidate(session.Id, SessionCacheRole);
         var newSession = CreateSession(session.CompanyId, session.UserId, session.UserRole, ipAddress, session.UserAgent,
-            session.ClientIdentityId);
+            session.ClientIdentityId, previous: session);
         _context.UserSessions.Add(newSession);
         await _context.SaveChangesAsync();
 
-        var token = GenerateJwtToken(session.CompanyId, session.UserId, session.UserRole, name, code, session.ClientIdentityId, staffRole: staffRole);
+        var token = GenerateJwtToken(session.CompanyId, session.UserId, session.UserRole, name, code, session.ClientIdentityId, staffRole: staffRole, sessionId: newSession.Id);
         
         return new ApiResponse<TokenResponseDto>(true, "Token refreshed", new TokenResponseDto(
             token, 
@@ -782,6 +802,7 @@ public partial class AuthService : IAuthService
             await _context.SaveChangesAsync();
         foreach (var r in sessions.Select(x => x.UserRole).Distinct())
             SessionAliveCache.Invalidate(userId, r.ToString());
+        foreach (var x in sessions) SessionAliveCache.Invalidate(x.Id, SessionCacheRole);
         if (role.HasValue) SessionAliveCache.Invalidate(userId, role.Value.ToString());
 
         return new ApiResponse<bool>(true, "Logged out successfully", true);
@@ -795,6 +816,40 @@ public partial class AuthService : IAuthService
     /// "unknown-device", which anyone with the password could send.
     /// </summary>
     private static bool IsTrustableDeviceId(string? deviceId) => deviceId is { Length: >= 16 and <= 200 };
+
+    public const string SessionClaim = "session_id";
+    public const string IssuedClaim = "issued_ms";
+    /// <summary>Key the per-session "still signed in?" answers apart from the per-person ones.</summary>
+    public const string SessionCacheRole = "session";
+    public const int SessionIdleDays = 7;
+    public const int SessionMaxDays = 30;
+    /// <summary>Two tabs refreshing with the same token at once is normal; only later reuse is theft.</summary>
+    public static readonly TimeSpan RefreshReuseGrace = TimeSpan.FromSeconds(30);
+    public const string SessionTooOldMessage = "You signed in 30 days ago. Please sign in again.";
+    public const string RefreshReusedMessage = "For your safety you were signed out on this account's other devices too. Please sign in again.";
+
+    /// <summary>L5: revoke every live session of the family a reused refresh token belongs to.</summary>
+    private async Task EndFamilyAsync(UserSession reused)
+    {
+        var family = reused.FamilyId ?? reused.Id;
+        var live = await _context.UserSessions.Where(s => (s.FamilyId == family || s.Id == family) && !s.IsRevoked).ToListAsync();
+        foreach (var x in live)
+        {
+            x.IsRevoked = true;
+            SessionAliveCache.Invalidate(x.Id, SessionCacheRole);
+        }
+        if (reused.UserId is { } who) SessionAliveCache.Invalidate(who, reused.UserRole.ToString());
+        if (live.Count > 0) await _context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// L6: a lock from wrong passwords doesn't stop the account's own trusted device. Someone
+    /// who knows the code and phone could otherwise lock the manager out for 30 minutes at will;
+    /// they can't send the device's secret, so the lock still holds against them.
+    /// </summary>
+    private async Task<bool> LockWaivedAsync(Guid accountId, bool isActive, DateTime? lockedUntil, string? deviceId) =>
+        isActive && lockedUntil > DateTime.UtcNow && IsTrustableDeviceId(deviceId)
+        && await FindTrustedDeviceAsync(accountId, deviceId!, activeOnly: true) != null;
 
     /// <summary>
     /// M10: the trusted-device id is a bearer secret (it skips the SMS code), so only its
@@ -883,7 +938,7 @@ public partial class AuthService : IAuthService
     }
 
     private string GenerateJwtToken(Guid? companyId, Guid? userId, UserRole role, string name, string code,
-        Guid? identityId = null, int? lifetimeMinutes = null, string? staffRole = null)
+        Guid? identityId = null, int? lifetimeMinutes = null, string? staffRole = null, Guid? sessionId = null)
     {
         // var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:SecretKey"]!));
         var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:SecretKey"]!;
@@ -899,6 +954,11 @@ public partial class AuthService : IAuthService
         if (userId.HasValue) claims.Add(new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString()));
         if (identityId.HasValue) claims.Add(new Claim(IdentityClaim, identityId.Value.ToString()));
         if (staffRole != null) claims.Add(new Claim(StaffRoleClaim, staffRole));
+        // L4: the session this token belongs to, so signing out one device ends that device's
+        // token even while the person's other sessions stay open.
+        if (sessionId.HasValue) claims.Add(new Claim(SessionClaim, sessionId.Value.ToString()));
+        // L8: when it was issued (ms), checked against "Sign out everywhere".
+        claims.Add(new Claim(IssuedClaim, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString()));
 
         var token = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],
@@ -911,9 +971,18 @@ public partial class AuthService : IAuthService
     }
 
     private UserSession CreateSession(Guid? companyId, Guid? userId, UserRole role, string ipAddress, string? userAgent,
-        Guid? identityId = null)
+        Guid? identityId = null, UserSession? previous = null)
     {
         var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        var now = DateTime.UtcNow;
+        // L5: a refresh continues its sign-in's family. A session from before families gets one
+        // starting when it was created. Idle for 7 days ends it; 30 days after the sign-in it
+        // ends regardless, however often it was refreshed.
+        var familyId = previous?.FamilyId ?? previous?.Id ?? Guid.NewGuid();
+        var familyStarted = previous?.FamilyStartedAt ?? previous?.CreatedAt ?? now;
+        var expires = now.AddDays(SessionIdleDays);
+        var cap = familyStarted.AddDays(SessionMaxDays);
+        if (cap < expires) expires = cap;
         // A new session: the "still signed in?" answer for this person changes now.
         var principal = role == UserRole.OfficeUser ? companyId : userId;
         if (principal.HasValue) SessionAliveCache.Invalidate(principal.Value, role.ToString());
@@ -924,7 +993,9 @@ public partial class AuthService : IAuthService
             UserRole = role,
             RefreshToken = refreshToken,
             RefreshTokenHash = HashToken(refreshToken),
-            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            ExpiresAt = expires,
+            FamilyId = familyId,
+            FamilyStartedAt = familyStarted,
             IpAddress = ipAddress,
             UserAgent = userAgent,
             ClientIdentityId = identityId

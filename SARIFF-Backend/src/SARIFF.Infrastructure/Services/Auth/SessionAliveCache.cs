@@ -32,3 +32,31 @@ public static class SessionAliveCache
 
     public static void Invalidate(Guid principal, string role) => Entries.TryRemove((principal, role), out _);
 }
+
+/// <summary>
+/// L8: when each phone login last pressed "Sign out everywhere" (null = never), cached 30 s like
+/// the session answers; signing out everywhere clears it at once on this server.
+/// </summary>
+public static class IdentitySignOutCache
+{
+    private static readonly ConcurrentDictionary<Guid, (DateTime? SignedOutAt, DateTime At)> Entries = new();
+
+    public static bool TryGet(Guid identityId, out DateTime? signedOutAt)
+    {
+        if (Entries.TryGetValue(identityId, out var e) && DateTime.UtcNow - e.At < SessionAliveCache.Ttl)
+        {
+            signedOutAt = e.SignedOutAt;
+            return true;
+        }
+        signedOutAt = null;
+        return false;
+    }
+
+    public static void Set(Guid identityId, DateTime? signedOutAt) => Entries[identityId] = (signedOutAt, DateTime.UtcNow);
+
+    public static void Invalidate(Guid identityId) => Entries.TryRemove(identityId, out _);
+
+    /// <summary>Is a token issued at <paramref name="issuedMs"/> (null: an old token with no stamp) still good?</summary>
+    public static bool StillGood(long? issuedMs, DateTime? signedOutAt) =>
+        signedOutAt is not { } cut || (issuedMs is { } ms && ms > new DateTimeOffset(DateTime.SpecifyKind(cut, DateTimeKind.Utc)).ToUnixTimeMilliseconds());
+}

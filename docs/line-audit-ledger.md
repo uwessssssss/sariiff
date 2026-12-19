@@ -916,3 +916,17 @@ The first version could say Balanced over a wrong float, a funding with one side
 - **Tests:**
   - Backend: the S7 retry and its limit, the S9 repeat check, and S8 on Postgres.
   - e2e (requirements.mjs): 21 deposits into one till at once all go through and the till rises by exactly 21,000; S8's 422; S9's 409.
+
+### 20 Dec: sign-in tokens (audit L4, L5, L6, L8)
+- **L4:** every access token carries its session (`session_id`). A request needs that session alive, so signing out one device ends that device's token at once while the person's other devices stay signed in. Tokens from before carry no session id and keep the old check (any live session of the person) until they expire.
+- **L5:** a refresh keeps its sign-in's family (`FamilyId`, `FamilyStartedAt`). A session ends after 7 idle days, and the family ends 30 days after the sign-in however often it was refreshed ("You signed in 30 days ago…").
+  - A refresh token that was already swapped (`RotatedAt`) and is sent again more than 30 seconds later is treated as a stolen copy. Every live session of its family is ended, and the user is told why.
+  - Within the 30 seconds (two tabs refreshing at once) it is just refused. A signed-out token is just refused. Sessions from before get a family starting at their own CreatedAt on their first refresh.
+- **L6:** a lock from wrong passwords is waived for the account's own trusted device (super admin, manager, cashier); the password is still checked. Someone who knows the code and phone can no longer lock the manager out of their counter PC. They still lock themselves out, and a stored hash doesn't count as the device.
+- **L8:** "Sign out everywhere" on the phone login records `ClientIdentities.SignedOutAt`. A phone-login token issued before it (every token now carries `issued_ms`) is refused at once instead of living out its 15 minutes.
+- **Migration:** `20261220120000_SessionFamilies` (hand-written): three nullable columns and an index on UserSessions, one nullable column on ClientIdentities. Nothing is rewritten. upgrade.sh expects 12 entries.
+- **Tests:**
+  - Backend: TokenLifecycleTests (L4 ×1, L5 ×5, L6 ×2, L8 ×3).
+  - e2e (security.mjs): one device's sign-out ends only its token; reuse after the grace moment ends the family.
+  - e2e (e2e.mjs): Sign out everywhere stops the phone-login token and its bureau session.
+- **Not done: L7.** The web keeps tokens in localStorage and a readable cookie. The real fix is an httpOnly cookie set by the API, but the web (vercel.app) and the API (onrender.com) are different sites, and browsers drop such cookies across sites. It needs the web and the API on one domain first (see the vercel.app DNS gap). The content policy still limits what a script could do.

@@ -288,7 +288,7 @@ public partial class AuthService : IClientIdentityService
         await _context.SaveChangesAsync();
         await LogLoginAttempt(client.CompanyId, client.Id, UserRole.Client, ipAddress, userAgent, true, "phone login");
 
-        var token = GenerateJwtToken(client.CompanyId, client.Id, UserRole.Client, client.FullName, client.Code, identityId);
+        var token = GenerateJwtToken(client.CompanyId, client.Id, UserRole.Client, client.FullName, client.Code, identityId, sessionId: session.Id);
         return new ApiResponse<TokenResponseDto>(true, "Signed in", new TokenResponseDto(
             token, session.RefreshToken, session.ExpiresAt, UserRole.Client, client.FullName, client.Code, client.CompanyId, null));
     }
@@ -323,10 +323,18 @@ public partial class AuthService : IClientIdentityService
 
     public async Task<ApiResponse<bool>> SignOutEverywhereAsync(Guid identityId)
     {
+        // L8: the phone-login token itself (no session) stops now, not when its 15 minutes end.
+        var identity = await _context.ClientIdentities.FirstOrDefaultAsync(i => i.Id == identityId);
+        if (identity != null) identity.SignedOutAt = DateTime.UtcNow;
         _context.ClientIdentityDevices.RemoveRange(await _context.ClientIdentityDevices.Where(d => d.ClientIdentityId == identityId).ToListAsync());
         foreach (var session in await _context.UserSessions.Where(x => x.ClientIdentityId == identityId && !x.IsRevoked).ToListAsync())
+        {
             session.IsRevoked = true;
+            SessionAliveCache.Invalidate(session.Id, SessionCacheRole);
+            if (session.UserId is { } who) SessionAliveCache.Invalidate(who, session.UserRole.ToString());
+        }
         await _context.SaveChangesAsync();
+        IdentitySignOutCache.Invalidate(identityId);
         return new ApiResponse<bool>(true, "Signed out on every device", true);
     }
 

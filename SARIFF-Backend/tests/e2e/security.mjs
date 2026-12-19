@@ -140,6 +140,26 @@ async function paced(fn) {
   const back = await paced(() => api("POST", "/api/auth/login", null, { code: c1.code, phoneNumber: "+254733000555", password: "Client#2026x" }));
   check("Signing in again after logout works immediately", (await api("GET", "/api/portal/dashboard", back.data?.accessToken)).status === 200, back.message);
 
+  // L4 (20 Dec): signing out ONE device ends that device's access token at once, while the
+  // person's other device stays signed in. Before, any live session kept every token alive.
+  const devA = back.data;
+  const devB = (await paced(() => api("POST", "/api/auth/login", null, { code: c1.code, phoneNumber: "+254733000555", password: "Client#2026x" }))).data;
+  check("Client signed in on two devices", !!devA?.accessToken && !!devB?.accessToken);
+  await api("POST", "/api/auth/logout", devA.accessToken, { refreshToken: devA.refreshToken });
+  const aAfter = await api("GET", "/api/portal/dashboard", devA.accessToken);
+  check("L4: the signed-out device's token stops at once though another session is open", aAfter.status === 401, `${aAfter.status}`);
+  check("…the other device stays signed in", (await api("GET", "/api/portal/dashboard", devB.accessToken)).status === 200);
+
+  // L5: a swapped refresh token turning up again after the grace moment ends the whole family.
+  const rB1 = await api("POST", "/api/auth/refresh", null, { refreshToken: devB.refreshToken });
+  check("Device B refreshes", rB1.success === true, rB1.message);
+  await sleep(31000);
+  const stolen = await api("POST", "/api/auth/refresh", null, { refreshToken: devB.refreshToken });
+  check("L5: the old refresh token sent again is refused", stolen.success !== true, stolen.message);
+  const realNext = await api("POST", "/api/auth/refresh", null, { refreshToken: rB1.data?.refreshToken });
+  check("L5: …and the family is ended, so the newer token is refused too", realNext.success !== true, realNext.message);
+  check("…and its access token stops", (await api("GET", "/api/portal/dashboard", rB1.data?.accessToken)).status === 401);
+
   // SMS code brute force
   await sleep(62000); // the code cooldown from the sign-in above
   const mark = readFileSync(LOG, "utf8").length;

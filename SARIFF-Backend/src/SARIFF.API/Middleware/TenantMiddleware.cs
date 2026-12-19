@@ -113,7 +113,13 @@ public class TenantMiddleware
             && roleName is "SuperAdmin" or "OfficeUser" or "Client"
             && !context.Request.Path.StartsWithSegments("/api/auth"))
         {
-            if (!SessionAliveCache.TryGet(principal, roleName, out var alive))
+            // L4: a token that names its session needs THAT session alive: signing out one device
+            // ends that device's token even while the person is signed in elsewhere. Tokens from
+            // before carry no session id and need any live session of the person, as before.
+            Guid? sid = Guid.TryParse(context.User.FindFirst(AuthService.SessionClaim)?.Value, out var parsed) ? parsed : null;
+            var cacheKey = sid ?? principal;
+            var cacheRole = sid.HasValue ? AuthService.SessionCacheRole : roleName;
+            if (!SessionAliveCache.TryGet(cacheKey, cacheRole, out var alive))
             {
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -124,10 +130,34 @@ public class TenantMiddleware
                     // The person's own session. (An office session used to be matched on its bureau,
                     // when the bureau was the only office login; the manager's sessions still carry
                     // the bureau's id as their UserId, and each cashier's carry their own.)
-                    x.UserId == principal);
-                SessionAliveCache.Set(principal, roleName, alive);
+                    x.UserId == principal &&
+                    (sid == null || x.Id == sid));
+                SessionAliveCache.Set(cacheKey, cacheRole, alive);
             }
             if (!alive)
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync(JsonSerializer.Serialize(new { success = false, message = "You were signed out. Please sign in again.", data = (object?)null }));
+                return;
+            }
+        }
+
+        // L8: the phone-login token has no session; "Sign out everywhere" stops it by time.
+        if (context.User.Identity?.IsAuthenticated == true
+            && context.Items["UserRole"] is "ClientIdentity"
+            && Guid.TryParse(context.User.FindFirst(AuthService.IdentityClaim)?.Value, out var identityId))
+        {
+            if (!IdentitySignOutCache.TryGet(identityId, out var signedOutAt))
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                signedOutAt = await db.ClientIdentities.AsNoTracking().Where(i => i.Id == identityId)
+                    .Select(i => i.SignedOutAt).FirstOrDefaultAsync();
+                IdentitySignOutCache.Set(identityId, signedOutAt);
+            }
+            long? issued = long.TryParse(context.User.FindFirst(AuthService.IssuedClaim)?.Value, out var ms) ? ms : null;
+            if (!IdentitySignOutCache.StillGood(issued, signedOutAt))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 context.Response.ContentType = "application/json";

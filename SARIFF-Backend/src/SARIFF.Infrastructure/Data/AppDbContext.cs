@@ -405,6 +405,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.RefreshTokenHash).HasMaxLength(100);
             e.HasIndex(x => x.RefreshTokenHash);  // NEW
             e.HasIndex(x => new { x.UserId, x.IsRevoked });  // NEW
+            e.HasIndex(x => x.FamilyId);  // L5: end a whole family at once
         });
 
         // =====================================================

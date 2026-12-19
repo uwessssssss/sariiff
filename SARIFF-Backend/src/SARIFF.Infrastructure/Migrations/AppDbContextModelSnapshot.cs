@@ -472,6 +472,9 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<DateTime?>("PhoneVerifiedAt")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<DateTime?>("SignedOutAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
 
@@ -2592,6 +2595,12 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<Guid?>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FamilyStartedAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<string>("IpAddress")
                         .IsRequired()
                         .HasColumnType("text");
@@ -2607,6 +2616,9 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<DateTime?>("RotatedAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
 
@@ -2620,6 +2632,8 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FamilyId");
 
                     b.HasIndex("RefreshTokenHash");
 
