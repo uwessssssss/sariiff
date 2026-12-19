@@ -624,7 +624,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<bool>> VoidExchangeAsync(Guid companyId, Guid userId, Guid exchangeId, string reason)
     {
-        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<bool>(false, dayClosed, null);
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<bool>(false, dayClosed, false);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var reasonCheck = ValidationHelper.ValidateText(reason, "Void reason", 500, required: true);
         if (!reasonCheck.IsValid)

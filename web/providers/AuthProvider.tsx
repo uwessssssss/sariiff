@@ -477,6 +477,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 // Hook
 // ==============================================
 
+/** The signed-in user where there may be no provider (a section rendered on its own): undefined then. */
+export function useOptionalAuth() {
+  return useContext(AuthContext);
+}
+
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

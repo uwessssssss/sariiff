@@ -2,13 +2,11 @@
 
 import { AlertTriangle, DollarSign, Settings, Wallet } from "lucide-react";
 import { Currency, currencyCode, formatCurrency, formatNumber } from "@/lib/api";
-import { useAuth } from "@/providers/AuthProvider";
-import { isCashierRole } from "@/lib/usePinGate";
 import { type ExchangeSectionVM } from "../useExchangeSection";
 
 export function CurrentRateCard({ vm }: { vm: ExchangeSectionVM }) {
   const { base, baseCode, currentRate, exchangeFloat, marginPercent, setShowSetRateModal, setShowUsdPositionModal, spread, todaySummary, usdPosition } = vm;
-  const isManager = !isCashierRole(useAuth().user);
+  const isManager = vm.isManager === true;
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
         <div className="lg:col-span-1  rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 p-5 text-white">

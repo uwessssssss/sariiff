@@ -6,8 +6,8 @@ import { type ExchangeScreenVM } from "../useExchangeScreen";
 
 export function TodaySummary({ vm }: { vm: ExchangeScreenVM }) {
   const { base, baseCode, makeAnim, todaySummary } = vm;
-  const { user } = useAuth();
-  const isManager = user?.staffRole !== "Cashier";
+  const auth = useAuth();
+  const isManager = auth?.user?.staffRole !== "Cashier";
   return (
     <>
       {todaySummary && (

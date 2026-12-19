@@ -8,7 +8,7 @@ const day = (over = {}) => ({ date: "2026-12-19", totalTransactions: 3, exchange
 
 suite(async () => {
   const { CurrentRateCard } = app("components/office/exchange/sections/CurrentRateCard");
-  const card = (summary, onReopen = () => {}) => mount(CurrentRateCard, { vm: vm({ base: 0, baseCode: "KES", currentRate: { buyRate: 128, sellRate: 132 }, exchangeFloat: { kesBalance: 512000, usdBalance: 0, otherBalances: [] },
+  const card = (summary, onReopen = () => {}) => mount(CurrentRateCard, { vm: vm({ isManager: world.context?.user?.staffRole !== "Cashier", base: 0, baseCode: "KES", currentRate: { buyRate: 128, sellRate: 132 }, exchangeFloat: { kesBalance: 512000, usdBalance: 0, otherBalances: [] },
     marginPercent: 3, spread: 4, todaySummary: summary, usdPosition: null, handleReopenDay: onReopen }) });
 
   await proof("DCW1", "S4: a closed day offers the manager Reopen day; a cashier isn't offered it", async (expect) => {

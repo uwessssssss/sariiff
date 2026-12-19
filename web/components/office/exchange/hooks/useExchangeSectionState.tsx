@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionalAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 import { Account } from "../helpers";
 import { AccountType, ClientLookupDto, Currency, DailySummaryDto, ExchangeDirection, ExchangeFloatDto, ExchangeRateDto, ExchangeResponseDto, ExchangeType, FloatAlertDto, UsdPositionDto, createExchange, currencyCode, formatNumber, fundExchangeFloat, getBankAccounts, getCashAccounts, getClientLookup, getCurrentExchangeRate, getExchangeAlerts, getExchangeFloat, getExchangeRateHistory, getExchangeTodaySummary, getExchangeTransactions, getMpesaAgents, getUsdPosition, newIdempotencyKey, providerLabel, reopenDay, setExchangeRate, submissionKey, withIdempotencyKey } from "@/lib/api";
 import { buildExchangeMessage } from "@/lib/whatsapp";
@@ -406,6 +408,7 @@ export function useExchangeSectionState() {
   };
 
   // S4: a closed day refuses trades, fundings and postings; the manager can reopen it.
+  const isManager = !isCashierRole(useOptionalAuth()?.user);
   const handleReopenDay = async () => {
     setActionLoading(true);
     try {
@@ -492,6 +495,7 @@ export function useExchangeSectionState() {
     loadTransactions,
     handleSetRate,
     handleReopenDay,
+    isManager,
     handleNewExchange,
     handleFundFloat,
   };
