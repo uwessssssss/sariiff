@@ -27,7 +27,7 @@ internal sealed class IdempotencyHarness
 
     public AppDbContext Db() => _services.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>();
 
-    public async Task<(int Status, string Body, bool Replayed)> SendAsync(string method, string path, string? key, Guid? user)
+    public async Task<(int Status, string Body, bool Replayed)> SendAsync(string method, string path, string? key, Guid? user, string? requestBody = null)
     {
         var middleware = new IdempotencyMiddleware(async ctx =>
         {
@@ -43,6 +43,7 @@ internal sealed class IdempotencyHarness
         ctx.Request.Path = path;
         if (key != null) ctx.Request.Headers["Idempotency-Key"] = key;
         if (user != null) ctx.Items["UserId"] = user.Value;
+        if (requestBody != null) ctx.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(requestBody));
         var body = new MemoryStream();
         ctx.Response.Body = body;
 
@@ -162,6 +163,21 @@ public class IdempotencyPostgresTests : IClassFixture<PostgresDatabase>
         var r = await h.SendAsync("POST", "/api/transaction", "in-flight", user);
         Assert.Equal(409, r.Status);
         Assert.Equal(0, h.EndpointCalls);
+    }
+
+    [PostgresFact]
+    public async Task S8_Same_key_with_a_different_body_is_refused_not_replayed()
+    {
+        var h = Harness(); var user = Guid.NewGuid();
+        var first = await h.SendAsync("POST", "/api/transaction", "s8-key", user, "{\"amount\":1000}");
+        var same = await h.SendAsync("POST", "/api/transaction", "s8-key", user, "{\"amount\":1000}");
+        var changed = await h.SendAsync("POST", "/api/transaction", "s8-key", user, "{\"amount\":5000}");
+
+        Assert.Equal(200, first.Status);
+        Assert.True(same.Replayed);                 // the same request still replays
+        Assert.Equal(422, changed.Status);           // a different amount under the same key is refused, not answered with the first
+        Assert.Contains("different details", changed.Body);
+        Assert.Equal(1, h.EndpointCalls);
     }
 
     [PostgresFact]

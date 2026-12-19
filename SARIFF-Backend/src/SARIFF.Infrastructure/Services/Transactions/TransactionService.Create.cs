@@ -15,7 +15,10 @@ public partial class TransactionService
     /// <summary>A cashier's limit while the manager has locked the rate (N2).</summary>
     public const decimal CashierLockedRateLimitPercent = 2m;
 
-    public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
+    public Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
+        => ConflictRetry.RunAsync(_context, () => CreateAsyncOnceAsync(companyId, userId, dto, ledgerAccounts));   // S7: retried on a clash
+
+    private async Task<ApiResponse<TransactionResponseDto>> CreateAsyncOnceAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
     {
         if (await DayLock.RefusalAsync(_context, companyId, dto.TransactionDate) is { } dayClosed) return new ApiResponse<TransactionResponseDto>(false, dayClosed, null);
         // Input validation
