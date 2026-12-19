@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text.Json;
 using SARIFF.Core.DTOs;
@@ -17,6 +18,8 @@ namespace SARIFF.API.Middleware;
 ///  • same key again, finished: the stored response is replayed (nothing runs twice);
 ///  • same key again while the first is still running: 409;
 ///  • same key on a different endpoint: 422.
+///  • same key with a different body: 422 (stress test S8, 19 Dec 2026: it used to replay the
+///    first answer, so the second amount was never posted and the caller was told it was).
 /// Anything but a 2xx (or an exception) forgets the key, so the client may retry.
 /// Scoped per signed-in user (or company), so keys can't collide across tenants.
 /// </summary>
@@ -46,12 +49,24 @@ public class IdempotencyMiddleware
 
         var scope = scopeId.Value.ToString();
         var path = context.Request.Path.ToString();
-        if (path.Length > 300) path = path[..300];
+        if (path.Length > 255) path = path[..255];
+        // S8: what was asked for, so the same key with a different request is refused. Kept in
+        // Path after a '#' (a URL never sends one), so no schema change was needed.
+        context.Request.EnableBuffering();
+        string hash;
+        using (var sha = SHA256.Create())
+        {
+            var bytes = await sha.ComputeHashAsync(context.Request.Body);
+            context.Request.Body.Position = 0;
+            var q = System.Text.Encoding.UTF8.GetBytes(context.Request.QueryString.ToString());
+            hash = Convert.ToHexString(SHA256.HashData(bytes.Concat(q).ToArray()))[..32];
+        }
+        var stored = $"{path}#{hash}";
 
         using var serviceScope = _scopeFactory.CreateScope();
         var db = serviceScope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var record = new IdempotencyRecord { Scope = scope, Key = key, Method = context.Request.Method, Path = path };
+        var record = new IdempotencyRecord { Scope = scope, Key = key, Method = context.Request.Method, Path = stored };
         db.IdempotencyRecords.Add(record);
         try
         {
@@ -66,10 +81,18 @@ public class IdempotencyMiddleware
             if (existing == null) { await _next(context); return; } // raced with a cleanup: just run it
 
             context.Response.ContentType = "application/json";
-            if (!string.Equals(existing.Path, path, StringComparison.OrdinalIgnoreCase) || existing.Method != context.Request.Method)
+            var cut = existing.Path.LastIndexOf('#');
+            var (oldPath, oldHash) = cut < 0 ? (existing.Path, null) : (existing.Path[..cut], existing.Path[(cut + 1)..]);
+            if (!string.Equals(oldPath, path, StringComparison.OrdinalIgnoreCase) || existing.Method != context.Request.Method)
             {
                 context.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
                 await context.Response.WriteAsync("{\"success\":false,\"message\":\"This request key was already used for a different action.\",\"data\":null}");
+                return;
+            }
+            if (oldHash != null && !string.Equals(oldHash, hash, StringComparison.Ordinal))
+            {
+                context.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+                await context.Response.WriteAsync("{\"success\":false,\"message\":\"This request key was already used with different details (an amount or account changed). Nothing was posted for this one: send it as a new request.\",\"data\":null}");
                 return;
             }
             if (!existing.Completed)

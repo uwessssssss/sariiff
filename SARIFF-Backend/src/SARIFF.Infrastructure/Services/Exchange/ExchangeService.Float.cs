@@ -23,7 +23,10 @@ public partial class ExchangeService
     /// account in that same currency, or — when PurchaseRate is given — bought
     /// with KES from a KES account (Amount × PurchaseRate is deducted).
     /// </summary>
-    public async Task<ApiResponse<ExchangeFloatDto>> FundFloatAsync(Guid companyId, Guid userId, FundFloatDto dto)
+    public Task<ApiResponse<ExchangeFloatDto>> FundFloatAsync(Guid companyId, Guid userId, FundFloatDto dto)
+        => ConflictRetry.RunAsync(_context, () => FundFloatAsyncOnceAsync(companyId, userId, dto));   // S7: retried on a clash
+
+    private async Task<ApiResponse<ExchangeFloatDto>> FundFloatAsyncOnceAsync(Guid companyId, Guid userId, FundFloatDto dto)
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         // Country rule: no NEW holdings in a currency the bureau's country doesn't use (UGX in Kenya).
@@ -165,7 +168,10 @@ public partial class ExchangeService
     /// <summary>
     /// Withdraw from the float to an account held in the same currency.
     /// </summary>
-    public async Task<ApiResponse<ExchangeFloatDto>> WithdrawFloatAsync(Guid companyId, Guid userId, WithdrawFloatDto dto)
+    public Task<ApiResponse<ExchangeFloatDto>> WithdrawFloatAsync(Guid companyId, Guid userId, WithdrawFloatDto dto)
+        => ConflictRetry.RunAsync(_context, () => WithdrawFloatAsyncOnceAsync(companyId, userId, dto));   // S7: retried on a clash
+
+    private async Task<ApiResponse<ExchangeFloatDto>> WithdrawFloatAsyncOnceAsync(Guid companyId, Guid userId, WithdrawFloatDto dto)
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
@@ -259,7 +265,10 @@ public partial class ExchangeService
     /// Settle accumulated profit — transfer profit from float to a bank/cash/mpesa account.
     /// This is the EVENING operation: move earned profit out of the float.
     /// </summary>
-    public async Task<ApiResponse<ExchangeFloatDto>> SettleProfitAsync(Guid companyId, Guid userId, SettleProfitDto dto)
+    public Task<ApiResponse<ExchangeFloatDto>> SettleProfitAsync(Guid companyId, Guid userId, SettleProfitDto dto)
+        => ConflictRetry.RunAsync(_context, () => SettleProfitAsyncOnceAsync(companyId, userId, dto));   // S7: retried on a clash
+
+    private async Task<ApiResponse<ExchangeFloatDto>> SettleProfitAsyncOnceAsync(Guid companyId, Guid userId, SettleProfitDto dto)
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);

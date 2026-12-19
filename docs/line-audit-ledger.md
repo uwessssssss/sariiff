@@ -908,3 +908,11 @@ The first version could say Balanced over a wrong float, a funding with one side
   - e2e (accuracy.mjs): a trade after the close is refused, the manager reopens, the sheet adds up, and trades go through again.
   - Screens: DCW1, DCW2 and DCP1–DCP3, proven to fail on bf12e0b.
 - **Not covered:** other-currency rows (UGX, EUR…) have no opening variance yet, and editing a bank's or wallet's opening was already refused.
+
+### 19 Dec: stress test S7–S9
+- **S7:** a posting, exchange, void, float funding, withdrawal or settlement refused by a balance clash ("Balance was modified by another operation. Please retry.") is retried by the server, up to 4 times with a short random pause (`ConflictRetry`). Each refused attempt had already rolled back and cleared what it tracked, so a retry starts clean. Inside a caller's own database transaction there is no retry. After 4 clashes the message is plain: "The account was busy with other postings at the same moment; tried 4 times. Please try again."
+- **S8:** the idempotency record keeps a hash of the request (body and query) after a `#` in its Path, so no schema change was needed. The same key with a different body is refused (422 "used with different details… send it as a new request") instead of replaying the first answer. Records from before have no hash and keep the old behaviour until they expire after a day.
+- **S9:** with no Idempotency-Key, an identical posting by the same person within 10 seconds is refused (409) with the first one's code. The apps always send a key, so they never meet this.
+- **Tests:**
+  - Backend: the S7 retry and its limit, the S9 repeat check, and S8 on Postgres.
+  - e2e (requirements.mjs): 21 deposits into one till at once all go through and the till rises by exactly 21,000; S8's 422; S9's 409.
