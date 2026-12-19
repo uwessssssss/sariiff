@@ -1,7 +1,7 @@
 "use client";
 
 import { Account } from "../helpers";
-import { AccountType, ClientLookupDto, Currency, DailySummaryDto, ExchangeDirection, ExchangeFloatDto, ExchangeRateDto, ExchangeResponseDto, ExchangeType, FloatAlertDto, UsdPositionDto, createExchange, currencyCode, formatNumber, fundExchangeFloat, getBankAccounts, getCashAccounts, getClientLookup, getCurrentExchangeRate, getExchangeAlerts, getExchangeFloat, getExchangeRateHistory, getExchangeTodaySummary, getExchangeTransactions, getMpesaAgents, getUsdPosition, newIdempotencyKey, providerLabel, setExchangeRate, submissionKey, withIdempotencyKey } from "@/lib/api";
+import { AccountType, ClientLookupDto, Currency, DailySummaryDto, ExchangeDirection, ExchangeFloatDto, ExchangeRateDto, ExchangeResponseDto, ExchangeType, FloatAlertDto, UsdPositionDto, createExchange, currencyCode, formatNumber, fundExchangeFloat, getBankAccounts, getCashAccounts, getClientLookup, getCurrentExchangeRate, getExchangeAlerts, getExchangeFloat, getExchangeRateHistory, getExchangeTodaySummary, getExchangeTransactions, getMpesaAgents, getUsdPosition, newIdempotencyKey, providerLabel, reopenDay, setExchangeRate, submissionKey, withIdempotencyKey } from "@/lib/api";
 import { buildExchangeMessage } from "@/lib/whatsapp";
 import { foreignCurrenciesFor, useBaseCurrency } from "@/lib/useBaseCurrency";
 import { localDate } from "@/lib/dates";
@@ -405,6 +405,18 @@ export function useExchangeSectionState() {
     }
   };
 
+  // S4: a closed day refuses trades, fundings and postings; the manager can reopen it.
+  const handleReopenDay = async () => {
+    setActionLoading(true);
+    try {
+      const res = await reopenDay();
+      if (res.success) { toast.success("Day reopened"); loadData(); }
+      else toast.error(res.message || "Couldn't reopen the day");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return {
     submitSession,
     openNewExchange,
@@ -479,6 +491,7 @@ export function useExchangeSectionState() {
     loadData,
     loadTransactions,
     handleSetRate,
+    handleReopenDay,
     handleNewExchange,
     handleFundFloat,
   };

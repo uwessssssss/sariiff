@@ -1,11 +1,14 @@
 "use client";
 
 import { AlertTriangle, DollarSign, Settings, Wallet } from "lucide-react";
-import { Currency, formatCurrency, formatNumber } from "@/lib/api";
+import { Currency, currencyCode, formatCurrency, formatNumber } from "@/lib/api";
+import { useAuth } from "@/providers/AuthProvider";
+import { isCashierRole } from "@/lib/usePinGate";
 import { type ExchangeSectionVM } from "../useExchangeSection";
 
 export function CurrentRateCard({ vm }: { vm: ExchangeSectionVM }) {
   const { base, baseCode, currentRate, exchangeFloat, marginPercent, setShowSetRateModal, setShowUsdPositionModal, spread, todaySummary, usdPosition } = vm;
+  const isManager = !isCashierRole(useAuth().user);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
         <div className="lg:col-span-1  rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 p-5 text-white">
@@ -153,6 +156,26 @@ export function CurrentRateCard({ vm }: { vm: ExchangeSectionVM }) {
                 Variance: {baseCode} {formatNumber(todaySummary.kesVariance)}
               </p>
             )}
+          {/* S6: the opening count against the float as the day began */}
+          {[[baseCode, todaySummary?.openingKesVariance], ["USD", todaySummary?.openingUsdVariance]].map(([code, off]) =>
+            off != null && off !== 0 ? (
+              <p key={String(code)} className="text-xs text-amber-700 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                Opening count {Number(off) > 0 ? "over" : "short"} by {code} {formatNumber(Math.abs(Number(off)))}
+              </p>
+            ) : null)}
+          {/* S5: fundings, withdrawals and settlements, so opening + trades + these = closing */}
+          {(todaySummary?.transfers || []).map((t) => (
+            <p key={t.currency} className="text-xs text-gray-600">
+              {currencyCode(t.currency)} into the float {formatNumber(t.in)} · out {formatNumber(t.out)} (fundings, withdrawals)
+            </p>
+          ))}
+          {todaySummary?.isClosed && isManager && (
+            <button type="button" onClick={vm.handleReopenDay}
+              className="mt-2 inline-flex min-h-[36px] items-center rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              Reopen day
+            </button>
+          )}
         </div>
       </div>
   );

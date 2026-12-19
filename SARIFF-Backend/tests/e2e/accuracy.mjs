@@ -343,6 +343,18 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   check("Closing the same day twice is refused", (await api("POST", "/api/exchange/daily/closing", T, { kesCount: sysUgx, usdCount: sysUsd, notes: null })).success === false);
   const today = await get("/api/exchange/daily/today");
   check("Today's sheet shows the recorded opening and the variance", eq(today?.openingKes, openUgx) && eq(today?.kesVariance, -1500), JSON.stringify(today));
+  // S4 (stress test, 19 Dec 2026): a closed day is closed; the manager reopens it.
+  const afterClose = await ex({ exchangeType: 0, direction: 0, amount: 5, clientName: "Walk In Customer" });
+  check("S4: a trade after the day is closed is refused", afterClose.success === false && /closed/.test(afterClose.message || ""), afterClose.message);
+  const reopen = await api("POST", "/api/exchange/daily/reopen", T);
+  check("S4: the manager reopens the day", reopen.success === true && reopen.data?.isClosed === false, reopen.message);
+  const reopenedDay = await get("/api/exchange/daily/today");
+  check("S5: today's sheet adds up: opening + trades + fundings/withdrawals = the float", (() => {
+    const t = (reopenedDay?.transfers || []).find((x) => x.currency === UGX) || { in: 0, out: 0 };
+    return eq(round2(reopenedDay.openingKes - (reopenedDay.openingKesVariance || 0) + reopenedDay.kesVolumeIn - reopenedDay.kesVolumeOut + t.in - t.out), reopenedDay.closingKes);
+  })(), JSON.stringify(reopenedDay));
+  const afterReopen = await ex({ exchangeType: 0, direction: 0, amount: 5, clientName: "Walk In Customer" });
+  check("S4: …and trades go through again", afterReopen.success === true, afterReopen.message);
 
   // ---------- invoice arithmetic (worked out here)
   const items = [{ description: "Currency consultancy", quantity: 2, unitPrice: 150000 }, { description: "Courier", quantity: 3, unitPrice: 12500.5 }];

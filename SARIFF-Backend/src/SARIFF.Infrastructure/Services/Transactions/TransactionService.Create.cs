@@ -17,6 +17,7 @@ public partial class TransactionService
 
     public async Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false)
     {
+        if (await DayLock.RefusalAsync(_context, companyId, dto.TransactionDate) is { } dayClosed) return new ApiResponse<TransactionResponseDto>(false, dayClosed, null);
         // Input validation
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Transaction amount");
         if (!amountCheck.IsValid)

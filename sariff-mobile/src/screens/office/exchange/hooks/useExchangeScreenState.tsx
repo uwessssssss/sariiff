@@ -540,6 +540,13 @@ export function useExchangeScreenState() {
  // 0=Cash, 1=FromAccount
   const [floatPurchaseRate, setFloatPurchaseRate] = useState("");
 
+  // S4: a closed day refuses trades, fundings and postings; the manager can reopen it.
+  const handleReopenDay = async () => {
+    const res = await api.reopenDay();
+    if (res.success) { Toast.show({ type: "success", text1: "Day reopened" }); load(); }
+    else Toast.show({ type: "error", text1: "Couldn't reopen", text2: res.message });
+  };
+
   return {
     submitSession,
     renewExchangeKey,
@@ -647,6 +654,7 @@ export function useExchangeScreenState() {
     onRefresh,
     makeAnim,
     handleSetRate,
+    handleReopenDay,
     handleExchangeWithPin,
     handlePinDigit,
     handlePinKeyPress,

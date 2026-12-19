@@ -17,6 +17,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeResponseDto>> CreateExchangeAsync(Guid companyId, Guid userId, CreateExchangeDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeResponseDto>(false, dayClosed, null);
         // Country rule: no NEW holdings in a currency the bureau's country doesn't use (UGX in Kenya).
         var currencyBlock = await _context.CurrencyNotAllowedAsync(companyId, dto.ForeignCurrency ?? Currency.USD);
         if (currencyBlock != null)
@@ -623,6 +624,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<bool>> VoidExchangeAsync(Guid companyId, Guid userId, Guid exchangeId, string reason)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<bool>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var reasonCheck = ValidationHelper.ValidateText(reason, "Void reason", 500, required: true);
         if (!reasonCheck.IsValid)

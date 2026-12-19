@@ -295,7 +295,7 @@ public class ExchangeController : BaseApiController
     /// Record opening float (start of day)
     /// </summary>
     [HttpPost("daily/opening")]
-    public async Task<IActionResult> RecordOpeningFloat([FromBody] OpeningFloatDto dto)
+    public async Task<IActionResult> RecordOpeningFloat([FromBody] OpeningFloatDto dto, [FromServices] ManagerAlerts alerts)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
 
@@ -303,6 +303,21 @@ public class ExchangeController : BaseApiController
             return BadRequest(new ApiResponse<object>(false, "Counts cannot be negative", null));
 
         var result = await _exchangeService.RecordOpeningFloatAsync(CompanyId.Value, UserId.Value, dto);
+        if (result.Success && result.Data is { } d)
+            await alerts.OpeningCountOffAsync(CompanyId.Value, UserId.Value, d.BaseCurrency, d.OpeningKesVariance, d.OpeningUsdVariance);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>
+    /// Reopen today after it was closed (S4: a closed day now refuses trades, fundings and
+    /// postings). Manager only; the closing counts are cleared and a note kept.
+    /// </summary>
+    [HttpPost("daily/reopen")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> ReopenDay()
+    {
+        if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
+        var result = await _exchangeService.ReopenDayAsync(CompanyId.Value, UserId.Value);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

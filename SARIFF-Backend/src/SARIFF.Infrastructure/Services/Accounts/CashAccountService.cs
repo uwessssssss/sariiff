@@ -140,6 +140,16 @@ public class CashAccountService : ICashAccountService
             var newOpeningBalance = dto.OpeningBalance.Value;
             var difference = newOpeningBalance - oldOpeningBalance;
 
+            // S3 (stress test, 19 Dec 2026): changing the opening of a till that already has
+            // postings restated every balance since it opened, and the P&L and net worth (worked
+            // out backwards from today's balance) took the difference as profit or a loss nobody
+            // posted. Once a till is in use, a correction is a posting, dated when it's made.
+            if (difference != 0 && await _context.Transactions.AsNoTracking().AnyAsync(t => t.CompanyId == companyId && !t.IsDeleted
+                    && ((t.SourceAccountType == AccountType.Cash && t.SourceAccountId == account.Id)
+                        || (t.DestAccountType == AccountType.Cash && t.DestAccountId == account.Id))))
+                return new ApiResponse<CashAccountResponseDto>(false,
+                    $"This till already has postings, so its opening balance can't change any more: that would rewrite every balance since it opened. Record the difference ({difference:N2}) as a posting instead, so the books show when and why it changed.", null);
+
             // Lowering the opening balance can't leave the drawer holding less than nothing.
             if (account.Balance + difference < 0)
                 return new ApiResponse<CashAccountResponseDto>(false,

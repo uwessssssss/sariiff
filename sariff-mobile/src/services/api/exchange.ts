@@ -48,6 +48,8 @@ export const getFloatMovements = (page = 1, pageSize = 20) =>
   apiRequest<any>(`/api/exchange/float/movements?page=${page}&pageSize=${pageSize}`);
 export const recordOpeningFloat = (dto: any) =>
   apiRequest<any>('/api/exchange/daily/opening', { method: 'POST', body: JSON.stringify(dto) });
+/** S4: the manager reopens today after it was closed. */
+export const reopenDay = () => apiRequest<any>('/api/exchange/daily/reopen', { method: 'POST' });
 export const recordClosingFloat = (dto: any) =>
   apiRequest<any>('/api/exchange/daily/closing', { method: 'POST', body: JSON.stringify(dto) });
 export const updateExchangeAlertThresholds = (dto: any) =>

@@ -34,6 +34,21 @@ public class ManagerAlerts
         Math.Round(Math.Max(Math.Abs(buy - before.Buy) / before.Buy, Math.Abs(sell - before.Sell) / before.Sell) * 100m, 1);
 
     /// <summary>
+    /// S6 (stress test, 19 Dec 2026): a cashier's opening count that doesn't match the float as the
+    /// day began was recorded silently. The manager hears of it.
+    /// </summary>
+    public async Task<bool> OpeningCountOffAsync(Guid companyId, Guid userId, Currency home, decimal? homeOff, decimal? usdOff)
+    {
+        var parts = new List<string>();
+        if (homeOff is { } h && h != 0) parts.Add($"{CurrencyInfo.Code(home)} {(h > 0 ? "over" : "short")} by {Math.Abs(h):N2}");
+        if (usdOff is { } u && u != 0) parts.Add($"USD {(u > 0 ? "over" : "short")} by {Math.Abs(u):N2}");
+        var who = await CashierNameAsync(companyId, userId);
+        if (parts.Count == 0 || who == null) return false;
+        return await TellManagerAsync(companyId, userId, "Float", null, "Opening count doesn't match",
+            $"{who}'s opening count is {string.Join(", ", parts)} against the float as the day began ({BureauClock.LocalNow:HH:mm}).");
+    }
+
+    /// <summary>
     /// S1 (stress test, 19 Dec 2026): a cashier set USD 1300/1320 for 130/132 and a USD 50 buy paid
     /// out KES 65,000. A move of more than 10% from the current rate is refused to a cashier, and
     /// needs the manager's confirmation. Null when it may go ahead; the message, and whether the

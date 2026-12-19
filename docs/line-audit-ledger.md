@@ -895,3 +895,16 @@ The first version could say Balanced over a wrong float, a funding with one side
   - Backend: RG1–RG4.
   - e2e (requirements.mjs): a cashier's typo is refused, the manager confirms, a purchase rate 99% off is refused, a cashier gets 403 on the profit report, and an expense needs the PIN.
   - Screens: RGW1, RGW2 and RGP1, proven to fail on bf12e0b.
+
+### 19 Dec: day close and openings (stress test S3–S6)
+- **S4:** a closed day is closed (`DayLock`). Trades, voids, float fundings, withdrawals and settlements, postings, posting deletes and expenses dated into a closed day are refused: "Today was closed at 17:42: its float was counted… The manager can reopen the day."
+  - New `POST /api/exchange/daily/reopen` (manager only). It clears the closing counts and variances and keeps a note of when the day was closed, when it was reopened and what had been counted.
+  - Web and phone: a manager sees "Reopen day" on a closed day; a cashier doesn't.
+- **S5:** the day sheet carries `transfers`: per currency, what went into or out of the float other than by trades (fundings, withdrawals, settlements, corrections; a void and its trade cancel out). Opening + trades in − trades out + transfers in − transfers out = closing. Shown on web and phone.
+- **S6:** a recorded opening count is compared with the float as the day began (`openingKesVariance`, `openingUsdVariance`). A mismatch is in the response message, shown on the sheet, and sent to the manager when a cashier counted it.
+- **S3:** a till's opening balance can't change once the till has postings, because the change rewrote every balance since it opened and the P&L took it as unposted profit or loss. The difference must be posted. Before the first posting it can still be set.
+- **Tests:**
+  - Backend: DC1–DC4.
+  - e2e (accuracy.mjs): a trade after the close is refused, the manager reopens, the sheet adds up, and trades go through again.
+  - Screens: DCW1, DCW2 and DCP1–DCP3, proven to fail on bf12e0b.
+- **Not covered:** other-currency rows (UGX, EUR…) have no opening variance yet, and editing a bank's or wallet's opening was already refused.
