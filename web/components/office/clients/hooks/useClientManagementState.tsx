@@ -248,9 +248,7 @@ export function useClientManagementState() {
         whatsAppNumber: (editFormData.whatsAppNumber || "").trim() || undefined,
         idPassport: (editFormData.idPassport ?? "").trim(),
         isActive: editFormData.isActive,
-        // Sent only when it changed: a cashier's save must not carry it (the server refuses a cashier).
-        ...(editFormData.allowCredit !== undefined && editFormData.allowCredit !== (selectedClient.allowCredit === true)
-          ? { allowCredit: editFormData.allowCredit } : {}),
+        // The credit limit is saved from its own card (CreditLimitCard), never with these details.
       };
 
       const result = await updateClient(selectedClient.id, dto);
@@ -340,7 +338,6 @@ export function useClientManagementState() {
       whatsAppNumber: client.whatsAppNumber || "",
       idPassport: client.idPassport || "",
       isActive: client.isActive,
-      allowCredit: client.allowCredit === true,
     });
     setShowEditModal(true);
   };

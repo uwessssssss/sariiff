@@ -229,7 +229,8 @@ const { check, done } = reporter("REQUIREMENTS");
       ["change the large-transaction limit (M3)", "PUT", "/api/exchange/alerts/thresholds", { lowKesThreshold: 1, lowUsdThreshold: 1, largeTransactionThreshold: 999999999 }],
       ["set a client's password (M1)", "POST", `/api/client/${S.client.id}/reset-password`, { newPassword: "Taken#2026" }],
       ["change a client's phone (M1)", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: "+256701234999", idPassport: null, isActive: null }],
-      ["allow a client credit (M16)", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: true }],
+      ["change a client's credit limit", "PUT", `/api/client/${S.client.id}`, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, creditLimit: 10000000 }],
+      ["set the manager's approval PIN", "PUT", "/api/staff/manager-pin", { pin: "2580", password: S.ugOffice.password }],
       ["create a balance-alert rule (M8)", "POST", "/api/balance-alerts", { clientId: S.client.id, currency: Cur.UGX, direction: 0, threshold: 1, notifyAllOfficeUsers: true }],
       ["see the trial balance", "GET", "/api/report/trial-balance", undefined],
       ["open a bank account with a balance", "POST", "/api/bank", { bankName: "Cashier Bank", accountNumber: "CB-1", accountName: "X", branchCode: null, currency: Cur.UGX, openingBalance: 5000000 }],
@@ -240,12 +241,45 @@ const { check, done } = reporter("REQUIREMENTS");
     const tillAfter = (await api("GET", `/api/cash/${till?.id}`, UG)).data;
     check("…and the till, the client's phone and credit are as they were", tillAfter?.balance === tillBefore?.balance && tillAfter?.openingBalance === tillBefore?.openingBalance, JSON.stringify({ before: tillBefore?.balance, after: tillAfter?.balance }));
     const clientNow = (await api("GET", `/api/client/${S.client.id}`, UG)).data;
-    check("…(the client keeps the phone and has no credit)", clientNow?.whatsAppNumber === phoneBefore && clientNow?.allowCredit === false, JSON.stringify({ phone: clientNow?.whatsAppNumber, credit: clientNow?.allowCredit }));
+    check("…(the client keeps the phone and the default limit, UGX 2,800,000)", clientNow?.whatsAppNumber === phoneBefore && clientNow?.creditLimit === 2800000 && clientNow?.creditLimitIsDefault === true, JSON.stringify({ phone: clientNow?.whatsAppNumber, limit: clientNow?.creditLimit }));
     const sameClient = await api("PUT", `/api/client/${S.client.id}`, CA, { fullName: clientNow?.fullName, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null });
     check("A cashier still edits a client's other details", sameClient.success === true, sameClient.message);
-    const credit = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: true });
-    const creditOff = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, allowCredit: false });
-    check("The manager allows a client credit, and takes it away", credit.data?.allowCredit === true && creditOff.data?.allowCredit === false, `${credit.message} / ${creditOff.message}`);
+    const credit = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, creditLimit: 10000000 });
+    const tooHigh = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, creditLimit: 28000001 });
+    const creditBack = await api("PUT", `/api/client/${S.client.id}`, UG, { fullName: null, email: null, whatsAppNumber: phoneBefore, idPassport: null, isActive: null, creditLimit: 2800000 });
+    check("The manager raises a client's credit limit (up to UGX 28,000,000), and lowers it", credit.data?.creditLimit === 10000000 && credit.data?.creditLimitIsDefault === false
+      && tooHigh.success === false && creditBack.data?.creditLimit === 2800000, `${credit.message} / ${tooHigh.message} / ${creditBack.message}`);
+
+    // Credit limits (owner, 18 Dec 2026): past the limit a cashier needs the manager's approval PIN.
+    // The borrower gets a small limit (UGX 20,000) so the whole flow fits in the cash the till
+    // already holds: a till's opening can't be raised once it has postings (S3, 19 Dec 2026).
+    const made = await api("POST", "/api/client", UG, { fullName: "Credit Borrower", whatsAppNumber: "+256701234777", email: null, idPassport: null, clientType: 0, password: "Borrow#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 });
+    const borrower = made.data;
+    const small = await api("PUT", `/api/client/${borrower?.id}`, UG, { fullName: null, email: null, whatsAppNumber: "+256701234777", idPassport: null, isActive: null, creditLimit: 20000 });
+    check("A new client for the credit test, with a UGX 20,000 limit", !!borrower?.id && small.data?.creditLimit === 20000, `${made.status} ${made.message} / ${small.message}`);
+    const pay = (amount, tok, managerPin) => api("POST", "/api/transaction", tok, { transactionType: 0, sourceAccountType: 3, sourceAccountId: borrower?.id, destAccountType: 0, destAccountId: till?.id,
+      amount, currency: Cur.UGX, counterAmount: null, counterCurrency: null, description: "Credit test", notes: null, exchangeRate: null, paymentMethod: 0, ...(managerPin ? { managerPin } : {}) });
+    const within = await pay(20000, CA);
+    check("A cashier pays a client out up to their limit (UGX 20,000) with no approval", within.success === true, within.message);
+    const past = await pay(1000, CA);
+    check("…one shilling more is refused, with the numbers for the approval screen", past.status === 400 && past.data?.code === "CREDIT_LIMIT" && past.data?.wouldOwe === 21000 && past.data?.limit === 20000
+      && past.data?.over === 1000 && past.data?.managerPinSet === false, JSON.stringify(past));
+    const badPw = await api("PUT", "/api/staff/manager-pin", UG, { pin: "2580", password: "not-it" });
+    const setPin = await api("PUT", "/api/staff/manager-pin", UG, { pin: "2580", password: S.ugOffice.password });
+    check("The manager sets an approval PIN with the bureau password (a wrong password is refused)", badPw.success === false && setPin.success === true, `${badPw.message} / ${setPin.message}`);
+    const wrongPin = await pay(1000, CA, "1111");
+    check("A wrong manager PIN is refused, and nothing is posted", wrongPin.status === 400 && wrongPin.data?.managerPinRejected === true && /isn't the manager's PIN/.test(wrongPin.message || ""), JSON.stringify(wrongPin));
+    const approved = await pay(1000, CA, "2580");
+    const borrowerNow = (await api("GET", `/api/client/${borrower?.id}`, UG)).data;
+    check("With the manager's PIN it goes through: the client owes UGX 21,000", approved.success === true && borrowerNow?.creditOwed === 21000, `${approved.message} / ${borrowerNow?.creditOwed}`);
+    await new Promise((r) => setTimeout(r, 300));
+    const creditAlerts = list((await api("GET", "/api/staff/alerts", UG)).data?.items).filter((x) => x.kind === "Credit").map((x) => x.title);
+    check("The manager hears of the approval and of the wrong PIN", creditAlerts.some((t) => /past their credit limit/.test(t)) && creditAlerts.some((t) => /Wrong manager PIN/.test(t)), JSON.stringify(creditAlerts));
+    const mgrPast = await pay(1000, UG);
+    check("The manager posts past the limit without a PIN", mgrPast.success === true, mgrPast.message);
+    // Back as it was for the suites after this: the client repays in full.
+    await api("POST", "/api/transaction", UG, { transactionType: 1, sourceAccountType: 3, sourceAccountId: borrower?.id, destAccountType: 0, destAccountId: till?.id,
+      amount: 22000, currency: Cur.UGX, counterAmount: null, counterCurrency: null, description: "Credit test repaid", notes: null, exchangeRate: null, paymentMethod: 0 });
 
     // A float withdrawal: allowed, and the manager hears of it (owner, 17 Dec 2026).
     const funded = await api("POST", "/api/exchange/float/fund", UG, { currency: Cur.UGX, amount: 1000, sourceType: 0, sourceAccountId: till?.id, purchaseRate: null, notes: "Guard test" });

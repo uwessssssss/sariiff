@@ -599,6 +599,15 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<string>("LogoUrl")
                         .HasColumnType("text");
 
+                    b.Property<int>("ManagerPinFailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ManagerPinFailuresSince")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("ManagerPinHash")
+                        .HasColumnType("text");
+
                     b.Property<decimal>("MonthlyFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -1120,11 +1129,11 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<bool>("ProfitInFloat")
-                        .HasColumnType("boolean");
-
                     b.Property<int>("ProfitCurrency")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("ProfitInFloat")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -2481,6 +2490,10 @@ namespace SARIFF.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal?>("CreditLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Email")
                         .HasColumnType("text");

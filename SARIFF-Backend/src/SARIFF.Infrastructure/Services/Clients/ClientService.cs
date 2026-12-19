@@ -190,6 +190,8 @@ public class ClientService : IClientService
         }
 
         var totalCount = await query.CountAsync();
+        var home = await _context.BaseCurrencyAsync(companyId);
+        var mids = await MidRatesAsync(companyId, home);
         var clients = await query
             .OrderByDescending(u => u.CreatedAt)
             .ThenByDescending(u => u.Id)
@@ -237,7 +239,9 @@ public class ClientService : IClientService
                 debitKES, creditKES, creditKES - debitKES,
                 debitUSD, creditUSD, creditUSD - debitUSD,
                 client.IsActive, client.CreatedAt,
-                others, client.ClientIdentityId != null, client.AllowCredit);
+                others, client.ClientIdentityId != null,
+                CreditLimits.Effective(client.CreditLimit, home), client.CreditLimit == null,
+                Owed(client, others, mids).Owed, Owed(client, others, mids).Unvalued);
         }).ToList();
 
         return new ApiResponse<PagedResult<ClientResponseDto>>(true, "Success",
@@ -296,7 +300,16 @@ public class ClientService : IClientService
         }
         var deactivated = dto.IsActive == false && client.IsActive;
         if (dto.IsActive.HasValue) client.IsActive = dto.IsActive.Value;
-        if (dto.AllowCredit.HasValue) client.AllowCredit = dto.AllowCredit.Value;
+        // The client's credit limit (owner, 18 Dec 2026): 0 up to the equivalent of KES 1,000,000.
+        if (dto.CreditLimit.HasValue)
+        {
+            var home = await _context.BaseCurrencyAsync(companyId);
+            var max = CreditLimits.Max(home);
+            if (dto.CreditLimit.Value < 0 || dto.CreditLimit.Value > max)
+                return new ApiResponse<ClientResponseDto>(false,
+                    $"A credit limit runs from {home} 0 to {home} {max:N0}.", null);
+            client.CreditLimit = Math.Round(dto.CreditLimit.Value, 2);
+        }
         client.UpdatedAt = DateTime.UtcNow;
 
         if (cutPhoneLogin)
@@ -628,7 +641,7 @@ public class ClientService : IClientService
     /// which skips the "client only from client statement" guard but validates
     /// the transaction belongs to this client.
     /// </summary>
-    public async Task<ApiResponse<bool>> ReverseTransactionAsync(Guid companyId, Guid clientId, Guid transactionId, Guid userId, string? reason)
+    public async Task<ApiResponse<bool>> ReverseTransactionAsync(Guid companyId, Guid clientId, Guid transactionId, Guid userId, string? reason, bool mayExceedCreditLimit = false)
     {
         // Validate client exists
         var client = await _context.Users.FirstOrDefaultAsync(u =>
@@ -642,7 +655,7 @@ public class ClientService : IClientService
         return await _transactionService.DeleteAsync(
             companyId, transactionId, userId,
             new DeleteTransactionDto(reason ?? "Reversed from the client statement"),
-            clientContext: clientId);
+            clientContext: clientId, mayExceedCreditLimit: mayExceedCreditLimit);
     }
 
     /// <summary>
@@ -709,6 +722,8 @@ public class ClientService : IClientService
             })
             .ToListAsync();
 
+        var home = await _context.BaseCurrencyAsync(companyId);
+        var owed = Owed(client, otherBalances, await MidRatesAsync(companyId, home));
         return new ClientResponseDto(
             client.Id,
             client.Code,
@@ -731,7 +746,32 @@ public class ClientService : IClientService
             client.CreatedAt,
             otherBalances,
             client.ClientIdentityId != null,
-            client.AllowCredit
+            CreditLimits.Effective(client.CreditLimit, home),
+            client.CreditLimit == null,
+            owed.Owed,
+            owed.Unvalued
         );
+    }
+
+    /// <summary>Today's mid rate of every currency in the home currency (null where no rate is set).</summary>
+    private async Task<Dictionary<Currency, decimal?>> MidRatesAsync(Guid companyId, Currency home)
+    {
+        var mids = new Dictionary<Currency, decimal?>();
+        foreach (var c in CurrencyInfo.All) mids[c] = await TransactionService.MidRateAsync(_context, companyId, home, c);
+        return mids;
+    }
+
+    /// <summary>What a client owes the bureau now, as the credit guard counts it (TransactionService.ClientCreditAfterAsync).</summary>
+    private static (decimal Owed, bool Unvalued) Owed(User client, IEnumerable<CurrencyBalanceDto>? others, Dictionary<Currency, decimal?> mids)
+    {
+        var balances = new Dictionary<Currency, decimal> { [Currency.KES] = client.BalanceKES, [Currency.USD] = client.BalanceUSD };
+        foreach (var b in others ?? Enumerable.Empty<CurrencyBalanceDto>()) balances[b.Currency] = b.Balance;
+        var owed = 0m; var unvalued = false;
+        foreach (var (cur, bal) in balances)
+        {
+            if (bal >= 0) continue;
+            if (mids.TryGetValue(cur, out var mid) && mid is { } m) owed += -bal * m; else unvalued = true;
+        }
+        return (Math.Round(owed, 2), unvalued);
     }
 }

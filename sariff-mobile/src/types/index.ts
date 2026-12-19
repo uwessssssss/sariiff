@@ -121,8 +121,13 @@ export interface UserInfoDto {
 export interface ClientDto {
   /** Linked to a phone login (one login, several bureaus). */
   phoneLoginLinked?: boolean;
-  /** The manager allows this client to go below zero (a credit client). */
-  allowCredit?: boolean;
+  /** How much the client may owe the bureau, home currency (the bureau's default unless the manager set one). */
+  creditLimit?: number;
+  creditLimitIsDefault?: boolean;
+  /** What the client owes now: every balance below zero at today's mid rate, home currency. */
+  creditOwed?: number;
+  /** They owe a currency with no rate set, not counted in creditOwed. */
+  creditUnvalued?: boolean;
   id: string;
   code: string;
   fullName: string;

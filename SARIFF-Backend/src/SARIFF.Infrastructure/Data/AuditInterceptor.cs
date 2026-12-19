@@ -42,7 +42,7 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
     };
     private static readonly HashSet<string> Secret = new(StringComparer.OrdinalIgnoreCase)
     {
-        "PasswordHash", "TransactionPinHash", "RefreshTokenHash", "DeviceIdHash", "Code_Hash",
+        "PasswordHash", "TransactionPinHash", "ManagerPinHash", "RefreshTokenHash", "DeviceIdHash", "Code_Hash",
     };
     // Changes that are the RESULT of a logged transaction, not a separate action.
     private static readonly HashSet<string> BalanceOnly = new(StringComparer.OrdinalIgnoreCase)
