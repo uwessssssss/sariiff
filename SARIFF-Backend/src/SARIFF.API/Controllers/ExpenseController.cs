@@ -59,14 +59,18 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateExpenseDto dto)
+    public async Task<IActionResult> Create([FromBody] CreateExpenseDto dto, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
-        
+        // M9 (fix list, 18 Dec 2026): an expense takes money out of a till, bank or wallet like any
+        // payment, so it takes the PIN when the bureau has one (deleting one already did).
+        if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
+
         _logger.LogInformation("Creating expense for company {CompanyId}, amount {Amount} {Currency}",
             CompanyId.Value, dto.Amount, dto.Currency);
-            
+
         var result = await _expenseService.CreateAsync(CompanyId.Value, UserId.Value, dto);
+        await PinOutcomeAsync(db, result.Success);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -102,13 +106,18 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateExpenseDto dto)
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateExpenseDto dto, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue) return Unauthorized();
-        
+        // M9: changing an expense's amount moves money like creating one, so it takes the PIN too.
+        var amountChanges = dto.Amount.HasValue && await db.Expenses.AsNoTracking()
+            .AnyAsync(e => e.Id == id && e.CompanyId == CompanyId.Value && e.Amount != dto.Amount.Value);
+        if (amountChanges && await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
+
         _logger.LogInformation("Updating expense {Id} for company {CompanyId}", id, CompanyId.Value);
-        
+
         var result = await _expenseService.UpdateAsync(CompanyId.Value, id, dto);
+        if (amountChanges) await PinOutcomeAsync(db, result.Success);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

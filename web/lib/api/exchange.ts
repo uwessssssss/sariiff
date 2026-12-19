@@ -22,6 +22,8 @@ export interface SetExchangeRateDto {
   buyRate: number;
   sellRate: number;
   foreignCurrency?: number; // Currency enum of the foreign currency (default USD)
+  /** The manager confirms a move of more than 10% from the current rate (S1). */
+  confirmLargeMove?: boolean;
 }
 // ==============================================
 // Exchange Float Types (Forex Bureau)

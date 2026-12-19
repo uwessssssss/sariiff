@@ -98,12 +98,29 @@ export default function ExpensesScreen() {
     return on(accounts.mpesa).map(a => ({ id: a.id, name: a.agentName, currency: a.currency ?? base }));
   };
 
+  // M9 (fix list, 18 Dec 2026): recording an expense, or changing its amount, takes the PIN when the
+  // bureau has one: null = not asked yet; '' or digits = the PIN box is showing.
+  const [formPin, setFormPin] = useState<string | null>(null);
+  const [editingAmount, setEditingAmount] = useState<number | null>(null);
+  /** True when the action may go ahead now; false when the PIN box was just shown or the PIN was wrong. */
+  const pinCleared = async (): Promise<boolean> => {
+    if (formPin === null) {
+      const st = await api.getTransactionPinStatus().catch(() => null);
+      if (st?.success && st.data?.isEnabled && st.data?.hasPin) { setFormPin(''); return false; }
+      return true;
+    }
+    const ok = await api.verifyTransactionPinBackend(formPin);
+    if (!ok.success || ok.data === false) { Toast.show({ type: 'error', text1: 'Wrong PIN', text2: ok.message }); return false; }
+    return true;
+  };
   const handleCreate = async () => {
     if (!categoryId || !description || !amount || !paymentAccountId) {
       Toast.show({ type: 'error', text1: 'Missing fields', text2: 'Fill all required fields' }); return;
     }
     if (anyBadAmount(amount) || !(parseAmount(amount) > 0)) { Toast.show({ type: 'error', text1: 'Amount not understood', text2: 'Type digits only, e.g. 1500 or 1,500.50' }); return; }
     setFormLoading(true);
+    if (!(await pinCleared())) { setFormLoading(false); return; }
+    setFormPin(null);
     const accType = paymentMethod === 0 ? AccountType.Cash : paymentMethod === 1 ? AccountType.Bank : AccountType.Mpesa;
     const res = await api.createExpense({
       categoryId, description, vendorPayee: vendor || undefined, amount: parseAmount(amount),
@@ -115,7 +132,7 @@ export default function ExpensesScreen() {
     setFormLoading(false);
   };
 
-  const resetForm = () => { setCategoryId(''); setDescription(''); setVendor(''); setAmount(''); setReference(''); setPaymentAccountId(''); };
+  const resetForm = () => { setCategoryId(''); setDescription(''); setVendor(''); setAmount(''); setReference(''); setPaymentAccountId(''); setFormPin(null); setEditingAmount(null); };
 
   // Deleting an expense is a reversal: a reason, the PIN when the bureau has one, and the manager is told.
   const [deleting, setDeleting] = useState<ExpenseDto | null>(null);
@@ -149,6 +166,8 @@ export default function ExpensesScreen() {
     setEditingId(item.id);
     setDescription(item.description);
     setAmount(String(item.amount));
+    setEditingAmount(item.amount);
+    setFormPin(null);
     setCurrency(item.currency);
     setVendor(item.vendorPayee || '');
     setReference(item.reference || '');
@@ -164,6 +183,8 @@ export default function ExpensesScreen() {
     }
     if (anyBadAmount(amount) || !(parseAmount(amount) > 0)) { Toast.show({ type: 'error', text1: 'Amount not understood', text2: 'Type digits only, e.g. 1500 or 1,500.50' }); return; }
     setFormLoading(true);
+    if (parseAmount(amount) !== editingAmount && !(await pinCleared())) { setFormLoading(false); return; }
+    setFormPin(null);
     const res = await api.updateExpense(editingId, {
       description, vendorPayee: vendor || undefined, amount: parseAmount(amount), reference: reference || undefined,
     });
@@ -289,7 +310,8 @@ export default function ExpensesScreen() {
         <FormSection label="Reference (optional)">
           <Input label="" value={reference} onChangeText={setReference} icon="barcode-outline" placeholder="Receipt number" />
         </FormSection>
-        <ActionBtn title={editingId ? 'Update Expense' : 'Record Expense'} onPress={editingId ? handleEdit : handleCreate} loading={formLoading} icon="checkmark-circle-outline" gradient={['#DC2626', '#EF4444']} />
+        {formPin !== null && <Input label="Transaction PIN" value={formPin} onChangeText={setFormPin} keyboardType="numeric" secureTextEntry icon="lock-closed-outline" placeholder="••••" />}
+        <ActionBtn title={formPin !== null ? 'Confirm with PIN' : editingId ? 'Update Expense' : 'Record Expense'} onPress={editingId ? handleEdit : handleCreate} loading={formLoading} icon="checkmark-circle-outline" gradient={['#DC2626', '#EF4444']} />
       </ModalSheet>
 
       {/* Expense Detail Modal */}

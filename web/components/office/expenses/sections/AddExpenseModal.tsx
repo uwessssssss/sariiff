@@ -9,6 +9,7 @@ export function AddExpenseModal({ vm }: { vm: ExpensesAccountVM }) {
   const { allCategories, availableAccounts, base, currencyOk, formData, handleCreateExpense, hasBankAccounts, hasCashAccounts, hasMpesaAccounts, isSubmitting, mpesaAgents, setFormData, setShowAddExpense, showAddExpense } = vm;
   return (
     <>
+      {vm.pinModal}
 {showAddExpense && (
           <ModalWrapper onClose={() => setShowAddExpense(false)}>
             <div className="bg-white w-full max-w-xl max-h-[90vh] flex flex-col">

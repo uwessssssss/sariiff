@@ -3,7 +3,9 @@ using SARIFF.Core.Enums;
 
 namespace SARIFF.Core.DTOs;
 
-public record SetExchangeRateDto(decimal BuyRate, decimal SellRate, Currency? ForeignCurrency = null); // null → USD (backward compatible)
+// ForeignCurrency null → USD (backward compatible). ConfirmLargeMove: the manager confirms a move of
+// more than 10% from the current rate (stress test S1, 19 Dec 2026: a typo of 1300/1320 for 130/132 went through).
+public record SetExchangeRateDto(decimal BuyRate, decimal SellRate, Currency? ForeignCurrency = null, bool ConfirmLargeMove = false);
 
 public record ExchangeRateResponseDto(
     Guid Id,

@@ -6,10 +6,11 @@ import { apiRequest } from "./core";
 export const getCurrentExchangeRate = (currency?: number) =>
   apiRequest<ExchangeRateDto>(`/api/exchange/rate${currency !== undefined ? `?currency=${currency}` : ""}`);
 /** Rates are per foreign currency (KES per 1 unit); USD when omitted. */
-export const setExchangeRate = (buyRate: number, sellRate: number, foreignCurrency?: number) =>
+/** confirmLargeMove: the manager confirms a move of more than 10% from the current rate (S1). */
+export const setExchangeRate = (buyRate: number, sellRate: number, foreignCurrency?: number, confirmLargeMove?: boolean) =>
   apiRequest<ExchangeRateDto>("/api/exchange/rate", {
     method: "POST",
-    body: JSON.stringify({ buyRate, sellRate, foreignCurrency }),
+    body: JSON.stringify(confirmLargeMove ? { buyRate, sellRate, foreignCurrency, confirmLargeMove } : { buyRate, sellRate, foreignCurrency }),
   });
 export const getExchangeFloat = () =>
   apiRequest<ExchangeFloatDto>("/api/exchange/float");
