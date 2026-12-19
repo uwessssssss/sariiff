@@ -8,7 +8,8 @@ suite(async () => {
     server.reply(() => ({ id: "r1" }));
     server.requests.length = 0;
     await app("services/api").setExchangeRate(4500, 4560, 1, true);
-    const body = JSON.parse(server.requests.find((r) => /\/api\/exchange\/rate$/.test(r.url))?.body || "{}");
+    const raw = server.requests.find((r) => /\/api\/exchange\/rate$/.test(r.url))?.body;
+    const body = typeof raw === "string" ? JSON.parse(raw) : raw || {};
     expect(body.confirmLargeMove === true && body.buyRate === 4500, `sent: ${JSON.stringify(body)}`);
   });
 });

@@ -55,6 +55,7 @@ public class ReportTests
     public async Task Each_days_closing_is_the_next_days_opening_in_every_currency()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         var txns = b.Transactions();
         Assert.True((await txns.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, 300, Currency.USD, date: Noon(2)))).Success);
         // a dollar deposit paid out of the shilling wallet's side: USD 50 to Amina, KES 6,500 into the wallet

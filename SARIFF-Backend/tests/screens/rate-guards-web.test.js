@@ -10,7 +10,7 @@ suite(async () => {
     const sent = [];
     server.reply((url, body, method) => {
       if (method === "POST" && bare(url).endsWith("/api/exchange/rate")) {
-        const b = JSON.parse(body || "{}"); sent.push(b);
+        const b = typeof body === "string" ? JSON.parse(body) : body || {}; sent.push(b);
         return b.confirmLargeMove ? { id: "r1", buyRate: b.buyRate, sellRate: b.sellRate, foreignCurrency: 1 }
           : refuse("USD 4500/4560 is 23.2% away from the current 3650/3700. Check for a typo, then confirm the new rate if it is right.", { confirmRequired: true, movePercent: 23.2 });
       }

@@ -113,6 +113,7 @@ public class LineAuditTransactionsTests
     public async Task The_currency_filter_finds_a_posting_by_either_of_its_currencies()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         Assert.True((await b.Transactions().CreateAsync(b.Co, b.UserId,
             Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 100, Currency.USD,
                 counterAmount: 13_000, counterCurrency: Currency.KES, rate: 130))).Success);
@@ -158,6 +159,7 @@ public class LineAuditTransactionsTests
     public async Task Reconciling_a_till_that_received_the_other_currency_uses_the_tills_own_amount()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         // Amina hands over USD 100; the shilling bank account takes KES 13,000.
         var id = (await b.Transactions().CreateAsync(b.Co, b.UserId,
             Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Bank, b.Bank.Id, 100, Currency.USD,

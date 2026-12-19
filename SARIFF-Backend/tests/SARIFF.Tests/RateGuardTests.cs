@@ -71,11 +71,11 @@ public class RateGuardTests
         var t = b.Transactions();
 
         // EUR has no rate: USD 100 against EUR 50,000 used to go straight through.
-        var none = await t.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashEur.Id, 1_000, Currency.KES, 500m, Currency.EUR));
+        var none = await t.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashEur.Id, 1_000, Currency.KES, 500m, Currency.EUR));
         Assert.False(none.Success);
         Assert.Contains("Set today's rate for EUR first", none.Message);
 
-        var ok = await t.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, 13_000, Currency.KES, 100m, Currency.USD));
+        var ok = await t.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, 13_000, Currency.KES, 100m, Currency.USD));
         Assert.True(ok.Success, ok.Message);
     }
 
@@ -104,5 +104,5 @@ public class RateGuardTests
     }
 
     private static void CreateTransactionDtoFor(out SARIFF.Core.DTOs.CreateTransactionDto dto, Bureau b, decimal kes) =>
-        dto = Posting(TransactionType.Debit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, kes, Currency.KES, 100m, Currency.USD);
+        dto = Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.CashUsd.Id, kes, Currency.KES, 100m, Currency.USD);   // USD 100 cash in, the client credited in KES
 }

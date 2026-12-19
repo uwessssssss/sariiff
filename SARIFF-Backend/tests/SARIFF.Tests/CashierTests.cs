@@ -350,10 +350,13 @@ public class CashierTests
         Assert.Contains("Fatuma Ali changed the USD rate from 129/130 to 135/136", sent.Body);
         Assert.Equal("Staff", sent.Data!["screen"]);
         Assert.False(await alerts.RateChangedAsync(w.Co.Id, w.Co.Id, Currency.USD, (129m, 130m), 150m, 151m));     // the manager
-        Assert.False(await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.USD, null, 150m, 151m));            // the first rate ever
         Assert.Single(push.Sent);
+        // M7 (fix list, 19 Dec 2026): a cashier's first rate ever has nothing to compare with, so it
+        // always tells the manager (it used to send nothing).
+        Assert.True(await alerts.RateChangedAsync(w.Co.Id, hired.Id, Currency.EUR, null, 150m, 151m));
+        Assert.Contains("Fatuma Ali set the first EUR rate: 150/151", push.Sent.Last().Body);
 
-        var kept = await w.Db.OfficeAlerts.SingleAsync();
+        var kept = await w.Db.OfficeAlerts.OrderBy(a => a.CreatedAt).FirstAsync();
         Assert.Equal("Rate", kept.Kind);
         Assert.Equal(hired.Id, kept.StaffMemberId);
         Assert.Null(kept.ReadAt);
