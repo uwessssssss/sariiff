@@ -87,6 +87,38 @@ public class StaffController : BaseApiController
         return Ok(new ApiResponse<bool>(true, dto.Locked ? "Rate locked: cashiers can't change it" : "Rate unlocked", dto.Locked));
     }
 
+    /// <summary>Has the manager set an approval PIN (for taking a client past their credit limit)?</summary>
+    [HttpGet("manager-pin")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> ManagerPinStatus([FromServices] AppDbContext db)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        var set = await db.Companies.AsNoTracking().Where(c => c.Id == CompanyId).Select(c => c.ManagerPinHash != null).FirstOrDefaultAsync();
+        return Ok(new ApiResponse<bool>(true, set ? "Approval PIN is set" : "No approval PIN yet", set));
+    }
+
+    /// <summary>
+    /// Set or change the manager's approval PIN (4 digits). It takes the bureau's login password too,
+    /// so a cashier at an unlocked screen can't set one (owner, 18 Dec 2026).
+    /// </summary>
+    [HttpPut("manager-pin")]
+    [Authorize(Policy = "ManagerOnly")]
+    public async Task<IActionResult> SetManagerPin([FromBody] SetManagerPinDto dto, [FromServices] AppDbContext db)
+    {
+        if (!CompanyId.HasValue) return Unauthorized();
+        var company = await db.Companies.FirstOrDefaultAsync(c => c.Id == CompanyId);
+        if (company == null) return Unauthorized();
+        if (!ManagerPin.IsValidShape(dto.Pin))
+            return BadRequest(new ApiResponse<bool>(false, "The approval PIN is exactly 4 digits.", false));
+        if (string.IsNullOrEmpty(dto.Password) || !BCrypt.Net.BCrypt.Verify(dto.Password, company.PasswordHash))
+            return BadRequest(new ApiResponse<bool>(false, "That isn't the bureau's login password.", false));
+        if (!string.IsNullOrEmpty(company.TransactionPinHash) && BCrypt.Net.BCrypt.Verify(dto.Pin, company.TransactionPinHash))
+            return BadRequest(new ApiResponse<bool>(false, "Choose a PIN that differs from the transaction PIN cashiers use.", false));
+        ManagerPin.Set(company, dto.Pin);
+        await db.SaveChangesAsync();
+        return Ok(new ApiResponse<bool>(true, "Approval PIN saved", true));
+    }
+
     /// <summary>Who did what: every change and sign-in, newest first, filterable by person, date and kind.</summary>
     [HttpGet("audit")]
     [Authorize(Policy = "ManagerOnly")]
@@ -135,3 +167,4 @@ public class StaffController : BaseApiController
 }
 
 public record RateLockDto(bool Locked);
+public record SetManagerPinDto(string Pin, string Password);

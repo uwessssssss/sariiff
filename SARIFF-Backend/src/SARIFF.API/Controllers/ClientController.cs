@@ -49,19 +49,27 @@ public class ClientController : BaseApiController
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateClientDto dto, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue) return Unauthorized();
+        var now = await db.Users.AsNoTracking().Where(u => u.Id == id && u.CompanyId == CompanyId.Value)
+            .Select(u => new { u.WhatsAppNumber, u.CreditLimit }).FirstOrDefaultAsync();
+        var home = await db.BaseCurrencyAsync(CompanyId.Value);
+        var limitChanges = now != null && dto.CreditLimit.HasValue
+            && dto.CreditLimit.Value != CreditLimits.Effective(now.CreditLimit, home);
         if (IsCashier)
         {
-            // The login phone and credit are the manager's: a new phone plus a new password handed a
-            // client's account (and money) to whoever holds that phone (audit, 16 Dec 2026).
-            var now = await db.Users.AsNoTracking().Where(u => u.Id == id && u.CompanyId == CompanyId.Value)
-                .Select(u => new { u.WhatsAppNumber, u.AllowCredit }).FirstOrDefaultAsync();
+            // The login phone and the credit limit are the manager's: a new phone plus a new password
+            // handed a client's account (and money) to whoever holds that phone (audit, 16 Dec 2026).
             if (now != null && !string.IsNullOrWhiteSpace(dto.WhatsAppNumber)
                 && PhoneDigits(dto.WhatsAppNumber) != PhoneDigits(now.WhatsAppNumber))
                 return ManagerOnlyResult("change a client's phone number");
-            if (now != null && dto.AllowCredit.HasValue && dto.AllowCredit.Value != now.AllowCredit)
-                return ManagerOnlyResult("allow a client credit");
+            if (limitChanges)
+                return ManagerOnlyResult("change a client's credit limit");
         }
+        // A credit limit is how much the client may owe the bureau: the manager sets it with the
+        // PIN when the bureau has one (owner, 18 Dec 2026). An unchanged limit isn't sent on.
+        if (!limitChanges) dto = dto with { CreditLimit = null };
+        else if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var result = await _clientService.UpdateAsync(CompanyId.Value, id, dto);
+        if (limitChanges) await PinOutcomeAsync(db, result.Success);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -130,8 +138,11 @@ public class ClientController : BaseApiController
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
-        var result = await _clientService.ReverseTransactionAsync(CompanyId.Value, clientId, transactionId, UserId.Value, dto.Reason);
+        var approval = await CreditApprovalAsync(db, dto.ManagerPin);
+        var result = await _clientService.ReverseTransactionAsync(CompanyId.Value, clientId, transactionId, UserId.Value, dto.Reason, approval.MayExceed);
         await PinOutcomeAsync(db, result.Success);
+        if (await CreditOutcomeAsync(db, HttpContext.RequestServices.GetRequiredService<ITransactionService>(), result.Success, dto.ManagerPin, approval, result.Message, "a reversal") is { } creditBlock)
+            return creditBlock;
         if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ReversedAsync(CompanyId.Value, UserId.Value, transactionId, dto.Reason);
         return result.Success ? Ok(result) : BadRequest(result);
     }

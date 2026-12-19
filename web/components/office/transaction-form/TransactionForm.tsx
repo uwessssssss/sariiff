@@ -5,6 +5,7 @@ import { AccountType, TransactionType, getCurrencyLabel } from "@/lib/api";
 import { localDate } from "@/lib/dates";
 import { ArrowDownCircle, ArrowUpCircle, Calendar, DollarSign, FileText, Loader2, Minus, Plus, RefreshCw, Search, User, X } from "lucide-react";
 import { PinModal } from "@/components/ui/PinModal";
+import { ManagerApprovalModal } from "@/components/office/credit/ManagerApprovalModal";
 import { SuccessShareModal } from "@/components/ui/SuccessShareModal";
 import { TransactionFormProps, rateLabel } from "./helpers";
 import { motion } from "framer-motion";
@@ -411,6 +412,7 @@ export function TransactionForm({ onClose, onSuccess }: TransactionFormProps) {
         }}
         title="Enter Transaction PIN"
       />
+      <ManagerApprovalModal refusal={vm.creditRefusal} message={vm.creditMessage} onApprove={vm.approveCredit} onClose={vm.dismissCredit} />
     </div>
   );
 }

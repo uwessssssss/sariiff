@@ -10,8 +10,9 @@ import { toastConfig } from '../../components/toastConfig';
 import { useAuth } from '../../hooks/useAuth';
 import * as api from '../../services/api';
 import { shareViaWhatsApp, buildCredentialMessage, buildPasswordResetMessage } from '../../utils/notifications';
-import { ClientDto, ClientType, formatCurrency, Currency, formatDate, getAccountTypeLabel, currencyCode, CURRENCY_COLOR, allowedCurrenciesFor } from '../../types';
+import { ClientDto, ClientType, formatCurrency, Currency, formatDate, getAccountTypeLabel, currencyCode, amountText, CURRENCY_COLOR, allowedCurrenciesFor } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
+import { CreditMeter } from '../../components/CreditCard';
 import { Button, Input, EmptyState, LoadFailed, LoadingScreen, ModalSheet, ActionBtn, InfoRow, SummaryCard, SummaryGrid } from '../../components/ui';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
@@ -23,7 +24,9 @@ export default function ClientsScreen() {
   const { user } = useAuth();
   // The login phone, password, credit and alert rules are the manager's (the server refuses a cashier).
   const isManager = user?.staffRole !== 'Cashier';
-  const [editCredit, setEditCredit] = useState(false);
+  const [limitSaving, setLimitSaving] = useState(false);
+  // An action waiting for the transaction PIN (a credit limit change); reversals use pendingReverseTxnId.
+  const afterPin = useRef<null | (() => void)>(null);
   const [clients, setClients] = useState<ClientDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -193,15 +196,13 @@ export default function ClientsScreen() {
     if (!selectedClient) return;
     setEditName(selectedClient.fullName); setEditPhone(selectedClient.whatsAppNumber);
     setEditEmail(selectedClient.email || ''); setEditIdPassport(selectedClient.idPassport || '');
-    setEditCredit(selectedClient.allowCredit === true);
     setShowEdit(true);
   };
 
   const handleUpdate = async () => {
     if (!selectedClient || !editName.trim()) { Toast.show({ type: 'error', text1: 'Name required' }); return; }
     setFormLoading(true);
-    const res = await api.updateClient(selectedClient.id, { fullName: editName.trim(), whatsAppNumber: editPhone.trim(), email: editEmail.trim(), idPassport: editIdPassport.trim() /* "" clears it on the server; undefined meant "no change", so an email could never be removed */,
-      ...(isManager && editCredit !== (selectedClient.allowCredit === true) ? { allowCredit: editCredit } : {}) });
+    const res = await api.updateClient(selectedClient.id, { fullName: editName.trim(), whatsAppNumber: editPhone.trim(), email: editEmail.trim(), idPassport: editIdPassport.trim() /* "" clears it on the server; undefined meant "no change", so an email could never be removed */  });
     if (res.success) { Toast.show({ type: 'success', text1: 'Client updated' }); setShowEdit(false); setShowDetail(false); loadClients(1); }
     else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
     setFormLoading(false);
@@ -264,6 +265,33 @@ export default function ClientsScreen() {
     setShowResetPw(true);
   };
 
+  /** The manager sets a client's credit limit in one tap (owner, 18 Dec 2026), with the transaction PIN when the bureau has one. */
+  const setCreditLimit = async (limit: number) => {
+    if (!selectedClient) return;
+    const save = async () => {
+      setLimitSaving(true);
+      try {
+        const res = await api.updateClient(selectedClient.id, { whatsAppNumber: selectedClient.whatsAppNumber, creditLimit: limit });
+        if (res.success && res.data) {
+          Toast.show({ type: 'success', text1: 'Credit limit saved', text2: `${selectedClient.fullName} can now owe up to ${currencyCode(base)} ${amountText(limit, base)}` });
+          setSelectedClient({ ...selectedClient, ...res.data });
+          loadClients(1);
+        } else Toast.show({ type: 'error', text1: "Couldn't change the limit", text2: res.message });
+      } finally { setLimitSaving(false); }
+    };
+    try {
+      const status = await api.getTransactionPinStatus();
+      if (status.success && status.data?.isEnabled && status.data?.hasPin) {
+        afterPin.current = save;
+        setPinDigits(['', '', '', '']); setPinError(''); setPinVerifying(false);
+        setShowPinModal(true);
+        setTimeout(() => pinRefs[0].current?.focus(), 200);
+        return;
+      }
+    } catch {}
+    save();
+  };
+
   const handleReverseTxn = async (txnId: string) => {
     if (!selectedClient) return;
     try {
@@ -299,7 +327,11 @@ export default function ClientsScreen() {
       setPinVerifying(true);
       try {
         const res = await api.verifyTransactionPinBackend(arr.join(''));
-        if (res.success) { setShowPinModal(false); confirmReverseTxn(pendingReverseTxnId); setPendingReverseTxnId(''); }
+        if (res.success) {
+          setShowPinModal(false);
+          if (afterPin.current) { const a = afterPin.current; afterPin.current = null; a(); }
+          else { confirmReverseTxn(pendingReverseTxnId); setPendingReverseTxnId(''); }
+        }
         else { setPinError(res.message || 'Incorrect PIN'); setPinDigits(['', '', '', '']); setTimeout(() => pinRefs[0].current?.focus(), 100); }
       } catch { setPinError('Failed to verify'); setPinDigits(['', '', '', '']); setTimeout(() => pinRefs[0].current?.focus(), 100); }
       setPinVerifying(false);
@@ -472,6 +504,8 @@ export default function ClientsScreen() {
           {selectedClient.clientType === ClientType.WalkIn && (
             <ActionBtn title="Convert to Permanent" onPress={handleConvert} icon="arrow-up-circle-outline" gradient={['#059669', '#10B981']} />
           )}
+                {/* Credit: owed against the limit; the manager sets the limit in one tap */}
+                <CreditMeter client={selectedClient} home={base} isManager={isManager} saving={limitSaving} onSetLimit={setCreditLimit} />
                 {/* Edit Form (inline) */}
                 {showEdit && (
                   <View style={[styles.infoCard, shadows.sm, { marginTop: spacing.md }]}>
@@ -480,17 +514,6 @@ export default function ClientsScreen() {
                     <Input label={isManager ? "Phone" : "Phone (only the manager can change it)"} value={editPhone} onChangeText={setEditPhone} icon="call-outline" keyboardType="phone-pad" editable={isManager} />
                     <Input label="Email" value={editEmail} onChangeText={setEditEmail} icon="mail-outline" keyboardType="email-address" />
                     <Input label="ID/Passport" value={editIdPassport} onChangeText={setEditIdPassport} icon="card-outline" />
-                    {isManager && (
-                      <TouchableOpacity accessibilityRole="switch" accessibilityState={{ checked: editCredit }} accessibilityLabel="Allow credit"
-                        onPress={() => setEditCredit((v) => !v)}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, marginBottom: spacing.sm, minHeight: 44 }}>
-                        <Ionicons name={editCredit ? 'checkbox' : 'square-outline'} size={22} color={editCredit ? '#D97706' : colors.textTertiary} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ color: colors.text, fontWeight: '600' as any, fontSize: 14 }}>Allow credit</Text>
-                          <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{editCredit ? 'May go below zero: can owe the bureau.' : "Can't go below zero: withdrawals, reversals and voids that would are refused."}</Text>
-                        </View>
-                      </TouchableOpacity>
-                    )}
                     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                       <View style={{ flex: 1 }}><Button title="Save" onPress={handleUpdate} loading={formLoading} icon="checkmark-circle-outline" /></View>
                       <View style={{ flex: 1 }}><Button title="Cancel" onPress={() => setShowEdit(false)} variant="outline" /></View>

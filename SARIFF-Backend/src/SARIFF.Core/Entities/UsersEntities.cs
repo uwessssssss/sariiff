@@ -31,10 +31,14 @@ public class User : BaseEntity
     public decimal OpeningBalanceKES { get; set; } = 0;
     public decimal OpeningBalanceUSD { get; set; } = 0;
 
-    // Clients only: may this client's balance go below zero (a credit client)? Set by the
-    // manager. Off by default: a withdrawal, reversal or void that would leave the client
-    // owing the bureau is refused (owner, 17 Dec 2026).
+    // No longer read (17 Dec 2026 switch, replaced by CreditLimit on 18 Dec). Kept so no
+    // migration has to drop a column.
     public bool AllowCredit { get; set; } = false;
+
+    // Clients only: how much this client may owe the bureau, in the bureau's home currency.
+    // Null = the default (CreditLimits.Default, KES 100,000 or its equivalent); the manager
+    // may set up to CreditLimits.Max (owner, 18 Dec 2026).
+    public decimal? CreditLimit { get; set; }
     
     public int FailedLoginAttempts { get; set; } = 0;
     public DateTime? LockedUntil { get; set; }

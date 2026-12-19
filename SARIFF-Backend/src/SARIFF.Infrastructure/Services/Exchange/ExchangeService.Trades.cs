@@ -651,17 +651,17 @@ public partial class ExchangeService
 
             // A client-account void takes back what the client received. If they have already
             // withdrawn it, the void would leave them owing the bureau while handing back what they
-            // gave, which can be paid out again (audit: KES -12,800 with USD 100 back). Refused,
-            // unless the manager allows this client credit.
+            // gave, which can be paid out again (audit: KES -12,800 with USD 100 back). Refused for
+            // every client, whatever their credit limit (owner, 18 Dec 2026): take it back first.
             if (exchange.ExchangeType == ExchangeType.FromAccount && exchange.ClientId.HasValue)
             {
                 var owner = await _context.Users.FindAsync(exchange.ClientId.Value);
-                if (owner != null && !owner.AllowCredit)
+                if (owner != null)
                 {
                     var holds = await ClientBalanceAsync(companyId, owner, exchange.CurrencyReceived);
                     if (holds < exchange.AmountReceived)
                         return new ApiResponse<bool>(false,
-                            $"{owner.FullName} now holds {exchange.CurrencyReceived} {holds:N2}, less than the {exchange.CurrencyReceived} {exchange.AmountReceived:N2} this void takes back: it was already used. Take it back from the client first, or let the manager allow this client credit.", false);
+                            $"{owner.FullName} now holds {exchange.CurrencyReceived} {holds:N2}, less than the {exchange.CurrencyReceived} {exchange.AmountReceived:N2} this void takes back: it was already used. Take it back from the client first.", false);
                 }
             }
 

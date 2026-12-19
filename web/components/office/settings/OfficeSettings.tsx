@@ -8,6 +8,7 @@ import { CompanyBrandingSection } from "./sections/CompanyBrandingSection";
 import { ExpenseCategoriesSection } from "./sections/ExpenseCategoriesSection";
 import { ClientPasswordManagementSection } from "./sections/ClientPasswordManagementSection";
 import { OfficeInformationSection } from "./sections/OfficeInformationSection";
+import { ManagerApprovalPinSection } from "./sections/ManagerApprovalPinSection";
 import { CategoryModal } from "./sections/CategoryModal";
 import { DeleteModal } from "./sections/DeleteModal";
 import { PasswordModal } from "./sections/PasswordModal";
@@ -110,6 +111,9 @@ export function OfficeSettings({
 
       {/* Client Password Management */}
       <ClientPasswordManagementSection vm={vm} />
+
+      {/* The manager's approval PIN, for taking a client past their credit limit */}
+      <ManagerApprovalPinSection />
 
       {/* Office Information */}
       <OfficeInformationSection vm={vm} />

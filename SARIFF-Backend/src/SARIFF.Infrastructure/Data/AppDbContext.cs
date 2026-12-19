@@ -143,6 +143,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.BalanceUSD).HasPrecision(18, 2);
             e.Property(x => x.OpeningBalanceKES).HasPrecision(18, 2);  // NEW
             e.Property(x => x.OpeningBalanceUSD).HasPrecision(18, 2);  // NEW
+            e.Property(x => x.CreditLimit).HasPrecision(18, 2);         // null = the bureau's default (18 Dec 2026)
             
             e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
             e.HasIndex(x => new { x.CompanyId, x.Role });

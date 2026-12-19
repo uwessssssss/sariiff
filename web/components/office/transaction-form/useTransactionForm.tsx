@@ -1,7 +1,7 @@
 "use client";
 
 import { AccountOption, TransactionFormProps, convertAmount, isAssetAccount } from "./helpers";
-import { AccountType, BankAccountDto, CashAccountDto, ClientDto, CreateTransactionDto, Currency, MpesaAgentDto, PaymentMethod, TransactionType, createTransaction, currencyCode, getBankAccounts, getCashAccounts, getClients, getCompanyCurrencies, getMpesaAgents, newIdempotencyKey, submissionKey, withIdempotencyKey } from "@/lib/api";
+import { AccountType, BankAccountDto, CashAccountDto, ClientDto, CreateTransactionDto, Currency, MpesaAgentDto, PaymentMethod, TransactionType, createTransaction, currencyCode, getBankAccounts, getCashAccounts, getClients, getCompanyCurrencies, getMpesaAgents, isCreditLimitRefusal, type CreditLimitRefusal, newIdempotencyKey, submissionKey, withIdempotencyKey } from "@/lib/api";
 import { Minus, Plus } from "lucide-react";
 import { buildTransactionMessage, fmt } from "@/lib/whatsapp";
 import { checkPinStatus } from "@/components/ui/PinModal";
@@ -424,6 +424,16 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
   // check used to start its own deposit (owner, 7 Dec 2026: eleven identical deposits).
   // A ref, not state: state only updates after a render, so fast taps still got through.
   const busy = useRef(false);
+  // Past a client's credit limit (owner, 18 Dec 2026): the server refuses a cashier with the numbers,
+  // the manager types their approval PIN on this screen, and the same posting is sent again with it.
+  const [creditRefusal, setCreditRefusal] = useState<CreditLimitRefusal | null>(null);
+  const [creditMessage, setCreditMessage] = useState<string | undefined>();
+  const managerPin = useRef<string | undefined>(undefined);
+  const approveCredit = async (pin: string) => {
+    managerPin.current = pin;
+    try { await handleSubmit(); } finally { managerPin.current = undefined; }
+  };
+  const dismissCredit = () => { setCreditRefusal(null); setCreditMessage(undefined); };
   const handleSubmitWithPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy.current) return;
@@ -537,14 +547,22 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
         // recorded today. Today means now; an earlier day is recorded at noon that day (local).
         transactionDate:
           dateValue && dateValue !== localDate() ? new Date(`${dateValue}T12:00:00`).toISOString() : undefined,
+        ...(managerPin.current ? { managerPin: managerPin.current } : {}),
       };
 
       // One key per submission: pressing again after a timeout can't record it twice.
       const result = await withIdempotencyKey(submissionKey(submitSession.current, payload), () => createTransaction(payload));
 
+      if (!result.success && isCreditLimitRefusal(result.data)) {
+        // Not an error to toast: the approval pop-up shows the numbers and asks for the manager's PIN.
+        setCreditRefusal(result.data);
+        setCreditMessage(result.data.managerPinRejected ? result.message : undefined);
+        return;
+      }
       if (!result.success) {
         throw new Error(result.message || "Failed to process transaction");
       }
+      dismissCredit();
       // The key is NOT renewed here: it lives until this form closes, so a late tap with the
       // same details replays this result instead of posting it again.
 
@@ -644,6 +662,10 @@ export function useTransactionForm({ onClose, onSuccess }: TransactionFormProps)
   };
 
   return {
+    creditRefusal,
+    creditMessage,
+    approveCredit,
+    dismissCredit,
     onClose,
     onSuccess,
     submitSession,

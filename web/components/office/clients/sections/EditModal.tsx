@@ -8,6 +8,7 @@ import { clientCurrencyLines } from "../helpers";
 import { toast } from "sonner";
 import { type ClientManagementVM } from "../useClientManagement";
 import { BalanceAlertsPanel } from "./BalanceAlertsPanel";
+import { CreditLimitCard } from "./CreditLimitCard";
 import { confirmAction } from "@/lib/confirm";
 import { useAuth } from "@/providers/AuthProvider";
 import { isCashierRole } from "@/lib/usePinGate";
@@ -18,7 +19,7 @@ const inputClass =
 export function EditModal({ vm }: { vm: ClientManagementVM }) {
   const { allowedCurrencies, editFormData, fetchClients, handleUpdateClient, homeCurrency, isSubmitting, samples, selectedClient, setEditFormData, setSelectedClient, setShowConvertModal, setShowDeleteConfirm, setShowEditModal, showEditModal } = vm;
   const [tab, setTab] = useState<"details" | "alerts">("details");
-  // The login phone and credit are the manager's: a new phone plus a new password hands over the account.
+  // The login phone and the credit limit are the manager's: a new phone plus a new password hands over the account.
   const isManager = !isCashierRole(useAuth().user);
   const open = !!(showEditModal && selectedClient);
   useEffect(() => { if (open) setTab("details"); }, [open, selectedClient?.id]);
@@ -38,11 +39,8 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
     email: selectedClient.email || "",
     idPassport: selectedClient.idPassport || "",
     isActive: selectedClient.isActive !== false,
-    allowCredit: selectedClient.allowCredit === true,
   };
-  // Credit unset in the form means "as it is" (off unless the client has it).
-  const changed = (Object.keys(original) as (keyof typeof original)[]).filter((k) =>
-    k === "allowCredit" ? (editFormData.allowCredit === true) !== original.allowCredit : (editFormData as any)[k] !== original[k]);
+  const changed = (Object.keys(original) as (keyof typeof original)[]).filter((k) => (editFormData as any)[k] !== original[k]);
   const numberChanged = (editFormData.whatsAppNumber || "").trim() !== original.whatsAppNumber;
   const nameMissing = !(editFormData.fullName || "").trim();
   const numberMissing = !(editFormData.whatsAppNumber || "").trim();
@@ -171,23 +169,9 @@ export function EditModal({ vm }: { vm: ClientManagementVM }) {
                     </button>
                   </div>
 
-                  {/* Credit: may the client owe the bureau? Off: a withdrawal, reversal or void that would take them below zero is refused */}
-                  <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">Allow credit</p>
-                      <p className="mt-0.5 text-xs text-slate-600">
-                        {editFormData.allowCredit
-                          ? "This client may go below zero: they can owe the bureau."
-                          : "The balance can't go below zero: a withdrawal, reversal or void that would leave the client owing the bureau is refused."}
-                        {!isManager && " Only the manager can change this."}
-                      </p>
-                    </div>
-                    <button type="button" role="switch" aria-checked={editFormData.allowCredit === true} aria-label="Allow credit" disabled={!isManager}
-                      onClick={() => set("allowCredit", !editFormData.allowCredit)}
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${editFormData.allowCredit ? "bg-amber-600" : "bg-slate-300"}`}>
-                      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editFormData.allowCredit ? "left-[22px]" : "left-0.5"}`} />
-                    </button>
-                  </div>
+                  {/* Credit: what the client owes against their limit; the manager sets the limit in one tap */}
+                  <CreditLimitCard client={selectedClient} homeCurrency={homeCurrency} isManager={isManager}
+                    onSaved={(c) => { setSelectedClient({ ...selectedClient, ...c }); fetchClients(); }} />
 
                   {/* Phone login (one login, several bureaus): the office can cut the link, e.g. a lost phone */}
                   {selectedClient.phoneLoginLinked && (

@@ -8,8 +8,13 @@ import { ClientType } from "./enums";
 export interface ClientDto {
   /** True when the client has linked this account to a phone login (several bureaus, one login). */
   phoneLoginLinked?: boolean;
-  /** The manager allows this client to go below zero (a credit client). Others can't owe the bureau. */
-  allowCredit?: boolean;
+  /** How much the client may owe the bureau, in the home currency (the bureau's default unless the manager set one). */
+  creditLimit?: number;
+  creditLimitIsDefault?: boolean;
+  /** What the client owes now: every balance below zero at today's mid rate, in the home currency. */
+  creditOwed?: number;
+  /** They owe a currency with no rate set, so it isn't counted in creditOwed. */
+  creditUnvalued?: boolean;
   id: string;
   code: string;
   fullName: string;
@@ -60,8 +65,8 @@ export interface UpdateClientDto {
   email?: string;
   idPassport?: string;
   isActive?: boolean;
-  /** Manager only: may the client go below zero? */
-  allowCredit?: boolean;
+  /** Manager only (with the transaction PIN when the bureau has one): the client's credit limit, home currency. */
+  creditLimit?: number;
 }
 // ==============================================
 // Client API Functions

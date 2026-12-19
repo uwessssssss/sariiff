@@ -50,6 +50,13 @@ public class Company : BaseEntity
     public int PinFailedAttempts { get; set; }
     public DateTime? PinFailuresSince { get; set; }
 
+    // The manager's own approval PIN (owner, 18 Dec 2026): typed on a cashier's screen to let one
+    // posting take a client past their credit limit. Set by the manager, never by a cashier or
+    // the super admin, and apart from the transaction PIN that cashiers type every day.
+    public string? ManagerPinHash { get; set; }
+    public int ManagerPinFailedAttempts { get; set; }
+    public DateTime? ManagerPinFailuresSince { get; set; }
+
     /// <summary>
     /// The bureau's home currency: rates are quoted as "base per 1 foreign",
     /// profit is booked in it (mobile money wallets hold their network's currency). KES for Kenyan
