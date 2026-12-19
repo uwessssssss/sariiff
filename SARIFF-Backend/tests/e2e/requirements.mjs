@@ -272,8 +272,8 @@ const { check, done } = reporter("REQUIREMENTS");
       amount, currency: Cur.UGX, counterAmount: null, counterCurrency: null, description: "Stress deposit", notes: null, transactionDate: null, reference: null }, extra);
     const people = [];
     for (let i = 0; i < 21; i++) {
-      const c = await api("POST", "/api/client", UG, { fullName: `Stress Client ${i + 1}`, whatsAppNumber: `+2567019${String(10000 + i).slice(1)}`, email: null, idPassport: null, clientType: 0, password: "Stress#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 });
-      if (c.data?.id) people.push(c.data.id);
+      const c = await api("POST", "/api/client", UG, { fullName: `Stress Client ${i + 1}`, whatsAppNumber: `+2567019${String(100000 + i).slice(1)}`, email: null, idPassport: null, clientType: 0, password: "Stress#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 });
+      if (c.data?.id) people.push(c.data.id); else if (i === 0) check("S7: the stress clients can be made", false, `${c.status} ${c.message}`);
     }
     const tillBefore = (await api("GET", `/api/cash/${till?.id}`, UG)).data?.balance;
     const all = await Promise.all(people.map((id) => deposit(id, 1000)));
