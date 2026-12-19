@@ -1310,8 +1310,15 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<Guid?>("RelatedAccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
                     b.Property<int?>("RelatedAccountType")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("TransactionId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
@@ -1320,7 +1327,11 @@ namespace SARIFF.Infrastructure.Migrations
 
                     b.HasIndex("ExchangeFloatId");
 
+                    b.HasIndex("TransactionId");
+
                     b.HasIndex("CompanyId", "MovementDate");
+
+                    b.HasIndex("CompanyId", "Reference");
 
                     b.ToTable("FloatMovements");
                 });

@@ -125,6 +125,7 @@ jobs:
         run: E2E_STATE="$RUNNER_TEMP/state.json" node SARIFF-Backend/tests/e2e/e2e.mjs http://127.0.0.1:18080 "$RUNNER_TEMP/api.log"
       - name: Accuracy — every operation moves exactly the right money; statements and totals agree
         if: success() || failure()
+        env: { TB_TAMPER_DB: "postgresql://postgres:test@127.0.0.1:5432/sariff_audit" }
         run: node SARIFF-Backend/tests/e2e/accuracy.mjs http://127.0.0.1:18080 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/state.json"
       - name: Documents — the invoice and statement PDFs a user downloads carry the right numbers
         if: success() || failure()
