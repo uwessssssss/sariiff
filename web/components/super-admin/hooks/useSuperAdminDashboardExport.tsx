@@ -7,6 +7,7 @@ import * as api from "@/lib/superadmin-api";
 import { buildCredentialMessage, shareViaWhatsApp } from "@/lib/whatsapp";
 import { localDate } from "@/lib/dates";
 import { toast } from "sonner";
+import { confirmAction } from "@/lib/confirm";
 import { useEffect } from "react";
 import { type useSuperAdminDashboardState } from "./useSuperAdminDashboardState";
 
@@ -32,7 +33,15 @@ export function useSuperAdminDashboardExport(prev: { userName: NonNullable<Super
       toast.error(res.message);
     }
   };
-  const handleRemoveWhitelist = async (id: string) => {
+  // L18: one click used to remove an approved IP with no question asked.
+  const handleRemoveWhitelist = async (id: string, ipAddress?: string) => {
+    const ok = await confirmAction({
+      title: `Remove ${ipAddress || "this IP"} from the approved list?`,
+      message: "If it is the address you are using and others stay on the list, you will be locked out of the super admin area. If it is the last one, the list switches off and any address can reach it.",
+      confirmLabel: "Remove IP",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await api.removeIPFromWhitelist(id);
     if (res.success) {
       toast.success("IP removed from whitelist");

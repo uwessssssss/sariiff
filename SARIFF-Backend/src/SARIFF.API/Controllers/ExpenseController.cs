@@ -51,6 +51,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpDelete("category/{id:guid}")]
+    [Authorize(Policy = "ManagerOnly")]   // L1: removing an expense category is the manager's call
     public async Task<IActionResult> DeleteCategory(Guid id)
     {
         if (!CompanyId.HasValue) return Unauthorized();

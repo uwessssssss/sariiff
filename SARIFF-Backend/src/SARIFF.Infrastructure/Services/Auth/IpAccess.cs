@@ -76,6 +76,32 @@ public static class IpAccess
         return s.AdminAllowed.Count == 0 || s.AdminAllowed.Contains(Normalize(ip));
     }
 
+    public const string AdminRefusal = "The super admin area is limited to approved IP addresses.";
+    public const string AdminCheckFailed = "Sarif couldn't check the approved IP addresses just now. Try again in a minute.";
+    public const string BlockedRefusal = "Access from your network has been blocked. Contact Sarif support.";
+
+    /// <summary>
+    /// The one gate for every request (M11). Super admin traffic is a request to /api/admin, any
+    /// request carrying a super admin token, or a super admin sign-in: the allow-list applies
+    /// to all of it, and if the lists can't be read it is refused (fails closed). Everyone else
+    /// only meets the block list, which fails open so a database hiccup doesn't lock every
+    /// bureau out. Returns the refusal message, or null to let the request through; a read
+    /// error is handed back for the caller to log.
+    /// </summary>
+    public static async Task<(string? Refusal, Exception? Error)> RefusalAsync(AppDbContext db, string? ip, bool superAdminTraffic)
+    {
+        try
+        {
+            if (await BlockedReasonAsync(db, ip) != null) return (BlockedRefusal, null);
+            if (superAdminTraffic && !await AdminAllowedAsync(db, ip)) return (AdminRefusal, null);
+            return (null, null);
+        }
+        catch (Exception ex)
+        {
+            return (superAdminTraffic ? AdminCheckFailed : null, ex);
+        }
+    }
+
     /// <summary>Is the allow-list in force (any active entry)?</summary>
     public static async Task<bool> AllowListActiveAsync(AppDbContext db) =>
         (await LoadAsync(db, DateTime.UtcNow)).AdminAllowed.Count > 0;

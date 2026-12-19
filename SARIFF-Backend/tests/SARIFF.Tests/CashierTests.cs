@@ -42,9 +42,9 @@ public class CashierTests
     {
         var staff = await w.Db.StaffMembers.SingleAsync(x => x.CompanyId == w.Co.Id && x.PhoneNumber == phone);
         const string device = "cashier-device-0123456789abcdef";
-        if (!await w.Db.TrustedDevices.AnyAsync(d => d.UserId == staff.Id && d.DeviceId == device && !d.IsDeleted))
+        if (!await w.Db.TrustedDevices.AnyAsync(d => d.UserId == staff.Id && d.DeviceId == DeviceTrust.Hash(device) && !d.IsDeleted))
         {
-            w.Db.TrustedDevices.Add(new TrustedDevice { UserId = staff.Id, DeviceId = device, Platform = "web", DeviceName = "Counter", TrustedUntil = DateTime.UtcNow.AddDays(30) });
+            w.Db.TrustedDevices.Add(new TrustedDevice { UserId = staff.Id, DeviceId = DeviceTrust.Hash(device), Platform = "web", DeviceName = "Counter", TrustedUntil = DateTime.UtcNow.AddDays(30) });
             await w.Db.SaveChangesAsync();
         }
         var r = await w.SignInAsync(w.Co.Code, phone, CashierPassword, device);

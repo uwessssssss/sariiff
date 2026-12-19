@@ -87,6 +87,15 @@ public partial class AuthService : IAuthService
     {
         _logger.LogInformation("Processing as SUPER ADMIN login");
 
+        // M11: the admin allow-list covers the sign-in itself, not only /api/admin.
+        var (ipRefusal, ipError) = await IpAccess.RefusalAsync(_context, IpAccess.Normalize(ipAddress), superAdminTraffic: true);
+        if (ipError != null) _logger.LogWarning(ipError, "IP access lists unreadable at super admin sign-in");
+        if (ipRefusal != null)
+        {
+            await LogLoginAttempt(null, null, UserRole.SuperAdmin, ipAddress, userAgent, false, "IP not approved");
+            return new ApiResponse<object>(false, ipRefusal, null);
+        }
+
         var superAdmin = await _context.Users
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(u => u.Code == request.Code && 
@@ -126,11 +135,7 @@ public partial class AuthService : IAuthService
         // === DEVICE TRUST CHECK — Skip OTP on trusted devices ===
         if (IsTrustableDeviceId(request.DeviceId))
         {
-            var trustedDevice = await _context.TrustedDevices
-                .FirstOrDefaultAsync(d => d.UserId == superAdmin.Id 
-                    && d.DeviceId == request.DeviceId 
-                    && !d.IsDeleted
-                    && d.TrustedUntil > DateTime.UtcNow);
+            var trustedDevice = await FindTrustedDeviceAsync(superAdmin.Id, request.DeviceId!, activeOnly: true);
 
             if (trustedDevice != null)
             {
@@ -226,11 +231,7 @@ public partial class AuthService : IAuthService
         // === DEVICE TRUST CHECK — Skip OTP on trusted devices ===
         if (IsTrustableDeviceId(request.DeviceId))
         {
-            var trustedDevice = await _context.TrustedDevices
-                .FirstOrDefaultAsync(d => d.UserId == company.Id 
-                    && d.DeviceId == request.DeviceId 
-                    && !d.IsDeleted
-                    && d.TrustedUntil > DateTime.UtcNow);
+            var trustedDevice = await FindTrustedDeviceAsync(company.Id, request.DeviceId!, activeOnly: true);
 
             if (trustedDevice != null)
             {
@@ -313,8 +314,7 @@ public partial class AuthService : IAuthService
 
         if (IsTrustableDeviceId(request.DeviceId))
         {
-            var trusted = await _context.TrustedDevices.FirstOrDefaultAsync(d => d.UserId == staff.Id
-                && d.DeviceId == request.DeviceId && !d.IsDeleted && d.TrustedUntil > DateTime.UtcNow);
+            var trusted = await FindTrustedDeviceAsync(staff.Id, request.DeviceId!, activeOnly: true);
             if (trusted != null)
             {
                 trusted.LastUsedAt = DateTime.UtcNow;
@@ -613,8 +613,7 @@ public partial class AuthService : IAuthService
         // === SAVE TRUSTED DEVICE — Skip OTP next time from this device ===
         if (IsTrustableDeviceId(request.DeviceId) && userId is { } trustedUserId)
         {
-            var existingTrust = await _context.TrustedDevices
-                .FirstOrDefaultAsync(d => d.UserId == trustedUserId && d.DeviceId == request.DeviceId);
+            var existingTrust = await FindTrustedDeviceAsync(trustedUserId, request.DeviceId!, activeOnly: false);
             
             if (existingTrust != null)
             {
@@ -627,7 +626,7 @@ public partial class AuthService : IAuthService
                 _context.TrustedDevices.Add(new TrustedDevice
                 {
                     UserId = userId.Value,
-                    DeviceId = request.DeviceId,
+                    DeviceId = DeviceTrust.Hash(request.DeviceId!),
                     Platform = request.DeviceName?.Contains("android", StringComparison.OrdinalIgnoreCase) == true ? "android"
                              : request.DeviceName?.Contains("ios", StringComparison.OrdinalIgnoreCase) == true ? "ios" : "web",
                     DeviceName = request.DeviceName ?? "Unknown device",
@@ -635,7 +634,7 @@ public partial class AuthService : IAuthService
                 });
             }
             await _context.SaveChangesAsync();
-            _logger.LogInformation("Device trusted for {Name}: {DeviceId}", name, request.DeviceId);
+            _logger.LogInformation("Device trusted for {Name}", name);
         }
 
         var token = GenerateJwtToken(companyId, userId, otp.Role, name, code, staffRole: staffRole);
@@ -796,6 +795,25 @@ public partial class AuthService : IAuthService
     /// "unknown-device", which anyone with the password could send.
     /// </summary>
     private static bool IsTrustableDeviceId(string? deviceId) => deviceId is { Length: >= 16 and <= 200 };
+
+    /// <summary>
+    /// M10: the trusted-device id is a bearer secret (it skips the SMS code), so only its
+    /// hash is stored. Rows written before this change hold the raw id; they still match
+    /// once and are rewritten to the hash on that use.
+    /// </summary>
+    private async Task<TrustedDevice?> FindTrustedDeviceAsync(Guid userId, string rawDeviceId, bool activeOnly)
+    {
+        var hash = DeviceTrust.Hash(rawDeviceId);
+        // An id shaped like a stored hash is never compared raw: someone who read the table
+        // must not be able to send a hash back as if it were the device's id.
+        var legacy = DeviceTrust.IsHashed(rawDeviceId) ? hash : rawDeviceId;
+        var now = DateTime.UtcNow;
+        var device = await _context.TrustedDevices.FirstOrDefaultAsync(d => d.UserId == userId
+            && (d.DeviceId == hash || d.DeviceId == legacy)
+            && (!activeOnly || (!d.IsDeleted && d.TrustedUntil > now)));
+        if (device != null && device.DeviceId != hash) device.DeviceId = hash;
+        return device;
+    }
 
     // OTP rules. The web and mobile login screens describe these to users,
     // so keep their copy in sync if you change them.

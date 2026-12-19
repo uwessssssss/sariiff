@@ -148,9 +148,9 @@ export function SecurityView({ vm }: { vm: SuperAdminDashboardVM }) {
                                       {ip.description || "No description"}
                                     </p>
                                   </div>
-                                  <button aria-label="Delete"
-                                    onClick={() => handleRemoveWhitelist(ip.id)}
-                                    className="rounded-lg p-2 hover:bg-red-50 transition-colors"
+                                  <button aria-label={`Remove ${ip.ipAddress} from the approved list`}
+                                    onClick={() => handleRemoveWhitelist(ip.id, showIp(ip.ipAddress))}
+                                    className="rounded-lg p-3 hover:bg-red-50 transition-colors"
                                   >
                                     <Trash2 className="w-4 h-4 text-red-700" />
                                   </button>

@@ -39,6 +39,7 @@ public class IncomeController : BaseApiController
     }
 
     [HttpDelete("accounts/{id:guid}")]
+    [Authorize(Policy = "ManagerOnly")]   // L1: removing an income account is the manager's call
     public async Task<IActionResult> DeleteAccount(Guid id)
     {
         if (!CompanyId.HasValue) return Unauthorized();

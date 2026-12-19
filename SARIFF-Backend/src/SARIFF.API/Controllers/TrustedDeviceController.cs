@@ -26,7 +26,7 @@ public class TrustedDeviceController : BaseApiController
         if (!UserId.HasValue) return Unauthorized();
         var devices = await _context.TrustedDevices
             .Where(d => d.UserId == UserId.Value && !d.IsDeleted && d.TrustedUntil > DateTime.UtcNow)
-            .Select(d => new { d.Id, d.DeviceId, d.Platform, d.DeviceName, d.LastUsedAt, d.TrustedUntil, d.CreatedAt })
+            .Select(d => new { d.Id, d.Platform, d.DeviceName, d.LastUsedAt, d.TrustedUntil, d.CreatedAt })
             .OrderByDescending(d => d.LastUsedAt)
             .ToListAsync();
         return Ok(new ApiResponse<object>(true, "Trusted devices", devices));
