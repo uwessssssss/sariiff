@@ -30,7 +30,34 @@ public static class SessionAliveCache
 
     public static void Set(Guid principal, string role, bool alive) => Entries[(principal, role)] = (alive, DateTime.UtcNow);
 
-    public static void Invalidate(Guid principal, string role) => Entries.TryRemove((principal, role), out _);
+    // L4: answers for one session (tokens that name their session), kept with whose session it
+    // is, so every place that signs a person out (switching a cashier off, a password change,
+    // "sign out everywhere") clears these too by clearing the person.
+    public const string SessionRole = "session";
+    private static readonly ConcurrentDictionary<Guid, (Guid Principal, string Role, bool Alive, DateTime At)> Sessions = new();
+
+    public static bool TryGetSession(Guid sessionId, out bool alive)
+    {
+        if (Sessions.TryGetValue(sessionId, out var e) && DateTime.UtcNow - e.At < Ttl)
+        {
+            alive = e.Alive;
+            return true;
+        }
+        alive = false;
+        return false;
+    }
+
+    public static void SetSession(Guid sessionId, Guid principal, string role, bool alive) =>
+        Sessions[sessionId] = (principal, role, alive, DateTime.UtcNow);
+
+    /// <summary>Forget a person's answers (and those of each of their sessions), or one session's with <see cref="SessionRole"/>.</summary>
+    public static void Invalidate(Guid principal, string role)
+    {
+        if (role == SessionRole) { Sessions.TryRemove(principal, out _); return; }
+        Entries.TryRemove((principal, role), out _);
+        foreach (var e in Sessions)
+            if (e.Value.Principal == principal && e.Value.Role == role) Sessions.TryRemove(e.Key, out _);
+    }
 }
 
 /// <summary>

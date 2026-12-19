@@ -117,9 +117,11 @@ public class TenantMiddleware
             // ends that device's token even while the person is signed in elsewhere. Tokens from
             // before carry no session id and need any live session of the person, as before.
             Guid? sid = Guid.TryParse(context.User.FindFirst(AuthService.SessionClaim)?.Value, out var parsed) ? parsed : null;
-            var cacheKey = sid ?? principal;
-            var cacheRole = sid.HasValue ? AuthService.SessionCacheRole : roleName;
-            if (!SessionAliveCache.TryGet(cacheKey, cacheRole, out var alive))
+            bool alive;
+            var cached = sid is { } sessionId
+                ? SessionAliveCache.TryGetSession(sessionId, out alive)
+                : SessionAliveCache.TryGet(principal, roleName, out alive);
+            if (!cached)
             {
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -132,7 +134,8 @@ public class TenantMiddleware
                     // the bureau's id as their UserId, and each cashier's carry their own.)
                     x.UserId == principal &&
                     (sid == null || x.Id == sid));
-                SessionAliveCache.Set(cacheKey, cacheRole, alive);
+                if (sid is { } id) SessionAliveCache.SetSession(id, principal, roleName, alive);
+                else SessionAliveCache.Set(principal, roleName, alive);
             }
             if (!alive)
             {

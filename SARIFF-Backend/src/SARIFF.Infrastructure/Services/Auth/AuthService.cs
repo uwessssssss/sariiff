@@ -820,7 +820,7 @@ public partial class AuthService : IAuthService
     public const string SessionClaim = "session_id";
     public const string IssuedClaim = "issued_ms";
     /// <summary>Key the per-session "still signed in?" answers apart from the per-person ones.</summary>
-    public const string SessionCacheRole = "session";
+    public const string SessionCacheRole = SessionAliveCache.SessionRole;
     public const int SessionIdleDays = 7;
     public const int SessionMaxDays = 30;
     /// <summary>Two tabs refreshing with the same token at once is normal; only later reuse is theft.</summary>

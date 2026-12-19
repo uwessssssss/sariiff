@@ -37,6 +37,26 @@ public class TokenLifecycleTests
         Assert.Equal(next.Id.ToString(), new JwtSecurityTokenHandler().ReadJwtToken(r.Data!.AccessToken).Claims.First(c => c.Type == AuthService.SessionClaim).Value);
     }
 
+    [Fact]
+    public void L4_Signing_a_person_out_anywhere_also_clears_each_of_their_sessions_cached_answer()
+    {
+        var cashier = Guid.NewGuid(); var other = Guid.NewGuid();
+        var s1 = Guid.NewGuid(); var s2 = Guid.NewGuid(); var s3 = Guid.NewGuid();
+        SessionAliveCache.SetSession(s1, cashier, "OfficeUser", true);
+        SessionAliveCache.SetSession(s2, cashier, "OfficeUser", true);
+        SessionAliveCache.SetSession(s3, other, "OfficeUser", true);
+
+        // e.g. the manager switches the cashier off (StaffService clears the person)
+        SessionAliveCache.Invalidate(cashier, "OfficeUser");
+
+        Assert.False(SessionAliveCache.TryGetSession(s1, out _));
+        Assert.False(SessionAliveCache.TryGetSession(s2, out _));
+        Assert.True(SessionAliveCache.TryGetSession(s3, out var alive) && alive);
+
+        SessionAliveCache.Invalidate(s3, SessionAliveCache.SessionRole);   // one session alone
+        Assert.False(SessionAliveCache.TryGetSession(s3, out _));
+    }
+
     // ---------------- L5 ----------------
 
     [Fact]
