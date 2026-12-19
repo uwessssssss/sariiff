@@ -165,7 +165,7 @@ export function TransactionsTable({ vm }: { vm: CashAtHandVM }) {
 
               {/* Pagination */}
               {totalTransactionPages > 1 && (
-                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 bg-slate-50">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50">
                   <div className="text-sm text-slate-600">
                     Showing {indexOfFirstTransaction + 1} to{" "}
                     {Math.min(
@@ -209,7 +209,7 @@ export function TransactionsTable({ vm }: { vm: CashAtHandVM }) {
                               onClick={() =>
                                 setTransactionsCurrentPage(pageNum)
                               }
-                              className={`rounded-lg px-4 py-2 border transition-all font-semibold text-sm ${
+                              className={`rounded-lg px-3 sm:px-4 py-2 border transition-all font-semibold text-sm ${
                                 transactionsCurrentPage === pageNum
                                   ? "bg-blue-600 text-white border-blue-600"
                                   : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
