@@ -31,6 +31,31 @@ public partial class TransactionService
         return larger <= 0 ? null : Math.Round(Math.Abs(va - vb) / larger * 100m, 2);
     }
 
+    /// <summary>How long an identical posting with no request key counts as a repeat (S9).</summary>
+    public static readonly TimeSpan RepeatWindow = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// S9 (stress test, 19 Dec 2026): a caller that sends no Idempotency-Key and repeats a deposit
+    /// a second later made two postings. An identical posting by the same person within 10 seconds
+    /// is refused with the first one's code. The apps always send a key, so they never meet this.
+    /// </summary>
+    public static async Task<string?> RepeatRefusalAsync(AppDbContext db, Guid companyId, Guid userId, CreateTransactionDto dto)
+    {
+        var since = DateTime.UtcNow - RepeatWindow;
+        var first = await db.Transactions.AsNoTracking()
+            .Where(t => t.CompanyId == companyId && !t.IsDeleted && t.CreatedByUserId == userId && t.CreatedAt >= since
+                        && t.TransactionType == dto.TransactionType && t.Amount == dto.Amount && t.Currency == dto.Currency
+                        && t.SourceAccountType == dto.SourceAccountType && t.SourceAccountId == dto.SourceAccountId
+                        && t.DestAccountType == dto.DestAccountType && t.DestAccountId == dto.DestAccountId
+                        && t.CounterAmount == dto.CounterAmount && t.CounterCurrency == dto.CounterCurrency)
+            .OrderByDescending(t => t.CreatedAt)
+            .Select(t => new { t.Code, t.CreatedAt })
+            .FirstOrDefaultAsync();
+        if (first == null) return null;
+        var ago = Math.Max(1, (int)(DateTime.UtcNow - first.CreatedAt).TotalSeconds);
+        return $"The same posting ({first.Code}) was made {ago} second{(ago == 1 ? "" : "s")} ago. If this is a second one, send it again in a few seconds, or with an Idempotency-Key.";
+    }
+
     /// <summary>The currency (of two) that has no rate set, for the refusal's wording.</summary>
     private async Task<string> MissingRateAsync(Guid companyId, Currency a, Currency b)
     {

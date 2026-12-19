@@ -22,6 +22,10 @@ public class TransactionController : BaseApiController
     public async Task<IActionResult> Create([FromBody] CreateTransactionDto dto, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
+        // S9: with no request key, an identical posting a moment ago is a repeat, not a second one.
+        if (string.IsNullOrWhiteSpace(Request.Headers["Idempotency-Key"].FirstOrDefault())
+            && await TransactionService.RepeatRefusalAsync(db, CompanyId.Value, UserId.Value, dto) is { } repeat)
+            return Conflict(new ApiResponse<object>(false, repeat, null));
         if (await PinRequiredAsync(db) is { } pinBlock) return pinBlock;
         var approval = await CreditApprovalAsync(db, dto.ManagerPin);
         var result = await _transactionService.CreateAsync(CompanyId.Value, UserId.Value, dto, mayExceedCreditLimit: approval.MayExceed);

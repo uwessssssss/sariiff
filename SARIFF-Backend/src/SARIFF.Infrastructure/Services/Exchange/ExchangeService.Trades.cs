@@ -15,7 +15,10 @@ public partial class ExchangeService
     /// Direction 1 (KesToForeign): client gives KES, bureau SELLS at SellRate.
     /// Rates are KES per 1 unit of the foreign currency. Profit is in KES.
     /// </summary>
-    public async Task<ApiResponse<ExchangeResponseDto>> CreateExchangeAsync(Guid companyId, Guid userId, CreateExchangeDto dto)
+    public Task<ApiResponse<ExchangeResponseDto>> CreateExchangeAsync(Guid companyId, Guid userId, CreateExchangeDto dto)
+        => ConflictRetry.RunAsync(_context, () => CreateExchangeAsyncOnceAsync(companyId, userId, dto));   // S7: retried on a clash
+
+    private async Task<ApiResponse<ExchangeResponseDto>> CreateExchangeAsyncOnceAsync(Guid companyId, Guid userId, CreateExchangeDto dto)
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeResponseDto>(false, dayClosed, null);
         // Country rule: no NEW holdings in a currency the bureau's country doesn't use (UGX in Kenya).
@@ -622,7 +625,10 @@ public partial class ExchangeService
     /// Only Completed exchanges can be voided. Creates reversal audit trail.
     /// Works for any KES ↔ foreign pair (USD, UGX, EUR).
     /// </summary>
-    public async Task<ApiResponse<bool>> VoidExchangeAsync(Guid companyId, Guid userId, Guid exchangeId, string reason)
+    public Task<ApiResponse<bool>> VoidExchangeAsync(Guid companyId, Guid userId, Guid exchangeId, string reason)
+        => ConflictRetry.RunAsync(_context, () => VoidExchangeAsyncOnceAsync(companyId, userId, exchangeId, reason));   // S7: retried on a clash
+
+    private async Task<ApiResponse<bool>> VoidExchangeAsyncOnceAsync(Guid companyId, Guid userId, Guid exchangeId, string reason)
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<bool>(false, dayClosed, false);
         var baseCur = await _context.BaseCurrencyAsync(companyId);

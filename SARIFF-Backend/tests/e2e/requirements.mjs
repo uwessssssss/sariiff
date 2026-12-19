@@ -299,5 +299,32 @@ const { check, done } = reporter("REQUIREMENTS");
     const usage = list((await api("GET", "/api/admin/cashier-seats", SA)).data).find((u) => u.companyId === CO);
     check("Super admin sees the seats: 1 paid, 0 on now, 1 at most this month (what to bill)", usage?.seats === 1 && usage?.active === 0 && usage?.peakThisMonth === 1, JSON.stringify(usage));
   }
+
+  // ---------- stress test S7–S9 (19 Dec 2026)
+  {
+    const deposit = (clientId, amount, extra) => api("POST", "/api/transaction", UG, { transactionType: 1, sourceAccountType: 3, sourceAccountId: clientId, destAccountType: 0, destAccountId: till?.id,
+      amount, currency: Cur.UGX, counterAmount: null, counterCurrency: null, description: "Stress deposit", notes: null, transactionDate: null, reference: null }, extra);
+    const people = [];
+    for (let i = 0; i < 21; i++) {
+      const c = await api("POST", "/api/client", UG, { fullName: `Stress Client ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i]}`, whatsAppNumber: `+2567019${String(100000 + i).slice(1)}`, email: null, idPassport: null, clientType: 0, password: "Stress#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 });
+      if (c.data?.id) people.push(c.data.id); else if (i === 0) check("S7: the stress clients can be made", false, `${c.status} ${c.message}`);
+    }
+    const tillBefore = (await api("GET", `/api/cash/${till?.id}`, UG)).data?.balance;
+    const all = await Promise.all(people.map((id) => deposit(id, 1000)));
+    const refused = all.filter((r) => r.success !== true);
+    check(`S7: ${people.length} deposits into one till at the same moment all go through (the server retries a clash)`, people.length === 21 && refused.length === 0,
+      refused.map((r) => `${r.status} ${r.message}`).join(" | "));
+    const tillAfter = (await api("GET", `/api/cash/${till?.id}`, UG)).data?.balance;
+    check("S7: …and the till went up by exactly UGX 21,000", Math.round((tillAfter - tillBefore) * 100) === 2100000, `${tillBefore} → ${tillAfter}`);
+
+    const key = crypto.randomUUID();
+    const s8a = await deposit(people[0], 700, { "Idempotency-Key": key });
+    const s8b = await deposit(people[0], 7000, { "Idempotency-Key": key });
+    check("S8: the same request key with a different amount is refused, not answered with the first", s8a.success === true && s8b.status === 422 && /different details/.test(s8b.message || ""), `${s8a.message} / ${s8b.status} ${s8b.message}`);
+
+    const s9a = await deposit(people[1], 900, { "Idempotency-Key": "" });
+    const s9b = await deposit(people[1], 900, { "Idempotency-Key": "" });
+    check("S9: with no request key, the identical deposit a moment later is refused as a repeat", s9a.success === true && s9b.status === 409 && /was made \d+ seconds? ago/.test(s9b.message || ""), `${s9a.message} / ${s9b.status} ${s9b.message}`);
+  }
   done();
 })().catch((e) => { check("requirements check crashed", false, e.stack); done(); });

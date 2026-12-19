@@ -22,7 +22,10 @@ public partial class TransactionService
     ///    as a reversal flag (but IsDeleted remains false)
     /// 5. Reversal transaction appears as the next line in the statement
     /// </summary>
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null, bool mayExceedCreditLimit = false)
+    public Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null, bool mayExceedCreditLimit = false)
+        => ConflictRetry.RunAsync(_context, () => DeleteAsyncOnceAsync(companyId, id, userId, dto, clientContext, mayExceedCreditLimit));   // S7: retried on a clash
+
+    private async Task<ApiResponse<bool>> DeleteAsyncOnceAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null, bool mayExceedCreditLimit = false)
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<bool>(false, dayClosed, false);
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
