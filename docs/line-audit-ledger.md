@@ -848,3 +848,63 @@ The per-trade profit itself (average cost, booked on sales) was already right.
   - The phone's "$", "USh" and "€" became the codes.
   - KES now shows cents everywhere. Before, some web screens rounded KES to whole shillings, so a KES 0.40 difference read as "KES 0".
 - **Tests:** screens DW1–DW5 and DP1–DP6, proven to fail on dec2257.
+
+### 19 Dec: trial balance rebuilt (fix list of 18 Dec, TB1–TB7, plus N10, L14, L23, L24)
+The first version could say Balanced over a wrong float, a funding with one side, or an exchange missing a leg. Its "opening balances" and "currency conversion" lines absorbed them.
+- **TB1:** the float starts at 0. A float whose balance its movements don't make is "not explained". Before, its opening was worked out from today's balance, so a wrong float always fitted.
+- **TB2:** every funding, withdrawal and settlement is matched to its bank or till posting.
+  - New ones are matched by id: the new `FloatMovements.TransactionId` column. The purchase rate is kept in `FloatMovements.Rate`, so the bank side must equal Amount × Rate.
+  - Ones from before 19 Dec are matched by account, side and time (within 10 s). Their rate can't be checked, and the check says so.
+  - Missing, deleted or different sides are listed, and so are float postings with no movement.
+- **TB3:** `GET /api/report/trial-balance?asOf=YYYY-MM-DD` gives the balances at the end of that day, Nairobi time.
+  - Postings are filtered by TransactionDate, float movements by MovementDate, and openings by when the account was opened.
+  - A future day is refused.
+  - The checks against what accounts hold run on today's trial balance only.
+- **TB4:** a home-currency trial balance at the valuation rate. Net assets are set against opening balances, exchange profit, currency spread, other income, expenses, revaluation and corrections. These come from the P&L for the books' whole life, with "Not explained" as the balancing line.
+  - **N10:** the P&L's net-worth check now treats a float opened inside the period as opening at 0, so it is no longer "Not available" for a bureau's first month.
+- **TB5:** every completed or voided exchange's float legs are summed by the database, including VOID- and FIX- movements, and set against its own amounts.
+  - A cash exchange must take in what was given and pay out what was received.
+  - A void, or a client-account exchange, must net to 0.
+  - Client-account exchanges from before 16 Dec that still move the float are named together, with "run the correction".
+- **TB6:** each line is one closing balance, debit or credit. Clients are split into "in credit" and "overdrawn", with counts.
+- **TB7:** everything is read in one repeatable-read transaction.
+- **L14:** index (CompanyId, Reference) on FloatMovements, plus one on TransactionId. This is migration 10, `TrialBalanceLinks`: nullable columns and indexes only.
+- **L23:** two tills of one currency are told apart by their code.
+- **L24:** a posting to a client id that isn't this bureau's shows as an unknown account.
+- **Web:**
+  - A day picker, the checks (passed, failed, not run), the home-currency table, and a CSV download (part of TB8; it isn't its own tab yet).
+  - Clients in credit and overdrawn shown with counts.
+- **Phone:** the checks and the home-currency total are shown. The trial balance is at the end of the picked range, so Last month shows the end of last month.
+- **Tests:**
+  - Backend: TB5–TB11, covering the float tamper, a funding short and then deleted, a purchase-rate funding with old-style pairing, as-of, a missing exchange leg, the client split, and the home total tying to the P&L's exchange profit.
+  - e2e on Postgres: every check passes on the seeded books; three database tampers (float +5,000, a funding's bank side −10,000, an exchange's pay-out leg lost) each turn it Not balanced, and it is balanced again once they are put back.
+  - Screens: TBW3–TBW6 and PTB1–PTB3, proven to fail on 88867c9. The upgrade test expects 10 migrations.
+
+### 19 Dec: rate guards (stress test S1; fix list N5, N1, N2, M6, M7, M9)
+- **S1:** a board-rate change of more than 10% from the current rate is refused to a cashier ("needs the manager"). The manager gets it back with `confirmRequired`, and it goes through once they confirm (`confirmLargeMove`). A first rate has nothing to compare with.
+  - Both rate endpoints are covered (`/api/exchange/rate` and `/api/exchangerate`).
+  - Web and phone: pressing Set again with the same rate confirms.
+  - With the board protected, the ±10% custom-rate check on trades is measured against a sane rate again.
+- **N5:** a float purchase rate must be within 10% of the board's mid for that currency, and there must be a board rate to check against.
+- **N1:** a two-currency posting with no rate for one of its currencies is refused ("Set today's rate for EUR first"). Before, the check was skipped.
+- **N2:** while the manager has locked the rate, a cashier's two-currency posting may be at most 2% off. Otherwise the 10% typo guard applies.
+- **M6:** `/api/exchange/reports/profit` is manager-only. The float's profit figures on the exchange screens are left alone: hiding profit from cashiers everywhere is a separate decision.
+- **M7:** a cashier's first rate for a currency now alerts the manager.
+- **M9:** recording an expense, or changing an expense's amount, takes the transaction PIN when the bureau has one, on the server, the web and the phone.
+- **Tests:**
+  - Backend: RG1–RG4.
+  - e2e (requirements.mjs): a cashier's typo is refused, the manager confirms, a purchase rate 99% off is refused, a cashier gets 403 on the profit report, and an expense needs the PIN.
+  - Screens: RGW1, RGW2 and RGP1, proven to fail on bf12e0b.
+
+### 19 Dec: day close and openings (stress test S3–S6)
+- **S4:** a closed day is closed (`DayLock`). Trades, voids, float fundings, withdrawals and settlements, postings, posting deletes and expenses dated into a closed day are refused: "Today was closed at 17:42: its float was counted… The manager can reopen the day."
+  - New `POST /api/exchange/daily/reopen` (manager only). It clears the closing counts and variances and keeps a note of when the day was closed, when it was reopened and what had been counted.
+  - Web and phone: a manager sees "Reopen day" on a closed day; a cashier doesn't.
+- **S5:** the day sheet carries `transfers`: per currency, what went into or out of the float other than by trades (fundings, withdrawals, settlements, corrections; a void and its trade cancel out). Opening + trades in − trades out + transfers in − transfers out = closing. Shown on web and phone.
+- **S6:** a recorded opening count is compared with the float as the day began (`openingKesVariance`, `openingUsdVariance`). A mismatch is in the response message, shown on the sheet, and sent to the manager when a cashier counted it.
+- **S3:** a till's opening balance can't change once the till has postings, because the change rewrote every balance since it opened and the P&L took it as unposted profit or loss. The difference must be posted. Before the first posting it can still be set.
+- **Tests:**
+  - Backend: DC1–DC4.
+  - e2e (accuracy.mjs): a trade after the close is refused, the manager reopens, the sheet adds up, and trades go through again.
+  - Screens: DCW1, DCW2 and DCP1–DCP3, proven to fail on bf12e0b.
+- **Not covered:** other-currency rows (UGX, EUR…) have no opening variance yet, and editing a bank's or wallet's opening was already refused.

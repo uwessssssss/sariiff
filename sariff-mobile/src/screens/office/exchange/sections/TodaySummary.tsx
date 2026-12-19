@@ -1,10 +1,13 @@
-import { Animated, Text, View } from "react-native";
-import { Currency, formatCurrency } from "../../../../types";
+import { Animated, Text, TouchableOpacity, View } from "react-native";
+import { useAuth } from "../../../../hooks/useAuth";
+import { Currency, currencyCode, formatCurrency, formatSigned } from "../../../../types";
 import { borderRadius, colors, fontSize, fontWeight, shadows, spacing } from "../../../../theme";
 import { type ExchangeScreenVM } from "../useExchangeScreen";
 
 export function TodaySummary({ vm }: { vm: ExchangeScreenVM }) {
   const { base, baseCode, makeAnim, todaySummary } = vm;
+  const auth = useAuth();
+  const isManager = auth?.user?.staffRole !== "Cashier";
   return (
     <>
       {todaySummary && (
@@ -164,6 +167,25 @@ export function TodaySummary({ vm }: { vm: ExchangeScreenVM }) {
                   })}
                 </Text>
               </View>
+            ) : null}
+            {/* S6: the opening count against the float as the day began */}
+            {[[base, todaySummary.openingKesVariance], [Currency.USD, todaySummary.openingUsdVariance]].map(([cur, off]: any) =>
+              off != null && off !== 0 ? (
+                <Text key={String(cur)} style={{ fontSize: fontSize.xs, color: colors.warning, marginTop: spacing.xs }}>
+                  ⚠️ Opening count {off > 0 ? "over" : "short"}: {formatSigned(off, cur)}
+                </Text>
+              ) : null)}
+            {/* S5: fundings, withdrawals and settlements, so opening + trades + these = closing */}
+            {(todaySummary.transfers || []).map((t: any) => (
+              <Text key={t.currency} style={{ fontSize: fontSize.xs, color: colors.textSecondary, marginTop: spacing.xs }}>
+                {currencyCode(t.currency)} into the float {formatCurrency(t.in, t.currency)} · out {formatCurrency(t.out, t.currency)} (fundings, withdrawals)
+              </Text>
+            ))}
+            {todaySummary.isClosed && isManager ? (
+              <TouchableOpacity accessibilityRole="button" onPress={vm.handleReopenDay}
+                style={{ marginTop: spacing.sm, minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.border }}>
+                <Text style={{ color: colors.text, fontSize: fontSize.sm, fontWeight: fontWeight.semibold }}>Reopen day</Text>
+              </TouchableOpacity>
             ) : null}
           </View>
         </Animated.View>

@@ -287,6 +287,40 @@ jobs:
           mkdir -p "$RUNNER_TEMP/before13" && git archive FETCH_HEAD web sariff-mobile/src | tar -x -C "$RUNNER_TEMP/before13"
           node SARIFF-Backend/tests/screens/design-web.test.js "$RUNNER_TEMP/before13/web" "$PWD/web" --expect-fail
           TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/design-phone.test.js "$RUNNER_TEMP/before13/sariff-mobile/src" "$PWD/web" --expect-fail
+      - name: Screen tests, 19 Dec trial balance rebuild (every one must pass)
+        if: success() || failure()
+        run: |
+          node SARIFF-Backend/tests/screens/trial-balance-2-web.test.js "$PWD/web"
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/trial-balance-phone.test.js "$PWD/sariff-mobile/src" "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin 88867c93e0da7de5c32bef655de51601c2d1ce05
+          mkdir -p "$RUNNER_TEMP/before14" && git archive FETCH_HEAD web sariff-mobile/src | tar -x -C "$RUNNER_TEMP/before14"
+          node SARIFF-Backend/tests/screens/trial-balance-2-web.test.js "$RUNNER_TEMP/before14/web" "$PWD/web" --expect-fail
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/trial-balance-phone.test.js "$RUNNER_TEMP/before14/sariff-mobile/src" "$PWD/web" --expect-fail
+      - name: Screen tests, 19 Dec rate guards (every one must pass)
+        if: success() || failure()
+        run: |
+          node SARIFF-Backend/tests/screens/rate-guards-web.test.js "$PWD/web"
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/rate-guards-phone.test.js "$PWD/sariff-mobile/src" "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin bf12e0bf10723abd761d442af17664804ffd4ff5
+          mkdir -p "$RUNNER_TEMP/before15" && git archive FETCH_HEAD web sariff-mobile/src | tar -x -C "$RUNNER_TEMP/before15"
+          node SARIFF-Backend/tests/screens/rate-guards-web.test.js "$RUNNER_TEMP/before15/web" "$PWD/web" --expect-fail
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/rate-guards-phone.test.js "$RUNNER_TEMP/before15/sariff-mobile/src" "$PWD/web" --expect-fail
+      - name: Screen tests, 19 Dec day close and openings (every one must pass)
+        if: success() || failure()
+        run: |
+          node SARIFF-Backend/tests/screens/day-close-web.test.js "$PWD/web"
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/day-close-phone.test.js "$PWD/sariff-mobile/src" "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          node SARIFF-Backend/tests/screens/day-close-web.test.js "$RUNNER_TEMP/before15/web" "$PWD/web" --expect-fail
+          TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/day-close-phone.test.js "$RUNNER_TEMP/before15/sariff-mobile/src" "$PWD/web" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04

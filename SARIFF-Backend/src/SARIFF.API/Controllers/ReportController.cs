@@ -26,15 +26,16 @@ public class ReportController : BaseApiController
     }
 
     /// <summary>
-    /// The trial balance now: every posting's two sides per currency (debits must equal credits)
-    /// and every account against its opening and postings. Managers only, like the P&amp;L.
+    /// The trial balance at the end of a day: closing balances per currency (debits must equal
+    /// credits), the home-currency total, and checks on today's books. Managers only, like the P&amp;L.
     /// </summary>
     [HttpGet("trial-balance")]
     [Authorize(Policy = "ManagerOnly")]
-    public async Task<IActionResult> GetTrialBalance()
+    public async Task<IActionResult> GetTrialBalance([FromQuery] DateTime? asOf = null)
     {
         if (!CompanyId.HasValue) return Unauthorized();
-        var result = await _trialBalance.GetAsync(CompanyId.Value);
+        // asOf: a bureau-local day (YYYY-MM-DD); the balances are at its end (audit TB3). Omitted: today.
+        var result = await _trialBalance.GetAsync(CompanyId.Value, asOf?.Date);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

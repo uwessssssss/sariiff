@@ -266,6 +266,7 @@ export function useExchangeScreenState() {
       },
     ],
   });
+  const [rateToConfirm, setRateToConfirm] = useState<string | null>(null);
   const handleSetRate = async () => {
     if (!buyRate || !sellRate) {
       Toast.show({ type: "error", text1: "Enter both rates" });
@@ -273,11 +274,21 @@ export function useExchangeScreenState() {
     }
     if (anyBadAmount(buyRate, sellRate) || !(parseAmount(buyRate) > 0) || !(parseAmount(sellRate) > 0)) { Toast.show({ type: "error", text1: "Amount not understood", text2: "Type digits only, e.g. 1500 or 1,500.50" }); return; }
     setFormLoading(true);
+    // S1: a move of more than 10% is refused once; the manager confirms it by pressing again.
+    const key = `${rateCurrency}:${parseAmount(buyRate)}/${parseAmount(sellRate)}`;
     const res = await api.setExchangeRate(
       parseAmount(buyRate),
       parseAmount(sellRate),
       rateCurrency,
+      rateToConfirm === key,
     );
+    if (!res.success && (res.data as any)?.confirmRequired) {
+      setRateToConfirm(key);
+      Toast.show({ type: "info", text1: "Check the rate", text2: `${res.message} Press Set again to confirm.` });
+      setFormLoading(false);
+      return;
+    }
+    setRateToConfirm(null);
     if (res.success) {
       Toast.show({ type: "success", text1: `${currencyCode(rateCurrency)} rate updated` });
       setModal("none");
@@ -529,6 +540,13 @@ export function useExchangeScreenState() {
  // 0=Cash, 1=FromAccount
   const [floatPurchaseRate, setFloatPurchaseRate] = useState("");
 
+  // S4: a closed day refuses trades, fundings and postings; the manager can reopen it.
+  const handleReopenDay = async () => {
+    const res = await api.reopenDay();
+    if (res.success) { Toast.show({ type: "success", text1: "Day reopened" }); load(); }
+    else Toast.show({ type: "error", text1: "Couldn't reopen", text2: res.message });
+  };
+
   return {
     submitSession,
     renewExchangeKey,
@@ -636,6 +654,7 @@ export function useExchangeScreenState() {
     onRefresh,
     makeAnim,
     handleSetRate,
+    handleReopenDay,
     handleExchangeWithPin,
     handlePinDigit,
     handlePinKeyPress,

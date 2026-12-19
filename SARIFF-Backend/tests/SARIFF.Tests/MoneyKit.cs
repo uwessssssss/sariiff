@@ -75,6 +75,18 @@ public sealed class Bureau
     public ExchangeService Exchange() => new(Db, new SystemLogService(Db, NullLogger<SystemLogService>.Instance));
 
     /// <summary>A rate for one foreign currency, active now (base per 1 foreign).</summary>
+    /// <summary>Everyday rates for the bureau's home currency, so two-currency postings have a rate
+    /// to be checked against (fix list N1, 19 Dec 2026: with no rate they are refused).</summary>
+    public async Task TestRatesAsync()
+    {
+        var home = Company.BaseCurrency;
+        var rates = home == Currency.UGX
+            ? new[] { (Currency.KES, 27.5m, 28.5m), (Currency.USD, 3650m, 3700m), (Currency.EUR, 3950m, 4050m) }
+            : new[] { (Currency.USD, 128m, 132m), (Currency.EUR, 138m, 142m) };
+        foreach (var (c, buy, sell) in rates)
+            if (!Db.ExchangeRates.Any(r => r.CompanyId == Co && r.ForeignCurrency == c && r.IsActive)) await RateAsync(c, buy, sell);
+    }
+
     public async Task<ExchangeRate> RateAsync(Currency foreign, decimal buy, decimal sell)
     {
         var r = new ExchangeRate { CompanyId = Co, ForeignCurrency = foreign, BuyRate = buy, SellRate = sell, EffectiveFrom = DateTime.UtcNow.AddMinutes(-5), IsActive = true };

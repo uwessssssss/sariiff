@@ -31,6 +31,25 @@ public partial class TransactionService
         return larger <= 0 ? null : Math.Round(Math.Abs(va - vb) / larger * 100m, 2);
     }
 
+    /// <summary>The currency (of two) that has no rate set, for the refusal's wording.</summary>
+    private async Task<string> MissingRateAsync(Guid companyId, Currency a, Currency b)
+    {
+        var home = await _context.BaseCurrencyAsync(companyId);
+        foreach (var c in new[] { a, b })
+            if (c != home && !await _context.ExchangeRates.AsNoTracking().AnyAsync(x => x.CompanyId == companyId && x.IsActive && !x.IsDeleted
+                                                                                    && x.ForeignCurrency == c && x.BuyRate > 0 && x.SellRate > 0))
+                return CurrencyInfo.Code(c);
+        return $"{CurrencyInfo.Code(a)} and {CurrencyInfo.Code(b)}";
+    }
+
+    /// <summary>True for a cashier (not the bureau's own login) while the manager has locked the rate.</summary>
+    private async Task<bool> CashierUnderRateLockAsync(Guid companyId, Guid userId)
+    {
+        if (userId == companyId) return false;
+        if (!await _context.Companies.AsNoTracking().AnyAsync(c => c.Id == companyId && c.IsRateLocked)) return false;
+        return await _context.StaffMembers.IgnoreQueryFilters().AsNoTracking().AnyAsync(s => s.Id == userId && s.CompanyId == companyId);
+    }
+
     /// <summary>
     /// One unit of <paramref name="c"/> in the home currency at the bureau's mid rate now
     /// ((buy + sell) / 2); 1 for the home currency; null when no rate is set for it.

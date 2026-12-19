@@ -25,6 +25,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeFloatDto>> FundFloatAsync(Guid companyId, Guid userId, FundFloatDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         // Country rule: no NEW holdings in a currency the bureau's country doesn't use (UGX in Kenya).
         var currencyBlock = await _context.CurrencyNotAllowedAsync(companyId, dto.Currency);
         if (currencyBlock != null)
@@ -115,12 +116,13 @@ public partial class ExchangeService
             }
             float_.UpdatedAt = DateTime.UtcNow;
 
-            _context.FloatMovements.Add(new FloatMovement
+            var fundMove = new FloatMovement
             {
                 CompanyId = companyId,
                 ExchangeFloatId = float_.Id,
                 MovementDate = DateTime.UtcNow,
                 MovementType = FloatMovementType.Fund,
+                Rate = dto.PurchaseRate,
                 Currency = dto.Currency,
                 Amount = dto.Amount,
                 BalanceBefore = balanceBefore,
@@ -129,12 +131,14 @@ public partial class ExchangeService
                 RelatedAccountId = dto.SourceAccountId,
                 Notes = dto.Notes ?? $"Float funding from {dto.SourceType}",
                 CreatedByUserId = userId
-            });
+            };
+            _context.FloatMovements.Add(fundMove);
 
-            await CreateFloatTransactionAsync(companyId, userId, dto.SourceType, dto.SourceAccountId,
+            // The two sides name each other (audit TB2): the trial balance matches them by id.
+            fundMove.TransactionId = (await CreateFloatTransactionAsync(companyId, userId, dto.SourceType, dto.SourceAccountId,
                 TransactionType.Credit, deductAmount, sourceCurrency,
                 sourceBalance, sourceBalance - deductAmount,
-                $"Transfer to Exchange Float - {dto.Currency} {dto.Amount:N2}", dto.Notes);
+                $"Transfer to Exchange Float - {dto.Currency} {dto.Amount:N2}", dto.Notes)).Id;
 
             await _context.SaveChangesAsync();
             await dbTransaction.CommitAsync();
@@ -163,6 +167,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeFloatDto>> WithdrawFloatAsync(Guid companyId, Guid userId, WithdrawFloatDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Withdrawal amount");
         if (!amountCheck.IsValid)
@@ -206,7 +211,7 @@ public partial class ExchangeService
             var destBalanceBefore = await GetAccountBalanceAsync(companyId, dto.DestinationType, dto.DestinationAccountId);
             await UpdateAccountBalanceAsync(companyId, dto.DestinationType, dto.DestinationAccountId, dto.Amount);
 
-            _context.FloatMovements.Add(new FloatMovement
+            var linkMove = new FloatMovement
             {
                 CompanyId = companyId,
                 ExchangeFloatId = float_.Id,
@@ -220,12 +225,13 @@ public partial class ExchangeService
                 RelatedAccountId = dto.DestinationAccountId,
                 Notes = dto.Notes ?? $"Float withdrawal to {dto.DestinationType}",
                 CreatedByUserId = userId
-            });
+            };
+            _context.FloatMovements.Add(linkMove);
 
-            await CreateFloatTransactionAsync(companyId, userId, dto.DestinationType, dto.DestinationAccountId,
+            linkMove.TransactionId = (await CreateFloatTransactionAsync(companyId, userId, dto.DestinationType, dto.DestinationAccountId,
                 TransactionType.Debit, dto.Amount, dto.Currency,
                 destBalanceBefore, destBalanceBefore + dto.Amount,
-                $"Transfer from Exchange Float - {dto.Currency} {dto.Amount:N2}", dto.Notes);
+                $"Transfer from Exchange Float - {dto.Currency} {dto.Amount:N2}", dto.Notes)).Id;
 
             await _context.SaveChangesAsync();
             await dbTransaction.CommitAsync();
@@ -255,6 +261,7 @@ public partial class ExchangeService
     /// </summary>
     public async Task<ApiResponse<ExchangeFloatDto>> SettleProfitAsync(Guid companyId, Guid userId, SettleProfitDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Settlement amount");
         if (!amountCheck.IsValid)
@@ -317,7 +324,7 @@ public partial class ExchangeService
             await UpdateAccountBalanceAsync(companyId, dto.DestinationType, dto.DestinationAccountId, dto.Amount);
 
             // Record float movement
-            _context.FloatMovements.Add(new FloatMovement
+            var linkMove = new FloatMovement
             {
                 CompanyId = companyId,
                 ExchangeFloatId = float_.Id,
@@ -331,13 +338,14 @@ public partial class ExchangeService
                 RelatedAccountId = dto.DestinationAccountId,
                 Notes = dto.Notes ?? $"Profit settlement: {dto.Currency} {dto.Amount:N2}",
                 CreatedByUserId = userId
-            });
+            };
+            _context.FloatMovements.Add(linkMove);
 
             // Create transaction record for destination account
-            await CreateFloatTransactionAsync(companyId, userId, dto.DestinationType, dto.DestinationAccountId,
+            linkMove.TransactionId = (await CreateFloatTransactionAsync(companyId, userId, dto.DestinationType, dto.DestinationAccountId,
                 TransactionType.Debit, dto.Amount, dto.Currency,
                 destBalanceBefore, destBalanceBefore + dto.Amount,
-                $"Exchange profit settlement - {dto.Currency} {dto.Amount:N2}", dto.Notes);
+                $"Exchange profit settlement - {dto.Currency} {dto.Amount:N2}", dto.Notes)).Id;
 
             await _context.SaveChangesAsync();
             await dbTransaction.CommitAsync();

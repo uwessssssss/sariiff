@@ -24,6 +24,7 @@ public partial class TransactionService
     /// </summary>
     public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, DeleteTransactionDto dto, Guid? clientContext = null, bool mayExceedCreditLimit = false)
     {
+        if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<bool>(false, dayClosed, false);
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
         
         try

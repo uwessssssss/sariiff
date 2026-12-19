@@ -12,8 +12,8 @@ using SARIFF.Infrastructure.Data;
 namespace SARIFF.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261218130000_CreditLimits")]
-    partial class CreditLimits
+    [Migration("20261219120000_TrialBalanceLinks")]
+    partial class TrialBalanceLinks
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -602,15 +602,6 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<string>("LogoUrl")
                         .HasColumnType("text");
 
-                    b.Property<int>("ManagerPinFailedAttempts")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("ManagerPinFailuresSince")
-                        .HasColumnType("timestamp without time zone");
-
-                    b.Property<string>("ManagerPinHash")
-                        .HasColumnType("text");
-
                     b.Property<decimal>("MonthlyFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -1132,11 +1123,11 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<int>("ProfitCurrency")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("ProfitInFloat")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("ProfitCurrency")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1322,8 +1313,15 @@ namespace SARIFF.Infrastructure.Migrations
                     b.Property<Guid?>("RelatedAccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
                     b.Property<int?>("RelatedAccountType")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("TransactionId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
@@ -1332,7 +1330,11 @@ namespace SARIFF.Infrastructure.Migrations
 
                     b.HasIndex("ExchangeFloatId");
 
+                    b.HasIndex("TransactionId");
+
                     b.HasIndex("CompanyId", "MovementDate");
+
+                    b.HasIndex("CompanyId", "Reference");
 
                     b.ToTable("FloatMovements");
                 });
@@ -2482,10 +2484,6 @@ namespace SARIFF.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone");
-
-                    b.Property<decimal?>("CreditLimit")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Email")
                         .HasColumnType("text");

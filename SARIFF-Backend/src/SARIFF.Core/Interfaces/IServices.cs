@@ -167,6 +167,8 @@ public interface IExchangeService
     Task<ApiResponse<DailySummaryDto>> GetTodaySummaryAsync(Guid companyId);
     Task<ApiResponse<DailySummaryDto>> RecordOpeningFloatAsync(Guid companyId, Guid userId, OpeningFloatDto dto);
     Task<ApiResponse<DailySummaryDto>> RecordClosingFloatAsync(Guid companyId, Guid userId, ClosingFloatDto dto);
+    /// <summary>The manager reopens today after it was closed (S4): its counts are cleared.</summary>
+    Task<ApiResponse<DailySummaryDto>> ReopenDayAsync(Guid companyId, Guid userId);
     Task<ApiResponse<List<DailySummaryDto>>> GetDailySummariesAsync(Guid companyId, DateTime from, DateTime to);
     
     // Reports

@@ -121,6 +121,15 @@ const { check, done } = reporter("REQUIREMENTS");
     check("The till got UGX 1,000", (await tillBal()) === b0 + 1000, `before ${b0}, after ${await tillBal()}`);
     const again = await income(1000);
     check("One PIN approves one posting: the next income asks again", again.success === false && /PIN/i.test(again.message || ""), `${again.status} ${again.message}`);
+    // M9 (fix list, 18 Dec 2026): an expense pays money out, so it takes the PIN too.
+    const cat = (await api("POST", "/api/expense/category", UG, { name: `PIN test expense ${Date.now()}` })).data?.id;
+    const expense = () => api("POST", "/api/expense", UG, { categoryId: cat, description: "PIN test", vendorPayee: null, amount: 700, currency: Cur.UGX,
+      paymentMethod: 0, paymentAccountType: 0, paymentAccountId: till?.id, reference: null, expenseDate: new Date().toISOString() });
+    const expNoPin = await expense();
+    check("M9: PIN on: an expense without the PIN is refused", expNoPin.success === false && /PIN/i.test(expNoPin.message || ""), `${expNoPin.status} ${expNoPin.message}`);
+    await api("POST", "/api/transaction-pin/verify", UG, { pin: "4821" });
+    const expOk = await expense();
+    check("M9: …and recorded after the right PIN", expOk.success === true, `${expOk.status} ${expOk.message}`);
     const bad = await api("POST", "/api/transaction-pin/verify", UG, { pin: "4821" });
     const formError = await api("POST", "/api/income", UG, { incomeAccountId: acct, destAccountType: 0, destAccountId: till?.id, currency: Cur.UGX, amount: 0 });
     const retry = await income(500);
@@ -192,6 +201,24 @@ const { check, done } = reporter("REQUIREMENTS");
     check("…and so is her own rate on a trade while the rate is locked", lockedCustom.success === false && /locked/i.test(lockedCustom.message || ""), lockedCustom.message);
     await api("PUT", "/api/staff/rate-lock", UG, { locked: false });
     await api("POST", "/api/exchange/rate", UG, { buyRate: 3650, sellRate: 3700, foreignCurrency: Cur.USD });   // back for the suites after this
+
+    // ---------- rate guards (19 Dec 2026: stress test S1, fix list N5, N1, M6, M9)
+    const typo = await api("POST", "/api/exchange/rate", CA, { buyRate: 36500, sellRate: 37000, foreignCurrency: Cur.USD });
+    check("S1: a cashier's rate typo (36500/37000 for 3650/3700) is refused", typo.success === false && /needs the manager/.test(typo.message || ""), typo.message);
+    const fine = await api("POST", "/api/exchange/rate", CA, { buyRate: 3660, sellRate: 3710, foreignCurrency: Cur.USD });
+    check("S1: …an ordinary move goes through", fine.success === true, fine.message);
+    const mgrTypo = await api("POST", "/api/exchange/rate", UG, { buyRate: 4500, sellRate: 4560, foreignCurrency: Cur.USD });
+    check("S1: the manager's 23% move asks to be confirmed", mgrTypo.success === false && mgrTypo.data?.confirmRequired === true, JSON.stringify(mgrTypo));
+    const mgrSure = await api("POST", "/api/exchange/rate", UG, { buyRate: 4500, sellRate: 4560, foreignCurrency: Cur.USD, confirmLargeMove: true });
+    check("S1: …and goes through once confirmed", mgrSure.success === true, mgrSure.message);
+    await api("POST", "/api/exchange/rate", UG, { buyRate: 3650, sellRate: 3700, foreignCurrency: Cur.USD, confirmLargeMove: true });   // back
+    const bankForFund = list((await api("GET", "/api/bank", UG)).data).find((x) => x.currency === Cur.UGX);
+    const badBuy = await api("POST", "/api/exchange/float/fund", UG, { currency: Cur.USD, amount: 10, sourceType: 1, sourceAccountId: bankForFund?.id, purchaseRate: 36.5, notes: null });
+    check("N5: a float purchase rate 99% off the mid is refused", badBuy.success === false && /away from the USD mid/.test(badBuy.message || ""), badBuy.message);
+    const fairBuy = await api("POST", "/api/exchange/float/fund", UG, { currency: Cur.USD, amount: 10, sourceType: 1, sourceAccountId: bankForFund?.id, purchaseRate: 3670, notes: null });
+    check("N5: …a purchase rate near the mid is taken", fairBuy.success === true, fairBuy.message);
+    const profitPeek = await api("GET", "/api/exchange/reports/profit?from=2026-01-01&to=2026-12-31", CA);
+    check("M6: a cashier can't read the profit report", profitPeek.status === 403, String(profitPeek.status));
 
     // ---------- money guards (audit of 16 Dec 2026; owner's decisions of 17 Dec)
     const tillBefore = (await api("GET", `/api/cash/${till?.id}`, UG)).data;

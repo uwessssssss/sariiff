@@ -128,6 +128,7 @@ public class ExpenseService : IExpenseService
     /// </summary>
     public async Task<ApiResponse<ExpenseResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateExpenseDto dto)
     {
+        if (await DayLock.RefusalAsync(_context, companyId, dto.ExpenseDate) is { } dayClosed) return new ApiResponse<ExpenseResponseDto>(false, dayClosed, null);
         // Input validation
         var validationError = ValidationHelper.FirstError(
             ValidationHelper.ValidateAmount(dto.Amount, "Expense amount"),

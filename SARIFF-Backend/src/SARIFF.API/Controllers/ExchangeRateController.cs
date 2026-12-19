@@ -29,6 +29,9 @@ public class ExchangeRateController : BaseApiController
             return BadRequest(new ApiResponse<object>(false, locked, null));
         var foreign = dto.ForeignCurrency ?? Currency.USD;
         var before = await alerts.CurrentRateAsync(CompanyId.Value, foreign);
+        if (await alerts.RateMoveRefusalAsync(CompanyId.Value, UserId.Value, foreign, before, dto.BuyRate, dto.SellRate, dto.ConfirmLargeMove) is { } refused)
+            return BadRequest(new ApiResponse<object>(false, refused.Message,
+                refused.CanConfirm ? new ManagerAlerts.ConfirmNeeded(true, ManagerAlerts.MovePercent(before!.Value, dto.BuyRate, dto.SellRate)) : null));
         var result = await _exchangeService.SetRateAsync(CompanyId.Value, UserId.Value, dto);
         if (result.Success) await alerts.RateChangedAsync(CompanyId.Value, UserId.Value, foreign, before, dto.BuyRate, dto.SellRate);
         return result.Success ? Ok(result) : BadRequest(result);

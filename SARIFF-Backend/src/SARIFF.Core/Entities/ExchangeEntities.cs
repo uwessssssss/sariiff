@@ -112,6 +112,12 @@ public class FloatMovement : BaseEntity
     public Guid? RelatedAccountId { get; set; }
     public string? Notes { get; set; }
     public Guid CreatedByUserId { get; set; }
+    /// <summary>The bank or till posting on the other side of a funding, withdrawal or profit
+    /// settlement (audit TB2, 19 Dec 2026). Null on trades, and on movements made before then.</summary>
+    public Guid? TransactionId { get; set; }
+    /// <summary>A funding bought with home money: the purchase rate, so the trial balance can check
+    /// the bank or till paid Amount × Rate.</summary>
+    public decimal? Rate { get; set; }
 }
 
 /// <summary>

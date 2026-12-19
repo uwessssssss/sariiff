@@ -186,6 +186,7 @@ public class TransactionPostingTests
     public async Task A_dollar_deposit_paid_in_shillings_moves_each_side_in_its_own_currency()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         var r = await b.Transactions().CreateAsync(b.Co, b.UserId,
             Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id, 100, Currency.USD,
                 counterAmount: 13_000, counterCurrency: Currency.KES, rate: 130));
@@ -373,6 +374,7 @@ public class TransactionReversalTests
     public async Task A_forex_posting_reverses_each_side_in_its_own_currency()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         var t = (await b.Transactions().CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Client, b.Amina.Id, AccountType.Cash, b.Cash.Id,
             100, Currency.USD, counterAmount: 13_000, counterCurrency: Currency.KES))).Data!;
         var r = await b.Transactions().DeleteAsync(b.Co, t.Id, b.UserId, Why, b.Amina.Id);
@@ -508,6 +510,7 @@ public class TransactionQueryTests
     public async Task Todays_totals_count_till_legs_in_their_own_currency()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         b.Bank.Balance = 1_000; await b.Db.SaveChangesAsync();
         var svc = b.Transactions();
         await svc.CreateAsync(b.Co, b.UserId, Posting(TransactionType.Credit, AccountType.Bank, b.Bank.Id, AccountType.Cash, b.Cash.Id, 300));          // till ⇄ till: in and out

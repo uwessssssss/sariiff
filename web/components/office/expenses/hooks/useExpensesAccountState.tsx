@@ -6,6 +6,7 @@ import { localDate } from "@/lib/dates";
 import { toast } from "sonner";
 import { useAllowedCurrencies, useBaseCurrency } from "@/lib/useBaseCurrency";
 import { useCallback, useState } from "react";
+import { usePinGate } from "@/lib/usePinGate";
 
 /** ExpensesAccount: state (part 1 of 2 of useExpensesAccount). */
 export function useExpensesAccountState() {
@@ -253,6 +254,7 @@ export function useExpensesAccountState() {
   // CRUD Handlers
   // ==============================================
 
+  const { gate, modal: pinModal } = usePinGate();
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
@@ -264,6 +266,10 @@ export function useExpensesAccountState() {
       toast.error("Please fill in all required fields");
       return;
     }
+    // M9 (fix list, 18 Dec 2026): an expense pays money out, so it takes the PIN when the bureau has one.
+    await gate(() => { void submitCreate(); });
+  };
+  const submitCreate = async () => {
     setIsSubmitting(true);
     try {
       const createDto: CreateExpenseDto = {
@@ -321,6 +327,12 @@ export function useExpensesAccountState() {
       toast.error("Please fill in all required fields");
       return;
     }
+    // M9: a new amount moves money like a new expense, so it takes the PIN; other edits don't.
+    if (editFormData.amount !== selectedExpense.amount) await gate(() => { void submitUpdate(); });
+    else await submitUpdate();
+  };
+  const submitUpdate = async () => {
+    if (!selectedExpense) return;
     setIsSubmitting(true);
     try {
       const updateDto: UpdateExpenseDto = {
@@ -432,6 +444,7 @@ export function useExpensesAccountState() {
     handleRefresh,
     getAvailableAccounts,
     handleCreateExpense,
+    pinModal,
     handleUpdateExpense,
     handleDeleteExpense,
   };

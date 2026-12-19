@@ -89,6 +89,8 @@ export interface TrialBalanceLine {
   held: number | null;
   /** held − byPostings: must be 0. */
   mismatch: number | null;
+  /** Client lines: how many clients. */
+  count?: number | null;
 }
 export interface TrialBalanceCurrency {
   currency: number;
@@ -100,16 +102,35 @@ export interface TrialBalanceCurrency {
   difference: number;
   ok: boolean;
 }
+/** One check; ok is null when it didn't run (a past day). */
+export interface TrialBalanceCheck { name: string; ok: boolean | null; detail: string }
+export interface TrialBalanceHomeLine { name: string; debit: number; credit: number; note: string | null }
+/** The home-currency total at the valuation rate; "not explained" must be 0. */
+export interface TrialBalanceHome {
+  available: boolean;
+  reason: string | null;
+  from: string;
+  lines: TrialBalanceHomeLine[];
+  totalDebit: number;
+  totalCredit: number;
+  notExplained: number;
+  ok: boolean;
+}
 export interface TrialBalance {
   generatedAt: string;
   homeCurrency: number;
   ok: boolean;
   currencies: TrialBalanceCurrency[];
   problems: string[];
+  /** The bureau-local day the balances are at the end of. */
+  asOf: string;
+  isToday: boolean;
+  checks: TrialBalanceCheck[];
+  home: TrialBalanceHome;
 }
-/** Manager only: every posting's two sides per currency, and every account against its postings. */
-export async function getTrialBalance(): Promise<ApiResponse<TrialBalance>> {
-  return apiRequest<TrialBalance>("/api/report/trial-balance");
+/** Manager only: closing balances per currency at the end of a day (YYYY-MM-DD; today when omitted), the home-currency total and the checks. */
+export async function getTrialBalance(asOf?: string): Promise<ApiResponse<TrialBalance>> {
+  return apiRequest<TrialBalance>(`/api/report/trial-balance${asOf ? `?asOf=${asOf}` : ""}`);
 }
 export async function getOfficialRates(date: string): Promise<ApiResponse<OfficialRate[]>> {
   return apiRequest<OfficialRate[]>(`/api/report/official-rates?date=${date}`);

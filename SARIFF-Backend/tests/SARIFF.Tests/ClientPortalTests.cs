@@ -89,6 +89,7 @@ public class ClientPortalTests
     public async Task The_currency_filter_follows_the_clients_own_side()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         await DollarsReceivedOnTheCounterSide(b);
 
         var usd = (await Portal(b).GetTransactionsAsync(b.Co, b.Amina.Id, 1, 10, new TransactionFilters { Currency = Currency.USD })).Data!;
@@ -107,6 +108,7 @@ public class ClientPortalTests
     public async Task A_dollar_statement_includes_dollars_received_on_the_counter_side()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         await DollarsReceivedOnTheCounterSide(b);
         var from = BureauClock.TodayLocal.AddDays(-30); var to = BureauClock.TodayLocal;
 
@@ -124,6 +126,7 @@ public class ClientPortalTests
     public async Task A_statement_opens_on_what_came_before_the_period_on_either_side()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         // 40 days ago: USD 100 lands on her counter side. 2 days ago: she deposits USD 25 directly.
         Assert.True((await b.Transactions().CreateAsync(b.Co, b.UserId,
             Posting(TransactionType.Debit, AccountType.Cash, b.Cash.Id, AccountType.Client, b.Amina.Id, 13_000, Currency.KES,
@@ -142,6 +145,7 @@ public class ClientPortalTests
     public async Task The_csv_export_filters_by_the_clients_own_currency()
     {
         var b = await CreateAsync();
+        await b.TestRatesAsync();
         await DollarsReceivedOnTheCounterSide(b);
 
         var usd = System.Text.Encoding.UTF8.GetString(await Portal(b).ExportTransactionsCsvAsync(b.Co, b.Amina.Id, null, null, Currency.USD));
@@ -178,6 +182,7 @@ public class ClientPortalTests
     public async Task Analytics_and_the_dashboard_count_other_currencies_received_on_the_counter_side()
     {
         var b = await CreateAsync(Currency.UGX);
+        await b.TestRatesAsync();
         b.Baraka.BalanceKES = 1_000; await b.Db.SaveChangesAsync();   // he has it (no client goes below zero without credit)
         // Baraka pays KES 1,000 out of his account; Amina's account is credited UGX 28,000.
         var r = await b.Transactions().CreateAsync(b.Co, b.UserId,
@@ -203,6 +208,7 @@ public class ClientPortalTests
     {
         // "Balance Growth: 6-month trend" drew today's balance for every month: a flat line.
         var b = await CreateAsync(Currency.UGX);
+        await b.TestRatesAsync();
         b.Baraka.BalanceKES = 1_000; await b.Db.SaveChangesAsync();   // he has it (no client goes below zero without credit)
         var lastMonth = BureauClock.MonthStartUtc(BureauClock.TodayLocal).AddDays(-10);
         Assert.True((await b.Transactions().CreateAsync(b.Co, b.UserId,
