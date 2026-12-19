@@ -251,8 +251,12 @@ const { check, done } = reporter("REQUIREMENTS");
       && tooHigh.success === false && creditBack.data?.creditLimit === 2800000, `${credit.message} / ${tooHigh.message} / ${creditBack.message}`);
 
     // Credit limits (owner, 18 Dec 2026): past the limit a cashier needs the manager's approval PIN.
-    const tillCash = (await api("GET", `/api/cash/${till?.id}`, UG)).data;
-    await api("PUT", `/api/cash/${till?.id}`, UG, { openingBalance: (tillCash?.openingBalance ?? 0) + 10000000 });
+    // The till needs cash to pay out. Its opening can't be raised once it has postings (stress test
+    // S3, 19 Dec 2026), so the cash comes in the way it would: a client deposits it.
+    const depositor = (await api("POST", "/api/client", UG, { fullName: "Credit Test Depositor", whatsAppNumber: "+256701234778", email: null, idPassport: null, clientType: 0, password: "Deposit#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 })).data;
+    const topUp = await api("POST", "/api/transaction", UG, { transactionType: 1, sourceAccountType: 3, sourceAccountId: depositor?.id, destAccountType: 0, destAccountId: till?.id,
+      amount: 10000000, currency: Cur.UGX, description: "Cash deposited for the credit test", notes: null, transactionDate: null, reference: null, counterAmount: null, counterCurrency: null });
+    check("The credit test's till cash is deposited by a posting", topUp.success === true, topUp.message);
     const made = await api("POST", "/api/client", UG, { fullName: "Credit Borrower", whatsAppNumber: "+256701234777", email: null, idPassport: null, clientType: 0, password: "Borrow#2026", openingBalanceKES: 0, openingBalanceUSD: 0, openingBalanceHome: 0 });
     const borrower = made.data;
     check("A new client for the credit test", !!borrower?.id, `${made.status} ${made.message}`);
