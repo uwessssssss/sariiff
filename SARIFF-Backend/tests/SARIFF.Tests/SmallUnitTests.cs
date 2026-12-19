@@ -205,6 +205,7 @@ public class SystemLogResolveTests
     }
 }
 
+[Collection(IpAccessCollection.Name)]
 public class IpAccessTests
 {
     [Fact]
@@ -226,6 +227,7 @@ public class IpAccessTests
         await db.SaveChangesAsync();
         IpAccess.Invalidate();
         Assert.Null(await IpAccess.BlockedReasonAsync(db, "102.68.79.12", t));
+        IpAccess.Invalidate();
     }
 
     [Fact]
@@ -240,5 +242,6 @@ public class IpAccessTests
         IpAccess.Invalidate();
         Assert.True(await IpAccess.AdminAllowedAsync(db, "196.201.214.1"));
         Assert.False(await IpAccess.AdminAllowedAsync(db, "1.2.3.4"));
+        IpAccess.Invalidate();   // the cache is shared: don't leave this list behind for other tests
     }
 }

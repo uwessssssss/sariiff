@@ -117,10 +117,10 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("SuperAdminOnly", policy => policy.RequireRole("SuperAdmin"));
     options.AddPolicy("OfficeUserOnly", policy => policy.RequireRole("OfficeUser"));
-    // The bureau's manager (its own login), not one of its cashiers. Tokens issued before
-    // cashiers existed carry no staff role: they are the manager's.
+    // The bureau's manager (its own login), not one of its cashiers. L3: the token must say
+    // "manager"; one with no staff role is refused (every sign-in and refresh sets it).
     options.AddPolicy("ManagerOnly", policy => policy.RequireRole("OfficeUser")
-        .RequireAssertion(ctx => ctx.User.FindFirst(SARIFF.Infrastructure.Services.AuthService.StaffRoleClaim)?.Value != SARIFF.Infrastructure.Services.AuthService.CashierRole));
+        .RequireAssertion(ctx => SARIFF.API.StaffPolicy.IsManager(ctx.User)));
     options.AddPolicy("ClientOnly", policy => policy.RequireRole("Client"));
     options.AddPolicy("AdminOrOffice", policy => policy.RequireRole("SuperAdmin", "OfficeUser"));
     // Phone login: the limited identity token, or a client token picked through it.
@@ -167,16 +167,16 @@ builder.Services.AddScoped<SARIFF.Infrastructure.Data.IAuditContext, SARIFF.API.
 // Real-time hub removed (Oct 2026): no web or mobile client ever connected and
 // nothing sent through it. Re-add with a client (@microsoft/signalr) if needed.
 
-// Behind Render's proxy the TCP connection comes from the proxy, not the user.
-// Read the client IP from X-Forwarded-For so rate limiting and login history
-// see real users. ForwardLimit = 1 takes only the entry Render's proxy added,
-// so a client can't spoof its IP by sending its own X-Forwarded-For.
+// Who is the client? Behind a proxy the TCP connection comes from the proxy, so the real IP
+// is read from X-Forwarded-For; ForwardLimit = 1 takes only the entry our own proxy added.
+// M12: that header is only believed from a proxy we trust, otherwise anyone talking to the
+// server directly (e.g. a VPS with no proxy in front) could pick their own IP and get round
+// the login limits and the IP lists. See ForwardedProxies for the three cases.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
     options.ForwardLimit = 1;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    SARIFF.API.ForwardedProxies.Apply(options, builder.Configuration);
 });
 
 // Don't announce the server software in a "Server: Kestrel" header.
@@ -255,26 +255,18 @@ app.UseMiddleware<RateLimitingMiddleware>();
 
 app.UseCors("AllowFrontend");
 
-// Blocked IPs and the admin allow-list from the super admin Security screen.
-// After CORS, so a refused browser call still gets a readable 403, not a CORS error.
+app.UseAuthentication();
+// Blocked IPs and the admin allow-list from the super admin Security screen (M11).
+// After authentication so a super admin token is recognised on any path; after CORS so a
+// refused browser call still gets a readable 403, not a CORS error.
 app.Use(async (ctx, next) =>
 {
     if (ctx.Request.Path.StartsWithSegments("/health")) { await next(); return; }
     var ip = ctx.Connection.RemoteIpAddress is { } ra ? SARIFF.Infrastructure.Services.IpAccess.Normalize(ra.ToString()) : null;
-    string? refusal = null;
-    try
-    {
-        var db = ctx.RequestServices.GetRequiredService<SARIFF.Infrastructure.Data.AppDbContext>();
-        if (await SARIFF.Infrastructure.Services.IpAccess.BlockedReasonAsync(db, ip) != null)
-            refusal = "Access from your network has been blocked. Contact Sarif support.";
-        else if (ctx.Request.Path.StartsWithSegments("/api/admin") && !await SARIFF.Infrastructure.Services.IpAccess.AdminAllowedAsync(db, ip))
-            refusal = "The super admin area is limited to approved IP addresses.";
-    }
-    catch (Exception ex)
-    {
-        // Lists unreadable (database hiccup): let the request through rather than lock everyone out.
-        Log.Warning(ex, "IP access check skipped");
-    }
+    var superAdminTraffic = ctx.Request.Path.StartsWithSegments("/api/admin") || ctx.User.IsInRole("SuperAdmin");
+    var db = ctx.RequestServices.GetRequiredService<SARIFF.Infrastructure.Data.AppDbContext>();
+    var (refusal, error) = await SARIFF.Infrastructure.Services.IpAccess.RefusalAsync(db, ip, superAdminTraffic);
+    if (error != null) Log.Warning(error, "IP access lists unreadable; super admin traffic refused, other traffic let through");
     if (refusal != null)
     {
         ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -283,7 +275,6 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
-app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<TenantMiddleware>();
 app.UseMiddleware<IdempotencyMiddleware>();   // after the tenant is known

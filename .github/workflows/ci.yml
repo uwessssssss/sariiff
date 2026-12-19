@@ -321,6 +321,15 @@ jobs:
         run: |
           node SARIFF-Backend/tests/screens/day-close-web.test.js "$RUNNER_TEMP/before15/web" "$PWD/web" --expect-fail
           TZ=Africa/Nairobi node SARIFF-Backend/tests/screens/day-close-phone.test.js "$RUNNER_TEMP/before15/sariff-mobile/src" "$PWD/web" --expect-fail
+      - name: Screen tests, 19 Dec security (every one must pass)
+        if: success() || failure()
+        run: node SARIFF-Backend/tests/screens/security-web.test.js "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin b98964f6ec3e1e6e08964b4870f28a92e6651a24
+          mkdir -p "$RUNNER_TEMP/before16" && git archive FETCH_HEAD web | tar -x -C "$RUNNER_TEMP/before16"
+          node SARIFF-Backend/tests/screens/security-web.test.js "$RUNNER_TEMP/before16/web" "$PWD/web" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04

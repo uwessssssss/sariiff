@@ -60,9 +60,9 @@ internal sealed record SignInWorld(AppDbContext Db, AuthService Auth, CapturingS
     public async Task<TokenResponseDto> OfficeSignInOnTrustedDeviceAsync()
     {
         const string device = "device-0123456789abcdef";
-        if (!await Db.TrustedDevices.AnyAsync(d => d.UserId == Co.Id && d.DeviceId == device))
+        if (!await Db.TrustedDevices.AnyAsync(d => d.UserId == Co.Id && d.DeviceId == DeviceTrust.Hash(device)))
         {
-            Db.TrustedDevices.Add(new TrustedDevice { UserId = Co.Id, DeviceId = device, Platform = "web", DeviceName = "Test", TrustedUntil = DateTime.UtcNow.AddDays(30) });
+            Db.TrustedDevices.Add(new TrustedDevice { UserId = Co.Id, DeviceId = DeviceTrust.Hash(device), Platform = "web", DeviceName = "Test", TrustedUntil = DateTime.UtcNow.AddDays(30) });
             await Db.SaveChangesAsync();
         }
         var r = await SignInAsync(Co.Code, Co.WhatsAppNumber, Password, device);
