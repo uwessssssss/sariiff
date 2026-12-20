@@ -10,8 +10,14 @@ export type ModalType =
   | "settleProfit"
   | "rateHistory"
   | "dailyFloat";
-// UGX trades at ~0.03 KES per unit, so small rates need more decimals.
-export const fmtRate = (r: number) => (Math.abs(r) < 1 ? r.toFixed(4) : r.toFixed(2));
+// UGX trades at ~0.03 KES (and KES at ~28 UGX), so small rates need more decimals. L10: a rate
+// with more decimals than that (up to the 6 stored) is shown in full, so rate × amount on the
+// screen and the receipt gives the amount paid.
+export const fmtRate = (r: number) => {
+  const min = Math.abs(r) < 1 ? 4 : 2;
+  const used = (r.toFixed(6).split(".")[1] || "").replace(/0+$/, "").length;
+  return r.toFixed(Math.max(min, used));
+};
 export const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: {

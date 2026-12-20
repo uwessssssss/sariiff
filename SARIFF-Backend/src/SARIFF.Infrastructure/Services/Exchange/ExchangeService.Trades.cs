@@ -125,6 +125,8 @@ public partial class ExchangeService
             // another. Honoured now, within 10% of today's rate to catch typos (1295 vs 129.5).
             if (dto.CustomRate.HasValue)
             {
+                // L10: the rate the trade is worked out on is the one stored on it and printed.
+                dto = dto with { CustomRate = RatePrecision.Round(dto.CustomRate.Value) };
                 var customCheck = ValidationHelper.ValidateRate(dto.CustomRate.Value, "Custom rate");
                 if (!customCheck.IsValid)
                     return new ApiResponse<ExchangeResponseDto>(false, customCheck.Error!, null);
