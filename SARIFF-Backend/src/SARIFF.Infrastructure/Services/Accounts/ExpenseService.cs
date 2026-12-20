@@ -172,7 +172,7 @@ public class ExpenseService : IExpenseService
             Guid paymentAccountId = dto.PaymentAccountId;
             // The balance is lowered only once every check has passed (L9 below can still refuse;
             // a lowered but unsaved balance could otherwise be saved by a later write).
-            Action payOut = () => { };
+            Action payOut;
 
             switch (dto.PaymentAccountType)
             {
