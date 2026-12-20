@@ -170,6 +170,9 @@ public class ExpenseService : IExpenseService
             // Get payment account and validate
             decimal balanceBefore = 0;
             Guid paymentAccountId = dto.PaymentAccountId;
+            // The balance is lowered only once every check has passed (L9 below can still refuse;
+            // a lowered but unsaved balance could otherwise be saved by a later write).
+            Action payOut;
 
             switch (dto.PaymentAccountType)
             {
@@ -191,7 +194,7 @@ public class ExpenseService : IExpenseService
                         return new ApiResponse<ExpenseResponseDto>(false, 
                             $"Insufficient balance. Available: {dto.Currency} {cash.Balance:N2}", null);
                     
-                    cash.Balance -= dto.Amount;
+                    payOut = () => cash.Balance -= dto.Amount;
                     break;
 
                 case AccountType.Bank:
@@ -207,7 +210,7 @@ public class ExpenseService : IExpenseService
                         return new ApiResponse<ExpenseResponseDto>(false, 
                             $"Insufficient balance. Available: {dto.Currency} {bank.Balance:N2}", null);
                     
-                    bank.Balance -= dto.Amount;
+                    payOut = () => bank.Balance -= dto.Amount;
                     break;
 
                 case AccountType.Mpesa:
@@ -224,12 +227,18 @@ public class ExpenseService : IExpenseService
                         return new ApiResponse<ExpenseResponseDto>(false, 
                             $"Insufficient balance. Available: {mobileCurrency} {mpesa.Balance:N2}", null);
                     
-                    mpesa.Balance -= dto.Amount;
+                    payOut = () => mpesa.Balance -= dto.Amount;
                     break;
 
                 default:
                     return new ApiResponse<ExpenseResponseDto>(false, "Invalid payment account type", null);
             }
+
+            // L9: a back-dated expense must not leave the till, bank or wallet below zero on any day since.
+            if (await BackdatedBalance.ShortfallAsync(_context, companyId, dto.PaymentAccountType, paymentAccountId,
+                    dto.Currency, balanceBefore, -dto.Amount, expenseDate) is { } pastShort)
+                return new ApiResponse<ExpenseResponseDto>(false, pastShort, null);
+            payOut();
 
             decimal balanceAfter = balanceBefore - dto.Amount;
 
