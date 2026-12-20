@@ -36,6 +36,12 @@ public class UserSession : BaseEntity
     // Set when this bureau session came from the phone login, so "Switch bureau" can
     // issue another bureau session without a new SMS code.
     public Guid? ClientIdentityId { get; set; }
+    // L5: every refresh starts a new session in the same family. FamilyStartedAt is the original
+    // sign-in and caps the family's life; RotatedAt marks a session revoked by a refresh, so
+    // that refresh token turning up again later is a stolen copy and ends the whole family.
+    public Guid? FamilyId { get; set; }
+    public DateTime? FamilyStartedAt { get; set; }
+    public DateTime? RotatedAt { get; set; }
 }
 
 /// <summary>

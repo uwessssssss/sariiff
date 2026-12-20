@@ -77,6 +77,8 @@ public class ClientIdentity : BaseEntity
     public DateTime? LastLoginAt { get; set; }
     public int FailedOtpAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }
+    // L8: "Sign out everywhere" time. A phone-login token issued before it is refused.
+    public DateTime? SignedOutAt { get; set; }
 }
 
 /// <summary>A phone that may skip the SMS code until TrustedUntil (30 days).</summary>

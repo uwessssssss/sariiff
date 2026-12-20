@@ -30,5 +30,60 @@ public static class SessionAliveCache
 
     public static void Set(Guid principal, string role, bool alive) => Entries[(principal, role)] = (alive, DateTime.UtcNow);
 
-    public static void Invalidate(Guid principal, string role) => Entries.TryRemove((principal, role), out _);
+    // L4: answers for one session (tokens that name their session), kept with whose session it
+    // is, so every place that signs a person out (switching a cashier off, a password change,
+    // "sign out everywhere") clears these too by clearing the person.
+    public const string SessionRole = "session";
+    private static readonly ConcurrentDictionary<Guid, (Guid Principal, string Role, bool Alive, DateTime At)> Sessions = new();
+
+    public static bool TryGetSession(Guid sessionId, out bool alive)
+    {
+        if (Sessions.TryGetValue(sessionId, out var e) && DateTime.UtcNow - e.At < Ttl)
+        {
+            alive = e.Alive;
+            return true;
+        }
+        alive = false;
+        return false;
+    }
+
+    public static void SetSession(Guid sessionId, Guid principal, string role, bool alive) =>
+        Sessions[sessionId] = (principal, role, alive, DateTime.UtcNow);
+
+    /// <summary>Forget a person's answers (and those of each of their sessions), or one session's with <see cref="SessionRole"/>.</summary>
+    public static void Invalidate(Guid principal, string role)
+    {
+        if (role == SessionRole) { Sessions.TryRemove(principal, out _); return; }
+        Entries.TryRemove((principal, role), out _);
+        foreach (var e in Sessions)
+            if (e.Value.Principal == principal && e.Value.Role == role) Sessions.TryRemove(e.Key, out _);
+    }
+}
+
+/// <summary>
+/// L8: when each phone login last pressed "Sign out everywhere" (null = never), cached 30 s like
+/// the session answers; signing out everywhere clears it at once on this server.
+/// </summary>
+public static class IdentitySignOutCache
+{
+    private static readonly ConcurrentDictionary<Guid, (DateTime? SignedOutAt, DateTime At)> Entries = new();
+
+    public static bool TryGet(Guid identityId, out DateTime? signedOutAt)
+    {
+        if (Entries.TryGetValue(identityId, out var e) && DateTime.UtcNow - e.At < SessionAliveCache.Ttl)
+        {
+            signedOutAt = e.SignedOutAt;
+            return true;
+        }
+        signedOutAt = null;
+        return false;
+    }
+
+    public static void Set(Guid identityId, DateTime? signedOutAt) => Entries[identityId] = (signedOutAt, DateTime.UtcNow);
+
+    public static void Invalidate(Guid identityId) => Entries.TryRemove(identityId, out _);
+
+    /// <summary>Is a token issued at <paramref name="issuedMs"/> (null: an old token with no stamp) still good?</summary>
+    public static bool StillGood(long? issuedMs, DateTime? signedOutAt) =>
+        signedOutAt is not { } cut || (issuedMs is { } ms && ms > new DateTimeOffset(DateTime.SpecifyKind(cut, DateTimeKind.Utc)).ToUnixTimeMilliseconds());
 }

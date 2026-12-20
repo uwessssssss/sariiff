@@ -184,6 +184,14 @@ const list = (d) => (Array.isArray(d) ? d : d?.items || d?.Items || []);
       check("Picking the Ugandan bureau gives that bureau's client session", sel.success && sel.data?.companyId === co.data.id, sel.message);
       const fence = await api("GET", "/api/portal/profile", idTok);
       check("The phone-only token cannot open portal data (403)", fence.status === 403, `status ${fence.status}`);
+      // L8 (20 Dec): "Sign out everywhere" stops the phone-login token at once, and the bureau session it gave.
+      const bureauTok = sel.data?.accessToken;
+      check("The bureau session from the phone login works", (await api("GET", "/api/portal/profile", bureauTok)).status === 200);
+      const out = await api("POST", "/api/identity/sign-out-everywhere", idTok);
+      check("Sign out everywhere succeeds", out.success === true, out.message);
+      const after = await api("GET", "/api/identity/bureaus", idTok);
+      check("L8: the phone-login token stops at once after Sign out everywhere (401)", after.status === 401, `status ${after.status}`);
+      check("…and so does the bureau session it gave", (await api("GET", "/api/portal/profile", bureauTok)).status === 401);
     }
   }
   finish();
