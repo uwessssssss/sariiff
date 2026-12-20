@@ -180,6 +180,17 @@ public partial class TransactionService
                 return new ApiResponse<TransactionResponseDto>(false,
                     $"Insufficient {dto.DestAccountType} balance. Available: {(dto.CounterCurrency ?? dto.Currency)} {destBalance.Value:N2}, Required: {counterAmount:N2}", null);
 
+            // L9: a back-dated posting must not leave the account below zero at any point since its date.
+            if (dto.TransactionDate is { } dated)
+            {
+                if (await BackdatedBalance.ShortfallAsync(_context, companyId, dto.SourceAccountType, dto.SourceAccountId, primaryCurrency,
+                        sourceBalance.Value, newSourceBalance - sourceBalance.Value, dated) is { } srcPast)
+                    return new ApiResponse<TransactionResponseDto>(false, srcPast, null);
+                if (await BackdatedBalance.ShortfallAsync(_context, companyId, dto.DestAccountType, dto.DestAccountId, counterCurrency,
+                        destBalance.Value, newDestBalance - destBalance.Value, dated) is { } dstPast)
+                    return new ApiResponse<TransactionResponseDto>(false, dstPast, null);
+            }
+
             // A client may owe the bureau up to their credit limit; past it only the manager (owner, 18 Dec 2026).
             if (await ClientCreditRefusalAsync(companyId, dto.SourceAccountType, dto.SourceAccountId, primaryCurrency, sourceBalance.Value, newSourceBalance, mayExceedCreditLimit) is { } srcCredit)
                 return new ApiResponse<TransactionResponseDto>(false, srcCredit, null);

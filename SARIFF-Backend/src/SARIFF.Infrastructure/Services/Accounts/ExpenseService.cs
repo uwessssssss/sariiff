@@ -231,6 +231,11 @@ public class ExpenseService : IExpenseService
                     return new ApiResponse<ExpenseResponseDto>(false, "Invalid payment account type", null);
             }
 
+            // L9: a back-dated expense must not leave the till, bank or wallet below zero on any day since.
+            if (await BackdatedBalance.ShortfallAsync(_context, companyId, dto.PaymentAccountType, paymentAccountId,
+                    dto.Currency, balanceBefore, -dto.Amount, expenseDate) is { } pastShort)
+                return new ApiResponse<ExpenseResponseDto>(false, pastShort, null);
+
             decimal balanceAfter = balanceBefore - dto.Amount;
 
             // Create transaction code

@@ -930,3 +930,10 @@ The first version could say Balanced over a wrong float, a funding with one side
   - e2e (security.mjs): one device's sign-out ends only its token; reuse after the grace moment ends the family.
   - e2e (e2e.mjs): Sign out everywhere stops the phone-login token and its bureau session.
 - **Not done: L7.** The web keeps tokens in localStorage and a readable cookie. The real fix is an httpOnly cookie set by the API, but the web (vercel.app) and the API (onrender.com) are different sites, and browsers drop such cookies across sites. It needs the web and the API on one domain first (see the vercel.app DNS gap). The content policy still limits what a script could do.
+
+### 20 Dec: back-dated postings (audit L9)
+- A back-dated posting or expense that takes money out of a till, bank account or wallet is checked against the balance on every day since its date, not only today's (`BackdatedBalance`). Example: a withdrawal dated 10 Dec when the money arrived on 15 Dec used to pass, because the cash was there today, and the statement then read negative from 10 to 15 Dec. It is now refused with the day and the amount held then: "Dated 10 Dec 2026, this takes the till below zero: on 10 Dec 2026 it held only KES 0.00…". Exactly zero is allowed.
+- Dates are days, so the posting counts at the end of its bureau-local day: money that came in later that same day counts for it. A posting dated today gets today's check only. Money coming in and client accounts are not affected (clients keep their credit-limit rule).
+- Opening-balance edits, the other half of L9, were already closed by S3 (a till's opening is fixed once it has postings). Bank and wallet openings can't be edited.
+- Reversals are dated today, so they are covered by the ordinary check.
+- **Tests:** BackdatedBalanceTests (6): a refusal before the money arrived; fine when the money was there; a later dip refused though today has enough; money in and today's postings not held up; back-dated expenses; the lowest-point walk.
