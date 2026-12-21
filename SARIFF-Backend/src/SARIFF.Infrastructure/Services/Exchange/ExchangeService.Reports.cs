@@ -19,12 +19,15 @@ public partial class ExchangeService
         var (rf, rt) = BureauClock.Range(from, to);
         var fromUtc = rf ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
         var toExclusive = rt ?? DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
+        // L12: only the three columns the report needs, not whole exchange rows (with no dates
+        // this is the bureau's whole history).
         var exchanges = await _context.ExchangeTransactions.AsNoTracking()
             .Where(e => e.CompanyId == companyId
                         && e.TransactionDate >= fromUtc
                         && e.TransactionDate < toExclusive
                         && e.Status == "Completed"
                         && !e.IsDeleted)
+            .Select(e => new { e.TransactionDate, e.Profit, e.ProfitCurrency })
             .ToListAsync();
 
         var dailyBreakdown = exchanges
@@ -86,12 +89,14 @@ public partial class ExchangeService
         var (rf, rt) = BureauClock.Range(from, to);
         var fromUtc = rf ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
         var toExclusive = rt ?? DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
+        // L12: the threshold is applied in the database; only large exchanges are loaded.
         var exchanges = await _context.ExchangeTransactions.AsNoTracking()
             .Where(e => e.CompanyId == companyId
                         && e.TransactionDate >= fromUtc
                         && e.TransactionDate < toExclusive
                         && e.Status == "Completed"
-                        && !e.IsDeleted)
+                        && !e.IsDeleted
+                        && (e.CurrencyGiven == baseCur ? e.AmountGiven : e.AmountReceived) >= threshold)
             .ToListAsync();
 
         // Get client details for matching exchanges
@@ -140,15 +145,24 @@ public partial class ExchangeService
         if (client == null || client.CompanyId != companyId)
             return new ApiResponse<ClientExchangeHistoryDto>(false, "Client not found", null);
 
-        var exchanges = await _context.ExchangeTransactions.AsNoTracking()
+        // L12: totals in the database and only the 20 latest rows loaded, not the client's whole history.
+        var mine = _context.ExchangeTransactions.AsNoTracking()
             .Where(e => e.CompanyId == companyId && e.ClientId == clientId
-                        && e.Status == "Completed" && !e.IsDeleted)
-            .OrderByDescending(e => e.TransactionDate)
-            .ToListAsync();
+                        && e.Status == "Completed" && !e.IsDeleted);
+        var sums = await mine.GroupBy(e => 1).Select(g => new
+        {
+            Count = g.Count(),
+            Home = g.Sum(e => (e.CurrencyGiven == baseCur ? e.AmountGiven : 0m) + (e.CurrencyReceived == baseCur ? e.AmountReceived : 0m)),
+            Usd = g.Sum(e => (e.CurrencyGiven == Currency.USD ? e.AmountGiven : 0m) + (e.CurrencyReceived == Currency.USD ? e.AmountReceived : 0m)),
+            Profit = g.Sum(e => e.Profit),
+            First = g.Min(e => e.TransactionDate),
+            Last = g.Max(e => e.TransactionDate),
+        }).FirstOrDefaultAsync();
+        var latest = await mine.OrderByDescending(e => e.TransactionDate).ThenByDescending(e => e.Id).Take(20).ToListAsync();
 
         var float_ = await GetOrCreateFloatAsync(companyId);
 
-        var recentExchanges = exchanges.Take(20).Select(e =>
+        var recentExchanges = latest.Select(e =>
         {
             decimal kesEq = e.CurrencyGiven == baseCur ? e.AmountGiven : e.AmountReceived;
             return MapToExchangeDto(e, client.FullName, client.ClientType?.ToString() ?? "",
@@ -158,14 +172,12 @@ public partial class ExchangeService
         var history = new ClientExchangeHistoryDto(
             ClientId: clientId,
             ClientName: client.FullName,
-            TotalExchanges: exchanges.Count,
-            TotalKesExchanged: exchanges.Where(e => e.CurrencyGiven == baseCur).Sum(e => e.AmountGiven)
-                             + exchanges.Where(e => e.CurrencyReceived == baseCur).Sum(e => e.AmountReceived),
-            TotalUsdExchanged: exchanges.Where(e => e.CurrencyGiven == Currency.USD).Sum(e => e.AmountGiven)
-                             + exchanges.Where(e => e.CurrencyReceived == Currency.USD).Sum(e => e.AmountReceived),
-            TotalProfitGenerated: exchanges.Sum(e => e.Profit),
-            FirstExchange: exchanges.LastOrDefault()?.TransactionDate,
-            LastExchange: exchanges.FirstOrDefault()?.TransactionDate,
+            TotalExchanges: sums?.Count ?? 0,
+            TotalKesExchanged: sums?.Home ?? 0,
+            TotalUsdExchanged: sums?.Usd ?? 0,
+            TotalProfitGenerated: sums?.Profit ?? 0,
+            FirstExchange: sums?.First,
+            LastExchange: sums?.Last,
             RecentExchanges: recentExchanges
         );
 

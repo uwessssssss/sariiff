@@ -360,26 +360,36 @@ public class ExpenseService : IExpenseService
 
     public async Task<ApiResponse<ExpenseStatsDto>> GetStatsAsync(Guid companyId)
     {
-        var expenses = await _context.Expenses.AsNoTracking()
+        // L12: summed in the database per currency, instead of loading every expense ever made.
+        // An expense date is a calendar day stored at midnight, so "this month" is the bureau's
+        // month as those days are written.
+        var today = BureauClock.TodayLocal;
+        var monthStart = DateTime.SpecifyKind(new DateTime(today.Year, today.Month, 1), DateTimeKind.Utc);
+        var nextMonth = monthStart.AddMonths(1);
+        var totals = await _context.Expenses.AsNoTracking()
             .Where(e => e.CompanyId == companyId && !e.IsDeleted)
+            .GroupBy(e => e.Currency)
+            .Select(g => new
+            {
+                Currency = g.Key,
+                All = g.Sum(e => e.Amount),
+                Month = g.Sum(e => e.ExpenseDate >= monthStart && e.ExpenseDate < nextMonth ? e.Amount : 0m),
+            })
             .ToListAsync();
-            
+
         var categories = await _context.ExpenseCategories
             .CountAsync(c => c.CompanyId == companyId && c.IsActive && !c.IsDeleted);
-            
-        var thisMonth = BureauClock.TodayLocal.Month;
-        var thisYear = BureauClock.TodayLocal.Year;
 
+        var kes = totals.FirstOrDefault(t => t.Currency == Currency.KES);
+        var usd = totals.FirstOrDefault(t => t.Currency == Currency.USD);
         return new ApiResponse<ExpenseStatsDto>(true, "Success", new ExpenseStatsDto(
-            expenses.Where(e => e.Currency == Currency.KES).Sum(e => e.Amount),
-            expenses.Where(e => e.Currency == Currency.USD).Sum(e => e.Amount),
-            expenses.Where(e => e.Currency == Currency.KES && e.ExpenseDate.Month == thisMonth && e.ExpenseDate.Year == thisYear).Sum(e => e.Amount),
-            expenses.Where(e => e.Currency == Currency.USD && e.ExpenseDate.Month == thisMonth && e.ExpenseDate.Year == thisYear).Sum(e => e.Amount),
+            kes?.All ?? 0,
+            usd?.All ?? 0,
+            kes?.Month ?? 0,
+            usd?.Month ?? 0,
             categories,
-            expenses.GroupBy(e => e.Currency).OrderBy(g => g.Key)
-                .Select(g => new CurrencyExpenseTotalsDto(g.Key, CurrencyInfo.Code(g.Key),
-                    g.Sum(e => e.Amount),
-                    g.Where(e => e.ExpenseDate.Month == thisMonth && e.ExpenseDate.Year == thisYear).Sum(e => e.Amount)))
+            totals.OrderBy(t => t.Currency)
+                .Select(t => new CurrencyExpenseTotalsDto(t.Currency, CurrencyInfo.Code(t.Currency), t.All, t.Month))
                 .ToList()));
     }
 

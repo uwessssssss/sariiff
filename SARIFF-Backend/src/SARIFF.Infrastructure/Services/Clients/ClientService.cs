@@ -165,12 +165,11 @@ public class ClientService : IClientService
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            search = search.Trim();
-            var searchLower = search.ToLower();
-            query = query.Where(u => 
-                u.FullName.ToLower().Contains(searchLower) || 
-                u.WhatsAppNumber.Contains(search) || 
-                u.Code.ToLower().Contains(searchLower));
+            var p = SearchText.Pattern(search);   // L13: index-friendly LIKE
+            query = query.Where(u =>
+                EF.Functions.Like(u.FullName.ToLower(), p, SearchText.Escape) ||
+                EF.Functions.Like(u.WhatsAppNumber, p, SearchText.Escape) ||
+                EF.Functions.Like(u.Code.ToLower(), p, SearchText.Escape));
         }
 
         if (!string.IsNullOrWhiteSpace(filter))
@@ -669,12 +668,11 @@ public class ClientService : IClientService
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            search = search.Trim();
-            var s = search.ToLower();
-            query = query.Where(u => 
-                u.FullName.ToLower().Contains(s) || 
-                u.WhatsAppNumber.Contains(search) || 
-                u.Code.ToLower().Contains(s));
+            var p = SearchText.Pattern(search);   // L13: index-friendly LIKE
+            query = query.Where(u =>
+                EF.Functions.Like(u.FullName.ToLower(), p, SearchText.Escape) ||
+                EF.Functions.Like(u.WhatsAppNumber, p, SearchText.Escape) ||
+                EF.Functions.Like(u.Code.ToLower(), p, SearchText.Escape));
         }
 
         var clients = await query

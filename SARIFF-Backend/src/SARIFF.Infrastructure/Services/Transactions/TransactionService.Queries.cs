@@ -34,9 +34,10 @@ public partial class TransactionService
             if (filter.AccountType.HasValue) { var v = filter.AccountType.Value; query = query.Where(t => t.SourceAccountType == v || t.DestAccountType == v); }
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
-                var s = filter.Search.Trim().ToLower();
-                if (s.Length > 100) s = s[..100];
-                query = query.Where(t => t.Code.ToLower().Contains(s) || t.Reference.ToLower().Contains(s) || t.Description.ToLower().Contains(s));
+                var p = SearchText.Pattern(filter.Search);   // L13: index-friendly LIKE
+                query = query.Where(t => EF.Functions.Like(t.Code.ToLower(), p, SearchText.Escape)
+                                      || EF.Functions.Like(t.Reference.ToLower(), p, SearchText.Escape)
+                                      || EF.Functions.Like(t.Description.ToLower(), p, SearchText.Escape));
             }
         }
 

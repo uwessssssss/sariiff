@@ -106,12 +106,9 @@ public class CashAccountService : ICashAccountService
             .Where(c => c.CompanyId == companyId && !c.IsDeleted)
             .ToListAsync();
 
-        var result = new List<CashAccountResponseDto>();
-
-        foreach (var account in accounts)
-        {
-            result.Add(await MapToResponseAsync(companyId, account));
-        }
+        // L11: cash totals for every currency in one go, not a pair of queries per till.
+        var totals = await _statementHelper.CashTotalsByCurrencyAsync(companyId);
+        var result = accounts.Select(a => Map(a, totals.TryGetValue(a.Currency, out var t) ? t : default)).ToList();
 
         return new ApiResponse<List<CashAccountResponseDto>>(true, "Success", result);
     }
@@ -220,8 +217,9 @@ public class CashAccountService : ICashAccountService
         var kesAccount = accounts.FirstOrDefault(a => a.Currency == Currency.KES);
         var usdAccount = accounts.FirstOrDefault(a => a.Currency == Currency.USD);
 
-        var (debitKES, creditKES) = await CalculateCashTotalsAsync(companyId, Currency.KES);
-        var (debitUSD, creditUSD) = await CalculateCashTotalsAsync(companyId, Currency.USD);
+        var totals = await _statementHelper.CashTotalsByCurrencyAsync(companyId);   // L11: one pass for every currency
+        var (debitKES, creditKES) = totals.TryGetValue(Currency.KES, out var k) ? k : default;
+        var (debitUSD, creditUSD) = totals.TryGetValue(Currency.USD, out var u) ? u : default;
 
         var openingKES = kesAccount?.OpeningBalance ?? 0;
         var openingUSD = usdAccount?.OpeningBalance ?? 0;
@@ -230,9 +228,7 @@ public class CashAccountService : ICashAccountService
         var byCurrency = new List<CurrencyAccountTotalsDto>();
         foreach (var acc in accounts.OrderBy(a => a.Currency))
         {
-            var (d, c) = acc.Currency == Currency.KES ? (debitKES, creditKES)
-                : acc.Currency == Currency.USD ? (debitUSD, creditUSD)
-                : await CalculateCashTotalsAsync(companyId, acc.Currency);
+            var (d, c) = totals.TryGetValue(acc.Currency, out var dc) ? dc : default;
             byCurrency.Add(new CurrencyAccountTotalsDto(acc.Currency, CurrencyInfo.Code(acc.Currency),
                 acc.Balance, acc.OpeningBalance, d, c, acc.OpeningBalance + d - c));
         }
@@ -277,9 +273,12 @@ public class CashAccountService : ICashAccountService
         return await _statementHelper.CashTotalsAsync(companyId, currency);
     }
 
-    private async Task<CashAccountResponseDto> MapToResponseAsync(Guid companyId, CashAccount account)
+    private async Task<CashAccountResponseDto> MapToResponseAsync(Guid companyId, CashAccount account) =>
+        Map(account, await CalculateCashTotalsAsync(companyId, account.Currency));
+
+    private static CashAccountResponseDto Map(CashAccount account, (decimal Debit, decimal Credit) totals)
     {
-        var (totalDebit, totalCredit) = await CalculateCashTotalsAsync(companyId, account.Currency);
+        var (totalDebit, totalCredit) = totals;
 
         return new CashAccountResponseDto(
             account.Id,

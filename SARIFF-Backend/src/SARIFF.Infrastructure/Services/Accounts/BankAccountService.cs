@@ -89,11 +89,9 @@ public class BankAccountService : IBankAccountService
     public async Task<ApiResponse<List<BankAccountResponseDto>>> GetAllAsync(Guid companyId)
     {
         var accounts = await _context.BankAccounts.Where(b => b.CompanyId == companyId && !b.IsDeleted).ToListAsync();
-        var result = new List<BankAccountResponseDto>();
-        foreach (var account in accounts)
-        {
-            result.Add(await MapToResponseAsync(companyId, account));
-        }
+        // L11: one totals query for the whole list, not one per account.
+        var totals = await _statementHelper.TotalsByAccountAsync(companyId, AccountType.Bank, accounts.Select(a => a.Id).ToList());
+        var result = accounts.Select(a => Map(a, totals)).ToList();
         return new ApiResponse<List<BankAccountResponseDto>>(true, "Success", result);
     }
 
@@ -216,9 +214,15 @@ public class BankAccountService : IBankAccountService
         return new ApiResponse<StatementDto>(true, "Success", statement);
     }
 
-    private async Task<BankAccountResponseDto> MapToResponseAsync(Guid companyId, BankAccount account)
+    private async Task<BankAccountResponseDto> MapToResponseAsync(Guid companyId, BankAccount account) =>
+        Map(account, await _statementHelper.TotalsByAccountAsync(companyId, AccountType.Bank, new[] { account.Id }));
+
+    private static BankAccountResponseDto Map(BankAccount account,
+        IReadOnlyDictionary<Guid, Dictionary<Currency, (decimal Debit, decimal Credit)>> totals)
     {
-        var (totalDebit, totalCredit) = await _statementHelper.TotalsForAccountAsync(companyId, AccountType.Bank, account.Id);
+        var perCur = totals.TryGetValue(account.Id, out var pc) ? pc : new();
+        var totalDebit = perCur.Values.Sum(v => v.Debit);
+        var totalCredit = perCur.Values.Sum(v => v.Credit);
 
         // NetMovement = OpeningBalance + debits (money in) − credits (money out): this is an asset
         return new BankAccountResponseDto(
