@@ -980,3 +980,4 @@ The first version could say Balanced over a wrong float, a funding with one side
   - PS2: one PIN pop-up.
   - PS3: back, Cancel, the message and the error.
   - PS4: no theme colour written by hand.
+- **Package advisory (22 Dec):** plist (CVE-2026-124078, CVE-2026-148718, published Nov–Dec 2026) started failing the dependency check. It comes in only through Expo's build tools (@expo/config-plugins → xcode → simple-plist), which edit the app's own iOS project files on the build machine; it isn't in the installed app. The fix exists only in plist 5.x, and simple-plist requires ^3.0.5. It is recorded as reviewed in advisories-reviewed.json, like tar and image-size. Revisit when Expo moves off simple-plist.
