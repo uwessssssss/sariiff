@@ -54,8 +54,14 @@ export const floatBalanceOf = (f: ExchangeFloatDto | null, c: number, base: numb
 // Currencies that trade against the home currency. Each needs its own active rate.
 export const foreignTradeCurrencies = (base: number) =>
   foreignCurrenciesFor(base).map((v) => ({ value: v, code: currencyCode(v) }));
-// UGX trades at ~0.03 KES (and KES at ~28 UGX), so small rates need more decimals.
-export const formatRate = (r: number) => (r < 1 ? r.toFixed(4) : r.toFixed(2));
+// UGX trades at ~0.03 KES (and KES at ~28 UGX), so small rates need more decimals. L10: a rate
+// with more decimals than that (up to the 6 stored) is shown in full, so rate × amount on the
+// screen and the receipt gives the amount paid.
+export const formatRate = (r: number) => {
+  const min = Math.abs(r) < 1 ? 4 : 2;
+  const used = (r.toFixed(6).split(".")[1] || "").replace(/0+$/, "").length;
+  return r.toFixed(Math.max(min, used));
+};
 // Modal Wrapper
 export function ModalWrapper({
   children,

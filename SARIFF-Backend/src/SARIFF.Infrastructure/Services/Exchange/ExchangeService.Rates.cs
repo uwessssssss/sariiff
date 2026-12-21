@@ -49,8 +49,8 @@ public partial class ExchangeService
         {
             CompanyId = companyId,
             ForeignCurrency = foreign,
-            BuyRate = dto.BuyRate,
-            SellRate = dto.SellRate,
+            BuyRate = RatePrecision.Round(dto.BuyRate),     // L10: as stored
+            SellRate = RatePrecision.Round(dto.SellRate),
             EffectiveFrom = DateTime.UtcNow,
             IsActive = true,
             CreatedByUserId = userId

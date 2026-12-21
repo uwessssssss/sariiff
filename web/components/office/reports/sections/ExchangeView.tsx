@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Loader2, Scale, TrendingUp, Wallet } from "lucide-react";
+import { formatRate } from "@/components/office/exchange/helpers";
 import { CURRENCY_CODES, money } from "../helpers";
 import { ExchangeDirection } from "@/lib/api";
 import { type ReportsVM } from "../useReports";
@@ -264,9 +265,7 @@ export function ExchangeView({ vm }: { vm: ReportsVM }) {
                                       -{money(txn.amountReceived || 0, txn.currencyReceived)}
                                     </td>
                                     <td className="px-4 py-3 text-sm text-right text-slate-700 font-medium">
-                                      {(txn.exchangeRate || 0) < 1
-                                        ? (txn.exchangeRate || 0).toFixed(4)
-                                        : (txn.exchangeRate || 0).toFixed(2)}
+                                      {formatRate(txn.exchangeRate || 0)}
                                     </td>
                                     <td className="px-4 py-3 text-sm text-right font-semibold text-emerald-700">
                                       {/* a purchase books no profit (average cost): a dash, not "KES 0" */}

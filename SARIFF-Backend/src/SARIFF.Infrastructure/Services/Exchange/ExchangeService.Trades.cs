@@ -123,24 +123,26 @@ public partial class ExchangeService
             // A negotiated rate (large clients). It used to be accepted by the API and
             // silently ignored, so the client's receipt showed one rate and the ledger
             // another. Honoured now, within 10% of today's rate to catch typos (1295 vs 129.5).
-            if (dto.CustomRate.HasValue)
+            if (dto.CustomRate is { } typedRate)
             {
-                var customCheck = ValidationHelper.ValidateRate(dto.CustomRate.Value, "Custom rate");
+                // L10: the rate the trade is worked out on is the one stored on it and printed.
+                var custom = RatePrecision.Round(typedRate);
+                var customCheck = ValidationHelper.ValidateRate(custom, "Custom rate");
                 if (!customCheck.IsValid)
                     return new ApiResponse<ExchangeResponseDto>(false, customCheck.Error!, null);
                 var board = exchangeRate;
-                if (dto.CustomRate.Value < board * 0.9m || dto.CustomRate.Value > board * 1.1m)
+                if (custom < board * 0.9m || custom > board * 1.1m)
                     return new ApiResponse<ExchangeResponseDto>(false,
-                        $"Custom rate {dto.CustomRate.Value:0.####} is more than 10% away from today's {(bureauBuys ? "buy" : "sell")} rate {board:0.####}. Check the figure, or update today's rate.", null);
+                        $"Custom rate {custom:0.######} is more than 10% away from today's {(bureauBuys ? "buy" : "sell")} rate {board:0.######}. Check the figure, or update today's rate.", null);
                 // A buy above the bureau's own sell rate (or a sale below its buy rate) locks in a
                 // loss on the round trip: 139 bought against a 132 sell rate (audit, 16 Dec 2026).
-                if (bureauBuys && dto.CustomRate.Value > rate.SellRate)
+                if (bureauBuys && custom > rate.SellRate)
                     return new ApiResponse<ExchangeResponseDto>(false,
-                        $"A buy rate of {dto.CustomRate.Value:0.####} is above today's sell rate {rate.SellRate:0.####}: the bureau would lose on it. Use a rate at or below {rate.SellRate:0.####}.", null);
-                if (!bureauBuys && dto.CustomRate.Value < rate.BuyRate)
+                        $"A buy rate of {custom:0.######} is above today's sell rate {rate.SellRate:0.######}: the bureau would lose on it. Use a rate at or below {rate.SellRate:0.######}.", null);
+                if (!bureauBuys && custom < rate.BuyRate)
                     return new ApiResponse<ExchangeResponseDto>(false,
-                        $"A sell rate of {dto.CustomRate.Value:0.####} is below today's buy rate {rate.BuyRate:0.####}: the bureau would lose on it. Use a rate at or above {rate.BuyRate:0.####}.", null);
-                exchangeRate = dto.CustomRate.Value;
+                        $"A sell rate of {custom:0.######} is below today's buy rate {rate.BuyRate:0.######}: the bureau would lose on it. Use a rate at or above {rate.BuyRate:0.######}.", null);
+                exchangeRate = custom;
             }
 
             decimal amountReceived = Math.Round(

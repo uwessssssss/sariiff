@@ -937,3 +937,10 @@ The first version could say Balanced over a wrong float, a funding with one side
 - Opening-balance edits, the other half of L9, were already closed by S3 (a till's opening is fixed once it has postings). Bank and wallet openings can't be edited.
 - Reversals are dated today, so they are covered by the ordinary check.
 - **Tests:** BackdatedBalanceTests (6): a refusal before the money arrived; fine when the money was there; a later dip refused though today has enough; money in and today's postings not held up; back-dated expenses; the lowest-point walk.
+
+### 20 Dec: rate precision (audit L10)
+- Rates are stored to 6 decimals. A negotiated (custom) rate typed with more was used in full to work out the amount and saved rounded, so rate × amount on the receipt missed the amount paid. Example: USD 100,000 at 128.1234567 paid KES 12,812,345.67, while the receipt said 128.123457, which gives 12,812,345.70. Every rate (custom, and today's buy/sell rates when set) is now rounded to the 6 stored decimals before it is used (`RatePrecision`).
+- The screens also cut rates to 2 decimals (4 under 1), so 128.123457 showed as 128.12: off by KES 345 on that trade. Web (`formatRate`, the Exchange report) and phone (`fmtRate`) now show every stored decimal a rate has, never fewer than before (129.50, 0.0346 unchanged).
+- **Tests:**
+  - Backend: RatePrecisionTests (custom buy, custom sell, today's rate, the rounding rule).
+  - Screens: rate-display RD1–RD2 on web and on phone, proven to fail on bdda33b.
