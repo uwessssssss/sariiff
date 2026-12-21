@@ -699,6 +699,39 @@ public class StatementHelper
         return (perCur.Values.Sum(v => v.Debit), perCur.Values.Sum(v => v.Credit));
     }
 
+    /// <summary>
+    /// L11: cash totals for every currency at once (two grouped queries, whatever the number of
+    /// tills), with exactly the rules of <see cref="CashTotalsAsync"/>.
+    /// </summary>
+    public async Task<Dictionary<Currency, (decimal Debit, decimal Credit)>> CashTotalsByCurrencyAsync(Guid companyId)
+    {
+        var q = _context.Transactions.AsNoTracking().Where(t => t.CompanyId == companyId && !t.IsDeleted);
+        var src = await q.Where(t => t.SourceAccountType == AccountType.Cash)
+            .GroupBy(t => t.Currency)
+            .Select(g => new
+            {
+                Cur = g.Key,
+                Debit = g.Sum(t => t.TransactionType == TransactionType.Debit ? t.Amount : 0m),
+                Credit = g.Sum(t => t.TransactionType == TransactionType.Debit ? 0m : t.Amount),
+            }).ToListAsync();
+        var dst = await q.Where(t => t.DestAccountType == AccountType.Cash
+                                     && !(t.SourceAccountType == AccountType.Cash && t.Currency == (t.CounterCurrency ?? t.Currency)))
+            .GroupBy(t => t.CounterCurrency ?? t.Currency)
+            .Select(g => new
+            {
+                Cur = g.Key,
+                Debit = g.Sum(t => t.TransactionType == TransactionType.Credit ? (t.CounterAmount ?? t.Amount) : 0m),
+                Credit = g.Sum(t => t.TransactionType == TransactionType.Credit ? 0m : (t.CounterAmount ?? t.Amount)),
+            }).ToListAsync();
+        var result = new Dictionary<Currency, (decimal Debit, decimal Credit)>();
+        foreach (var r in src.Select(x => (x.Cur, x.Debit, x.Credit)).Concat(dst.Select(x => (x.Cur, x.Debit, x.Credit))))
+        {
+            result.TryGetValue(r.Cur, out var t);
+            result[r.Cur] = (t.Debit + r.Debit, t.Credit + r.Credit);
+        }
+        return result;
+    }
+
     /// <summary>Cash totals for one currency (cash legs are matched by currency), in SQL.</summary>
     public async Task<(decimal Debit, decimal Credit)> CashTotalsAsync(Guid companyId, Currency currency)
     {

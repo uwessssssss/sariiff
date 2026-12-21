@@ -544,16 +544,16 @@ public partial class ExchangeService
         if (toExclusive.HasValue) { var v = toExclusive.Value; query = query.Where(e => e.TransactionDate < v); }
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var s = search.Trim().ToLower();
+            var p = SearchText.Pattern(search);   // L13: index-friendly LIKE
             // Get matching client IDs first to avoid complex join in EF
             var clientIds = await _context.Users
-                .Where(u => u.CompanyId == companyId && u.FullName.ToLower().Contains(s))
+                .Where(u => u.CompanyId == companyId && EF.Functions.Like(u.FullName.ToLower(), p, SearchText.Escape))
                 .Select(u => u.Id).ToListAsync();
 
             // ClientName holds the walk-in customer's name (registered clients are matched by id below).
-            query = query.Where(e => e.Code.ToLower().Contains(s) ||
-                                     (e.ClientName != null && e.ClientName.ToLower().Contains(s)) ||
-                                     (e.ClientIdNumber != null && e.ClientIdNumber.ToLower().Contains(s)) ||
+            query = query.Where(e => EF.Functions.Like(e.Code.ToLower(), p, SearchText.Escape) ||
+                                     (e.ClientName != null && EF.Functions.Like(e.ClientName.ToLower(), p, SearchText.Escape)) ||
+                                     (e.ClientIdNumber != null && EF.Functions.Like(e.ClientIdNumber.ToLower(), p, SearchText.Escape)) ||
                                      e.ClientId.HasValue && clientIds.Contains(e.ClientId.Value));
         }
 

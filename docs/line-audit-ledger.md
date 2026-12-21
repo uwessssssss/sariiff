@@ -944,3 +944,24 @@ The first version could say Balanced over a wrong float, a funding with one side
 - **Tests:**
   - Backend: RatePrecisionTests (custom buy, custom sell, today's rate, the rounding rule).
   - Screens: rate-display RD1–RD2 on web and on phone, proven to fail on bdda33b.
+
+### 21 Dec: query speed (audit L11, L12, L13)
+- **L11:** the bank, wallet and till lists worked out totals one account at a time: two queries per account, and for wallets a home-currency read each. Now:
+  - Bank and wallet lists use one grouped totals query for the whole list.
+  - Tills use `CashTotalsByCurrencyAsync`: two grouped queries for every currency at once, the same rules as `CashTotalsAsync`. The cash summary uses it too.
+  - Each row still equals the single-account view.
+- **L12:** expense stats, the profit report, the large-exchange (CBK) report and a client's exchange history no longer load the whole history:
+  - Expense totals and this month's totals are summed per currency in the database.
+  - The profit report reads only date, profit and its currency.
+  - The large-exchange threshold is applied in the database.
+  - Client history sums its totals in the database and loads only the 20 latest rows.
+- **L13:** searches ran `lower(col)` through `strpos`, which no index can serve, so every search read the whole table. Now:
+  - Transactions, exchanges and clients search with `lower(col) LIKE '%term%'` (`SearchText`): the term is trimmed, lower-cased, capped at 100 characters, and %, _ and \ are taken literally.
+  - Migration `20261221120000_SearchIndexes` adds pg_trgm and 8 trigram GIN indexes (transaction code, reference and description; exchange code and client name; client name, code and phone). If the database user can't create the extension, the migration still completes and search works without the index. No model change.
+  - upgrade.sh expects 13 migrations and the 8 indexes, and checks that Postgres can use the description index for a search.
+- **Tests:** QuerySpeedPostgresTests, run against real Postgres with a command counter:
+  - The bank list costs the same number of queries for 8 accounts as for 2.
+  - The wallet and till lists run in a fixed number of queries.
+  - Expense stats don't load whole rows; large exchanges are picked and client totals summed in SQL.
+  - Search is a LIKE (never strpos), finds any case, and treats % literally.
+  - The pattern rules have their own cases.

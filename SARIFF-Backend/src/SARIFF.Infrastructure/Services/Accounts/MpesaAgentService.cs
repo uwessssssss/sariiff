@@ -92,11 +92,10 @@ public class MpesaAgentService : IMpesaAgentService
     public async Task<ApiResponse<List<MpesaAgentResponseDto>>> GetAllAsync(Guid companyId)
     {
         var agents = await _context.MpesaAgents.Where(m => m.CompanyId == companyId && !m.IsDeleted).ToListAsync();
-        var result = new List<MpesaAgentResponseDto>();
-        foreach (var agent in agents)
-        {
-            result.Add(await MapToResponseAsync(companyId, agent));
-        }
+        // L11: one totals query and one home-currency read for the whole list, not per wallet.
+        var totals = await _statementHelper.TotalsByAccountAsync(companyId, AccountType.Mpesa, agents.Select(a => a.Id).ToList());
+        var home = await _context.BaseCurrencyAsync(companyId);
+        var result = agents.Select(a => Map(a, totals, home)).ToList();
         return new ApiResponse<List<MpesaAgentResponseDto>>(true, "Success", result);
     }
 
@@ -226,9 +225,16 @@ public class MpesaAgentService : IMpesaAgentService
         return new ApiResponse<StatementDto>(true, "Success", statement);
     }
 
-    private async Task<MpesaAgentResponseDto> MapToResponseAsync(Guid companyId, MpesaAgent agent)
+    private async Task<MpesaAgentResponseDto> MapToResponseAsync(Guid companyId, MpesaAgent agent) =>
+        Map(agent, await _statementHelper.TotalsByAccountAsync(companyId, AccountType.Mpesa, new[] { agent.Id }),
+            await _context.BaseCurrencyAsync(companyId));
+
+    private static MpesaAgentResponseDto Map(MpesaAgent agent,
+        IReadOnlyDictionary<Guid, Dictionary<Currency, (decimal Debit, decimal Credit)>> totals, Currency home)
     {
-        var (totalDebit, totalCredit) = await _statementHelper.TotalsForAccountAsync(companyId, AccountType.Mpesa, agent.Id);
+        var perCur = totals.TryGetValue(agent.Id, out var pc) ? pc : new();
+        var totalDebit = perCur.Values.Sum(v => v.Debit);
+        var totalCredit = perCur.Values.Sum(v => v.Credit);
 
         // NetMovement = OpeningBalance + debits (money in) − credits (money out): this is an asset
         return new MpesaAgentResponseDto(
@@ -236,7 +242,7 @@ public class MpesaAgentService : IMpesaAgentService
             agent.AgentType, agent.Balance, agent.OpeningBalance,
             totalDebit, totalCredit, agent.OpeningBalance + totalDebit-totalCredit,
             agent.IsActive, agent.CreatedAt,
-            agent.Provider, MobileMoney.CurrencyOf(agent, await _context.BaseCurrencyAsync(companyId))
+            agent.Provider, MobileMoney.CurrencyOf(agent, home)
         );
     }
 }
