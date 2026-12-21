@@ -13,9 +13,9 @@ import { Input, EmptyState, LoadingScreen, ModalSheet, FormSection, ChipGroup, A
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 
 const statusConfig: Record<number, { label: string; color: string; bg: string }> = {
-  0: { label: 'Pending', color: '#F6B45E', bg: 'rgba(246,180,94,0.12)' },
-  1: { label: 'Matched', color: '#39D9B0', bg: 'rgba(57,217,176,0.12)' },
-  2: { label: 'Unmatched', color: '#FF6B81', bg: 'rgba(255,107,129,0.12)' },
+  0: { label: 'Pending', color: colors.warning, bg: 'rgba(246,180,94,0.12)' },
+  1: { label: 'Matched', color: colors.success, bg: 'rgba(57,217,176,0.12)' },
+  2: { label: 'Unmatched', color: colors.danger, bg: 'rgba(255,107,129,0.12)' },
 };
 
 export default function ReconciliationScreen() {

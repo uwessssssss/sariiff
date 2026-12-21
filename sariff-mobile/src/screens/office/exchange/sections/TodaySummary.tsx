@@ -82,14 +82,14 @@ export function TodaySummary({ vm }: { vm: ExchangeScreenVM }) {
                   alignItems: "center",
                 }}
               >
-                <Text style={{ fontSize: fontSize.xs, color: "#39D9B0" }}>
+                <Text style={{ fontSize: fontSize.xs, color: colors.success }}>
                   Exchanges
                 </Text>
                 <Text
                   style={{
                     fontSize: fontSize.lg,
                     fontWeight: fontWeight.bold,
-                    color: "#39D9B0",
+                    color: colors.success,
                   }}
                 >
                   {todaySummary.exchangeCount || 0}
@@ -104,14 +104,14 @@ export function TodaySummary({ vm }: { vm: ExchangeScreenVM }) {
                   alignItems: "center",
                 }}
               >
-                <Text style={{ fontSize: fontSize.xs, color: "#7FB3FF" }}>
+                <Text style={{ fontSize: fontSize.xs, color: colors.primaryLight }}>
                   {baseCode} Profit
                 </Text>
                 <Text
                   style={{
                     fontSize: fontSize.md,
                     fontWeight: fontWeight.bold,
-                    color: "#7FB3FF",
+                    color: colors.primaryLight,
                   }}
                 >
                   {formatCurrency(todaySummary.kesProfit || 0, base)}
@@ -155,7 +155,7 @@ export function TodaySummary({ vm }: { vm: ExchangeScreenVM }) {
                 }}
               >
                 <Text
-                  style={{ fontSize: fontSize.xs, color: "#F6B45E", flex: 1 }}
+                  style={{ fontSize: fontSize.xs, color: colors.warning, flex: 1 }}
                 >
                   ⚠️ Variance: {baseCode}{" "}
                   {(todaySummary.kesVariance || 0).toLocaleString("en-US", {

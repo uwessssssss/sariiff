@@ -965,3 +965,18 @@ The first version could say Balanced over a wrong float, a funding with one side
   - Expense stats don't load whole rows; large exchanges are picked and client totals summed in SQL.
   - Search is a LIKE (never strpos), finds any case, and treats % literally.
   - The pattern rules have their own cases.
+
+### 22 Dec: phone pop-ups and colours (audit L14, L15 part, L17)
+- **L14:** already closed on 17 Dec. The TrialBalanceLinks migration added the (CompanyId, Reference) index on FloatMovements that a void's lookups use. Nothing new was needed. (L18 was closed on 19 Dec.)
+- **L17:** the bureau-PIN pop-up was built three times (Clients, Transactions, Exchange). Now:
+  - One shared `components/PinSheet` is used by all three. Android back, a tap outside and Cancel all close it.
+  - The Transactions copy keeps its "don't know the PIN" reset link.
+  - The accent is the theme's azure (`colors.primary`). Two of the copies used an indigo (#4F46E5 / #A5B4FC) that isn't in the theme.
+  - The balance-alerts and float-history pop-ups now close with Android back too. Every pop-up on the phone now does.
+- **L15 (part):** 159 colours written by hand that are exactly a theme colour now use the theme token (e.g. '#FF6B81' → `colors.danger`). Nothing looks different; a theme change now reaches them. A guard test fails if a screen writes one of the theme's colours by hand again.
+  - **Not done:** about 450 hand-written colours that are not theme colours (e.g. #059669, #DC2626, #3B82F6, white text) and the 22 font sizes. Moving those changes how screens look, so it waits for the owner's call.
+- **Tests:** screens pin-sheet-phone PS1–PS4, proven to fail on b72fbbe:
+  - PS1: every pop-up closes with Android back.
+  - PS2: one PIN pop-up.
+  - PS3: back, Cancel, the message and the error.
+  - PS4: no theme colour written by hand.

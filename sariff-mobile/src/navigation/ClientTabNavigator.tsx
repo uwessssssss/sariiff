@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: TAB_BAR_BG,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: colors.borderLight,
     elevation: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },

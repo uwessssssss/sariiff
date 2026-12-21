@@ -51,7 +51,7 @@ export function FloatFundingSheet({ vm }: { vm: ExchangeScreenVM }) {
             placeholder={`e.g. ${({ 0: { 2: "28" }, 1: { 0: "128.50", 2: "3640" }, 2: { 0: "0.035" }, 3: { 0: "140", 2: "4000" } } as any)[floatCurrency]?.[base] ?? ""}`}
           />
           {floatAmount && floatPurchaseRate && (
-            <Text style={{ fontSize: 13, color: "#39D9B0", marginTop: 4 }}>
+            <Text style={{ fontSize: 13, color: colors.success, marginTop: 4 }}>
               Cost: {baseCode}{" "}
               {(
                 parseAmount(floatAmount) * parseAmount(floatPurchaseRate)

@@ -156,7 +156,7 @@ export default function LoginScreen() {
 
   return (
     <LinearGradient
-      colors={["#0A0C12", "#11141F", "#0A0C12"]}
+      colors={[colors.background, colors.surface, colors.background]}
       style={styles.container}
     >
       <Animated.View
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 8 },
   tabActive: { backgroundColor: colors.primary },
   tabText: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.textSecondary },
-  tabTextActive: { color: "#FFFFFF" },
+  tabTextActive: { color: colors.white },
   eyeButton: {
     height: 48,
     width: 44,

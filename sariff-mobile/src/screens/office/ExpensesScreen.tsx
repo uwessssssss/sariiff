@@ -320,9 +320,9 @@ export default function ExpensesScreen() {
           {/* Hero Amount */}
           <View style={{ alignItems: 'center', marginBottom: 20 }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,107,129,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-              <Ionicons name={selectedExpense.paymentMethod === 0 ? 'cash-outline' : selectedExpense.paymentMethod === 1 ? 'business-outline' : 'phone-portrait-outline'} size={24} color="#FF6B81" />
+              <Ionicons name={selectedExpense.paymentMethod === 0 ? 'cash-outline' : selectedExpense.paymentMethod === 1 ? 'business-outline' : 'phone-portrait-outline'} size={24} color={colors.danger} />
             </View>
-            <Text style={{ fontSize: 28, fontWeight: '800' as any, color: '#FF6B81' }}>-{formatCurrency(selectedExpense.amount, selectedExpense.currency)}</Text>
+            <Text style={{ fontSize: 28, fontWeight: '800' as any, color: colors.danger }}>-{formatCurrency(selectedExpense.amount, selectedExpense.currency)}</Text>
             <Text style={{ fontSize: 13, color: colors.textTertiary, marginTop: 4 }}>{selectedExpense.code}</Text>
           </View>
 
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   expText: { flex: 1 },
   expDesc: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.text },
   expMeta: { fontSize: fontSize.xs, color: colors.textTertiary, marginTop: 2 },
-  expAmount: { fontSize: fontSize.md, fontWeight: fontWeight.bold, color: '#FF6B81' },
+  expAmount: { fontSize: fontSize.md, fontWeight: fontWeight.bold, color: colors.danger },
   modalContainer: { flex: 1, backgroundColor: colors.background },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   modalTitle: { fontSize: fontSize.xl, fontWeight: fontWeight.bold, color: colors.text },

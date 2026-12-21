@@ -30,12 +30,12 @@ export function SettleProfitSheet({ vm }: { vm: ExchangeScreenVM }) {
           <InfoRow
             label={`${baseCode} Profit Available`}
             value={formatCurrency(float.kesProfit, base)}
-            valueColor="#39D9B0"
+            valueColor={colors.success}
           />
           <InfoRow
             label="USD Profit Available"
             value={formatCurrency(float.usdProfit, Currency.USD)}
-            valueColor="#7FB3FF"
+            valueColor={colors.primaryLight}
           />
         </View>
       )}
@@ -47,12 +47,12 @@ export function SettleProfitSheet({ vm }: { vm: ExchangeScreenVM }) {
               // server refuses ("profit is held in UGX"), and listed its KES accounts.
               value: base,
               label: `${baseCode} (${formatCurrency(float?.kesProfit || 0, base)})`,
-              color: "#39D9B0",
+              color: colors.success,
             },
             {
               value: 1,
               label: `USD (${formatCurrency(float?.usdProfit || 0, Currency.USD)})`,
-              color: "#7FB3FF",
+              color: colors.primaryLight,
             },
           ]}
           selected={settleCurrency}

@@ -15,10 +15,10 @@ import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '..
 import { localDate } from '../../utils/dates';
 
 const statusConfig: Record<number, { label: string; color: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  0: { label: 'Draft', color: colors.textSecondary, bg: 'rgba(255,255,255,0.06)', icon: 'create-outline' },
-  1: { label: 'Sent', color: '#7FB3FF', bg: 'rgba(91,156,255,0.12)', icon: 'send-outline' },
-  2: { label: 'Paid', color: '#39D9B0', bg: 'rgba(57,217,176,0.12)', icon: 'checkmark-circle-outline' },
-  3: { label: 'Cancelled', color: '#FF6B81', bg: 'rgba(255,107,129,0.12)', icon: 'close-circle-outline' },
+  0: { label: 'Draft', color: colors.textSecondary, bg: colors.borderLight, icon: 'create-outline' },
+  1: { label: 'Sent', color: colors.primaryLight, bg: 'rgba(91,156,255,0.12)', icon: 'send-outline' },
+  2: { label: 'Paid', color: colors.success, bg: 'rgba(57,217,176,0.12)', icon: 'checkmark-circle-outline' },
+  3: { label: 'Cancelled', color: colors.danger, bg: 'rgba(255,107,129,0.12)', icon: 'close-circle-outline' },
 };
 
 // Builds a branded HTML invoice that expo-print renders into a real PDF

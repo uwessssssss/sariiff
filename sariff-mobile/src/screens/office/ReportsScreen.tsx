@@ -182,7 +182,7 @@ export default function ReportsScreen() {
               </TouchableOpacity>
               <View style={{ alignItems: 'center' }}>
                 <Text style={{ fontSize: 17, fontWeight: '700' as any, color: colors.text }}>📊 {reportDateStr}</Text>
-                {isToday && <Text style={{ fontSize: 11, color: '#39D9B0', fontWeight: '700' as any }}>TODAY</Text>}
+                {isToday && <Text style={{ fontSize: 11, color: colors.success, fontWeight: '700' as any }}>TODAY</Text>}
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next" onPress={() => shiftDay(1)} disabled={isToday} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 6, backgroundColor: colors.surfaceAlt, borderRadius: 10, opacity: isToday ? 0.35 : 1 }}>
@@ -201,7 +201,7 @@ export default function ReportsScreen() {
                   <InfoRow key={`b${r.currency}`} label={`Bank ${currencyCode(r.currency)}`} value={formatCurrency(r.bank, r.currency)} valueColor={CURRENCY_COLOR[r.currency]} />,
                 ])}
               {wallets(report.openingBalances).map((w) => (
-                <InfoRow key={`m${w.currency}`} label={`Mobile money ${currencyCode(w.currency)}`} value={formatCurrency(w.amount, w.currency)} valueColor="#39D9B0" />
+                <InfoRow key={`m${w.currency}`} label={`Mobile money ${currencyCode(w.currency)}`} value={formatCurrency(w.amount, w.currency)} valueColor={colors.success} />
               ))}
             </View>
             <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border }}>
@@ -212,7 +212,7 @@ export default function ReportsScreen() {
                   <InfoRow key={`b${r.currency}`} label={`Bank ${currencyCode(r.currency)}`} value={formatCurrency(r.bank, r.currency)} valueColor={CURRENCY_COLOR[r.currency]} />,
                 ])}
               {wallets(report.closingBalances).map((w) => (
-                <InfoRow key={`m${w.currency}`} label={`Mobile money ${currencyCode(w.currency)}`} value={formatCurrency(w.amount, w.currency)} valueColor="#39D9B0" />
+                <InfoRow key={`m${w.currency}`} label={`Mobile money ${currencyCode(w.currency)}`} value={formatCurrency(w.amount, w.currency)} valueColor={colors.success} />
               ))}
             </View>
             <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 14, padding: 16, marginBottom: 12 }}>
@@ -242,11 +242,11 @@ export default function ReportsScreen() {
               <Text style={{ fontSize: 11, fontWeight: '700' as any, color: colors.textTertiary, letterSpacing: 1, marginBottom: 8, marginTop: 8 }}>CASH ACCOUNTS</Text>
               {(Array.isArray(report.cashAccounts) ? report.cashAccounts : [report.cashAccounts]).map((a: any, i: number) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 6 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.borderLight, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
                     <Ionicons name="cash-outline" size={18} color={CURRENCY_COLOR[a.currency] || '#059669'} />
                   </View>
                   <Text style={{ flex: 1, fontSize: 13, fontWeight: '600' as any, color: colors.text }}>{a.name || `Cash ${currencyCode(a.currency)}`}</Text>
-                  <Text style={{ fontSize: 14, fontWeight: '700' as any, color: (a.balance || 0) >= 0 ? '#39D9B0' : '#FF6B81' }}>{formatCurrency(a.balance || 0, a.currency)}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700' as any, color: (a.balance || 0) >= 0 ? colors.success : colors.danger }}>{formatCurrency(a.balance || 0, a.currency)}</Text>
                 </View>
               ))}
             </>)}
@@ -256,13 +256,13 @@ export default function ReportsScreen() {
               {(Array.isArray(report.bankAccounts) ? report.bankAccounts : []).map((a: any, i: number) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 6 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(91,156,255,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                    <Ionicons name="business-outline" size={18} color="#7FB3FF" />
+                    <Ionicons name="business-outline" size={18} color={colors.primaryLight} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 13, fontWeight: '600' as any, color: colors.text }}>{a.bankName || a.name}</Text>
                     <Text style={{ fontSize: 10, color: colors.textTertiary }}>{a.accountName || a.accountNumber}</Text>
                   </View>
-                  <Text style={{ fontSize: 14, fontWeight: '700' as any, color: '#7FB3FF' }}>{formatCurrency(a.balance || 0, a.currency)}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700' as any, color: colors.primaryLight }}>{formatCurrency(a.balance || 0, a.currency)}</Text>
                 </View>
               ))}
             </>)}
@@ -271,13 +271,13 @@ export default function ReportsScreen() {
               {(Array.isArray(report.mpesaAgents) ? report.mpesaAgents : []).map((a: any, i: number) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 6 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(57,217,176,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                    <Ionicons name="phone-portrait-outline" size={18} color="#39D9B0" />
+                    <Ionicons name="phone-portrait-outline" size={18} color={colors.success} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 13, fontWeight: '600' as any, color: colors.text }}>{a.agentName || a.name}</Text>
                     {a.currency !== undefined && a.currency !== null && <Text style={{ fontSize: 10, color: colors.textTertiary }}>{currencyCode(a.currency)} wallet</Text>}
                   </View>
-                  <Text style={{ fontSize: 14, fontWeight: '700' as any, color: '#39D9B0' }}>{formatCurrency(a.balance || 0, a.currency ?? base)}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700' as any, color: colors.success }}>{formatCurrency(a.balance || 0, a.currency ?? base)}</Text>
                 </View>
               ))}
             </>)}
@@ -324,7 +324,7 @@ export default function ReportsScreen() {
             {(report.items || report.transactions || (Array.isArray(report) ? report : [])).slice(0, 30).map((t: any, i: number) => {
               // Bureau's side: green = money into a till, red = out, grey = transfer.
               const f = bureauFlow(t);
-              const tint = f.kind === 'in' ? '#39D9B0' : f.kind === 'out' ? '#FF6B81' : colors.textSecondary;
+              const tint = f.kind === 'in' ? colors.success : f.kind === 'out' ? colors.danger : colors.textSecondary;
               return (
               <View key={i} style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 14, marginBottom: 8, flexDirection: 'row', alignItems: 'center' }}>
                 <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: f.kind === 'in' ? 'rgba(57,217,176,0.12)' : f.kind === 'out' ? 'rgba(255,107,129,0.12)' : 'rgba(148,163,184,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>

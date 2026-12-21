@@ -190,17 +190,17 @@ export default function OfficeDashboardScreen() {
                   <View style={styles.flowRow}>
                     <View style={[styles.flowCard, { backgroundColor: "rgba(57,217,176,0.12)", borderColor: "rgba(57,217,176,0.32)" }]}>
                       <View style={styles.flowCardHead}>
-                        <Ionicons name="arrow-down-circle" size={16} color="#39D9B0" />
-                        <Text style={[styles.flowLabel, { color: "#39D9B0" }]}>MONEY IN</Text>
+                        <Ionicons name="arrow-down-circle" size={16} color={colors.success} />
+                        <Text style={[styles.flowLabel, { color: colors.success }]}>MONEY IN</Text>
                       </View>
-                      <Text style={[styles.flowValue, { color: "#39D9B0" }]}>{formatCurrency(f.totalDebit, f.currency)}</Text>
+                      <Text style={[styles.flowValue, { color: colors.success }]}>{formatCurrency(f.totalDebit, f.currency)}</Text>
                     </View>
                     <View style={[styles.flowCard, { backgroundColor: "rgba(255,107,129,0.12)", borderColor: "rgba(255,107,129,0.32)" }]}>
                       <View style={styles.flowCardHead}>
-                        <Ionicons name="arrow-up-circle" size={16} color="#FF6B81" />
-                        <Text style={[styles.flowLabel, { color: "#FF6B81" }]}>MONEY OUT</Text>
+                        <Ionicons name="arrow-up-circle" size={16} color={colors.danger} />
+                        <Text style={[styles.flowLabel, { color: colors.danger }]}>MONEY OUT</Text>
                       </View>
-                      <Text style={[styles.flowValue, { color: "#FF6B81" }]}>{formatCurrency(f.totalCredit, f.currency)}</Text>
+                      <Text style={[styles.flowValue, { color: colors.danger }]}>{formatCurrency(f.totalCredit, f.currency)}</Text>
                     </View>
                   </View>
                   <View
@@ -212,7 +212,7 @@ export default function OfficeDashboardScreen() {
                     ]}
                   >
                     <Text style={styles.netLabel}>Net Flow ({currencyCode(f.currency)})</Text>
-                    <Text style={[styles.netValue, { color: f.netFlow >= 0 ? "#39D9B0" : "#FF6B81" }]}>
+                    <Text style={[styles.netValue, { color: f.netFlow >= 0 ? colors.success : colors.danger }]}>
                       {f.netFlow >= 0 ? "+" : ""}
                       {formatCurrency(f.netFlow, f.currency)}
                     </Text>
@@ -363,13 +363,13 @@ export default function OfficeDashboardScreen() {
                   <Ionicons
                     name="arrow-down-circle"
                     size={16}
-                    color="#39D9B0"
+                    color={colors.success}
                   />
-                  <Text style={[styles.flowLabel, { color: "#39D9B0" }]}>
+                  <Text style={[styles.flowLabel, { color: colors.success }]}>
                     MONEY IN
                   </Text>
                 </View>
-                <Text style={[styles.flowValue, { color: "#39D9B0" }]}>
+                <Text style={[styles.flowValue, { color: colors.success }]}>
                   {formatCurrency(s?.todayTransactions?.totalDebitKES || 0)}
                 </Text>
               </View>
@@ -380,12 +380,12 @@ export default function OfficeDashboardScreen() {
                 ]}
               >
                 <View style={styles.flowCardHead}>
-                  <Ionicons name="arrow-up-circle" size={16} color="#FF6B81" />
-                  <Text style={[styles.flowLabel, { color: "#FF6B81" }]}>
+                  <Ionicons name="arrow-up-circle" size={16} color={colors.danger} />
+                  <Text style={[styles.flowLabel, { color: colors.danger }]}>
                     MONEY OUT
                   </Text>
                 </View>
-                <Text style={[styles.flowValue, { color: "#FF6B81" }]}>
+                <Text style={[styles.flowValue, { color: colors.danger }]}>
                   {formatCurrency(s?.todayTransactions?.totalCreditKES || 0)}
                 </Text>
               </View>
@@ -408,7 +408,7 @@ export default function OfficeDashboardScreen() {
                   <Text
                     style={[
                       styles.netValue,
-                      { color: net >= 0 ? "#39D9B0" : "#FF6B81" },
+                      { color: net >= 0 ? colors.success : colors.danger },
                     ]}
                   >
                     {net >= 0 ? "+" : ""}
@@ -438,13 +438,13 @@ export default function OfficeDashboardScreen() {
                   <Ionicons
                     name="arrow-down-circle"
                     size={16}
-                    color="#7FB3FF"
+                    color={colors.primaryLight}
                   />
-                  <Text style={[styles.flowLabel, { color: "#7FB3FF" }]}>
+                  <Text style={[styles.flowLabel, { color: colors.primaryLight }]}>
                     MONEY IN
                   </Text>
                 </View>
-                <Text style={[styles.flowValue, { color: "#7FB3FF" }]}>
+                <Text style={[styles.flowValue, { color: colors.primaryLight }]}>
                   {formatCurrency(
                     s?.todayTransactions?.totalDebitUSD || 0,
                     Currency.USD,
@@ -459,11 +459,11 @@ export default function OfficeDashboardScreen() {
               >
                 <View style={styles.flowCardHead}>
                   <Ionicons name="arrow-up-circle" size={16} color="#EA580C" />
-                  <Text style={[styles.flowLabel, { color: "#F6B45E" }]}>
+                  <Text style={[styles.flowLabel, { color: colors.warning }]}>
                     MONEY OUT
                   </Text>
                 </View>
-                <Text style={[styles.flowValue, { color: "#F6B45E" }]}>
+                <Text style={[styles.flowValue, { color: colors.warning }]}>
                   {formatCurrency(
                     s?.todayTransactions?.totalCreditUSD || 0,
                     Currency.USD,
@@ -489,7 +489,7 @@ export default function OfficeDashboardScreen() {
                   <Text
                     style={[
                       styles.netValue,
-                      { color: net >= 0 ? "#7FB3FF" : "#F6B45E" },
+                      { color: net >= 0 ? colors.primaryLight : colors.warning },
                     ]}
                   >
                     {net >= 0 ? "+" : ""}
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: colors.borderLight,
   },
   cardInner: { position: "relative" },
   cardHeader: {
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
   netLabel: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: "#9AA6BE",
+    color: colors.textSecondary,
   },
   netValue: { fontSize: fontSize.lg, fontWeight: fontWeight.extrabold },
 

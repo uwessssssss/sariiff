@@ -72,7 +72,7 @@ export function RateHistorySheet({ vm }: { vm: ExchangeScreenVM }) {
                 style={{
                   fontSize: 15,
                   fontWeight: "700" as any,
-                  color: "#39D9B0",
+                  color: colors.success,
                 }}
               >
                 {(r.buyRate || 0).toFixed(2)}
@@ -86,7 +86,7 @@ export function RateHistorySheet({ vm }: { vm: ExchangeScreenVM }) {
                 style={{
                   fontSize: 15,
                   fontWeight: "700" as any,
-                  color: "#7FB3FF",
+                  color: colors.primaryLight,
                 }}
               >
                 {(r.sellRate || 0).toFixed(2)}

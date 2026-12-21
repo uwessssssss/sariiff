@@ -29,12 +29,12 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
         <InfoRow
           label={`System ${baseCode}`}
           value={formatCurrency(float?.kesBalance || 0, base)}
-          valueColor="#39D9B0"
+          valueColor={colors.success}
         />
         <InfoRow
           label="System USD"
           value={formatCurrency(float?.usdBalance || 0, Currency.USD)}
-          valueColor="#7FB3FF"
+          valueColor={colors.primaryLight}
         />
         {(float?.otherBalances || []).map((o) => (
           <InfoRow
@@ -76,7 +76,7 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
             placeholder={`Count physical ${o.currencyCode}`}
           />
           {dailyOtherCounts[o.currency] ? (
-            <Text style={{ fontSize: 12, marginTop: 4, color: parseAmount(dailyOtherCounts[o.currency]) - o.balance === 0 ? "#39D9B0" : "#FF6B81" }}>
+            <Text style={{ fontSize: 12, marginTop: 4, color: parseAmount(dailyOtherCounts[o.currency]) - o.balance === 0 ? colors.success : colors.danger }}>
               Variance: {formatSigned(parseAmount(dailyOtherCounts[o.currency]) - o.balance, o.currency)}
             </Text>
           ) : null}
@@ -99,7 +99,7 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
             style={{
               fontSize: 13,
               fontWeight: "600" as any,
-              color: "#9AA6BE",
+              color: colors.textSecondary,
               marginBottom: 4,
             }}
           >
@@ -110,8 +110,8 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
             value={formatSigned(parseAmount(dailyKesCount) - (float?.kesBalance || 0), base)}
             valueColor={
               parseAmount(dailyKesCount) - (float?.kesBalance || 0) === 0
-                ? "#39D9B0"
-                : "#FF6B81"
+                ? colors.success
+                : colors.danger
             }
           />
           <InfoRow
@@ -119,8 +119,8 @@ export function DailyFloatSheet({ vm }: { vm: ExchangeScreenVM }) {
             value={formatSigned(parseAmount(dailyUsdCount) - (float?.usdBalance || 0), Currency.USD)}
             valueColor={
               parseAmount(dailyUsdCount) - (float?.usdBalance || 0) === 0
-                ? "#39D9B0"
-                : "#FF6B81"
+                ? colors.success
+                : colors.danger
             }
           />
         </View>
