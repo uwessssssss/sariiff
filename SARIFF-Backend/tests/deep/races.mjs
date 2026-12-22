@@ -76,9 +76,11 @@ const txn = (type, st, sid, dt, did, amount, currency, description) => ({
     if (expectOk) check(`${name}: accepted and exact`, r.success && round2(after - before) === round2(amount), `${r.status} ${r.message || ""} moved ${after - before}`);
     else check(`${name}: refused, nothing moved`, !r.success && r.status < 500 && after === before, `${r.status} ${r.message || ""} moved ${after - before}`);
   };
-  await edge("Smallest amount UGX 0.01", 0.01, UGX, true);
-  await edge("Largest allowed amount UGX 999,999,999.99", 999999999.99, UGX, true);
-  await edge("Just over the largest amount UGX 1,000,000,000.00", 1000000000, UGX, false);
+  // UGX: whole shillings, up to UGX 99,999,999,999 in one entry (stress test 22 Dec 2026, F11, F12)
+  await edge("Smallest amount UGX 1", 1, UGX, true);
+  await edge("Cents in UGX (0.01): refused", 0.01, UGX, false);
+  await edge("Largest allowed amount UGX 99,999,999,999", 99999999999, UGX, true);
+  await edge("Just over the largest amount UGX 100,000,000,000", 100000000000, UGX, false);
   await edge("Three decimals UGX 1.005", 1.005, UGX, false);
   await edge("Absurd amount 1e20", 1e20, UGX, false);
   const nan = await api("POST", "/api/transaction", T, { ...txn(Txn.Credit, Acc.Client, R, Acc.Cash, S.tillId, 1, UGX, "x"), amount: "abc" });

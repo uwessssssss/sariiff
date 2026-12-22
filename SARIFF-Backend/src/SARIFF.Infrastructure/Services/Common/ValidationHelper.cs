@@ -130,7 +130,9 @@ public static partial class ValidationHelper
         var dp = CurrencyInfo.Decimals(currency);
         if (decimal.Round(amount, dp) != amount)
             return (false, dp == 0
-                ? $"{fieldName}: {CurrencyInfo.Code(currency)} is kept in whole shillings. Enter {Math.Round(amount, 0, MidpointRounding.AwayFromZero):N0}, not {amount:N2}."
+                ? (Math.Round(amount, 0, MidpointRounding.AwayFromZero) < 1
+                    ? $"{fieldName}: {CurrencyInfo.Code(currency)} is kept in whole shillings; the smallest amount is {CurrencyInfo.Code(currency)} 1."
+                    : $"{fieldName}: {CurrencyInfo.Code(currency)} is kept in whole shillings. Enter {Math.Round(amount, 0, MidpointRounding.AwayFromZero):N0}, not {amount:N2}.")
                 : $"{fieldName} can have at most 2 decimal places");
         return (true, null);
     }
