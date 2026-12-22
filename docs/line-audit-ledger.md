@@ -1039,3 +1039,15 @@ The first version could say Balanced over a wrong float, a funding with one side
   - statement-paging.test.js (SP1–SP4: newest 500, Show all, the PDF holds every line, the phone sheet asks for 30), failing on the app before (8e02636).
   - StressDec22SpeedTests: a client statement's newest 2 lines with whole-period totals; the endpoint takes `take`.
   - The performance run now starts the API under the memory cap and fails if it peaks over 512 MB (measured: 347 MB peak through the whole run, browser screens included). It also checks that the image and compose ship the cap.
+
+### 22 Dec: stress test, low findings (F10–F18)
+- **F10:** voiding a buy took the units out at today's average cost, not what that buy paid: UGX 5,000 of cost vanished on a USD 100 void. Now `RemoveForeignAtCost` takes out exactly that buy's cost (the void and the client-account correction).
+- **F11:** UGX is kept in whole shillings. An amount with cents is refused with the whole number to use ("Enter 10,000, not 10,000.37"). A trade's paid-out side is rounded to its currency (UGX 36,537, not 36,536.50). `CurrencyInfo.Decimals` and `Round`; `ValidationHelper.ValidateAmount(amount, currency, …)` on postings, expenses, income, trades, float moves, and the opening balances of tills, banks and clients.
+- **F12:** one entry's limit is per currency: UGX 99,999,999,999 (about USD 27 million); others stay at 999,999,999.99.
+- **F13:** when the code counter fell behind the codes in use, the next postings failed with "Failed to create transaction". Now a clash on the code brings the counter up to the highest code in use, and the posting is tried again.
+- **F14:** a busy account is tried 5 times (was 4), with a slightly longer random wait.
+- **F15:** invoice address 500 characters, notes and terms 2,000, item descriptions 500. Reconciliation notes 2,000. A balance-alert threshold can be at most the currency's limit either way, in its decimals. The float's alert thresholds (low balance, large trade) can be at most one entry's limit. A threshold of 0 stays allowed ("below 0" = owes anything). The stress test's "reconciliation dated 1900" has no date field to check; nothing changed there.
+- **F16:** names may hold brackets and commas ("Kamau (Jnr)", "Okello, Peter"). Digits and symbols are still refused.
+- **F17:** the PIN switch says on or off (`?enabled=true|false`), so a double press can't flip it back. Setting a PIN already switched it on; the test checks that too. Without `enabled` it still flips, for an older screen.
+- **F18:** a balance alert that doesn't exist answers 404 on toggle and delete; marking a manager alert read that isn't the bureau's answers 404.
+- **Tests:** StressDec22LowTests (F10, F11 ×2, F12, F14, F15, F16, F17, F18).

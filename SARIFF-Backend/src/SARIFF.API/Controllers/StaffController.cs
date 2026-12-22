@@ -154,7 +154,8 @@ public class StaffController : BaseApiController
     public async Task<IActionResult> AlertRead(Guid id, [FromServices] ManagerAlerts alerts)
     {
         if (!CompanyId.HasValue) return Unauthorized();
-        return Ok(new ApiResponse<int>(true, "ok", await alerts.MarkReadAsync(CompanyId.Value, id)));
+        var marked = await alerts.MarkReadAsync(CompanyId.Value, id);
+        return marked < 0 ? NotFound(new ApiResponse<int>(false, "Alert not found", 0)) : Ok(new ApiResponse<int>(true, "ok", marked));
     }
 
     [HttpPost("alerts/read-all")]

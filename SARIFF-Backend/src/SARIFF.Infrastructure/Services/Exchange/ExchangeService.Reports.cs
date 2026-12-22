@@ -315,6 +315,10 @@ public partial class ExchangeService
     {
         if (lowKes < 0 || lowUsd < 0 || largeTransaction < 0)
             return new ApiResponse<bool>(false, "Thresholds must be non-negative", false);
+        // Within what one amount can be: 100 trillion was accepted (stress test F15).
+        var home = await _context.BaseCurrencyAsync(companyId);
+        if (lowKes > CurrencyInfo.MaxAmount(home) || largeTransaction > CurrencyInfo.MaxAmount(home) || lowUsd > CurrencyInfo.MaxAmount(Currency.USD))
+            return new ApiResponse<bool>(false, $"A threshold can be at most {CurrencyInfo.Code(home)} {CurrencyInfo.MaxAmount(home):N0} (USD {CurrencyInfo.MaxAmount(Currency.USD):N0} for dollars)", false);
 
         var float_ = await GetOrCreateFloatAsync(companyId);
 

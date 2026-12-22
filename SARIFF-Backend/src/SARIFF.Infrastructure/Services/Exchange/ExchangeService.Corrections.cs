@@ -141,7 +141,7 @@ public partial class ExchangeService
                 var receivedBefore = FloatBalance(float_, other, e.CurrencyReceived, baseCur);
                 if (e.CurrencyGiven != baseCur)
                 {
-                    RemoveForeign(float_, other, foreign, e.AmountGiven);
+                    RemoveForeignAtCost(float_, other, foreign, e.AmountGiven, e.AmountReceived);   // at that buy's cost (F10)
                     float_.KesBalance += e.AmountReceived;
                 }
                 else

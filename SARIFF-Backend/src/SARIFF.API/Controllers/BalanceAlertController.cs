@@ -44,7 +44,7 @@ public class BalanceAlertController : BaseApiController
     {
         if (!CompanyId.HasValue) return Unauthorized();
         var result = await _alertService.ToggleRuleAsync(CompanyId.Value, id);
-        return Ok(result);
+        return result.Success ? Ok(result) : NotFound(result);   // F18: not found is a 404, not a 200
     }
 
     [HttpDelete("{id:guid}")]
@@ -53,6 +53,6 @@ public class BalanceAlertController : BaseApiController
     {
         if (!CompanyId.HasValue) return Unauthorized();
         var result = await _alertService.DeleteRuleAsync(CompanyId.Value, id);
-        return Ok(result);
+        return result.Success ? Ok(result) : NotFound(result);   // F18
     }
 }

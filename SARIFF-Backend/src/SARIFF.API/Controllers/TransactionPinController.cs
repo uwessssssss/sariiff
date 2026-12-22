@@ -98,7 +98,7 @@ public class TransactionPinController : BaseApiController
 
     [Authorize(Policy = "SuperAdminOnly")] // a bureau must not be able to switch off its own PIN
     [HttpPost("toggle")]
-    public async Task<IActionResult> TogglePin([FromQuery] Guid? companyId = null)
+    public async Task<IActionResult> TogglePin([FromQuery] Guid? companyId = null, [FromQuery] bool? enabled = null)
     {
         var cid = ResolveCompanyId(companyId);
         if (!cid.HasValue) return Unauthorized();
@@ -108,7 +108,9 @@ public class TransactionPinController : BaseApiController
         if (string.IsNullOrEmpty(company.TransactionPinHash))
             return BadRequest(new ApiResponse<bool>(false, "Set a PIN first before enabling", false));
         
-        company.IsTransactionPinEnabled = !company.IsTransactionPinEnabled;
+        // F17: on or off as asked. A double press (or a retried request) used to flip it back off.
+        // Without "enabled" it still flips, for an older screen.
+        company.IsTransactionPinEnabled = enabled ?? !company.IsTransactionPinEnabled;
         company.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
         

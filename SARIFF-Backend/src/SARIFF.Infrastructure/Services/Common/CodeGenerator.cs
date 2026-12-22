@@ -162,6 +162,30 @@ RETURNING ""Value"";";
     }
 
     /// <summary>
+    /// The counter fell behind the codes in use (restored data, a hand-made posting): the next
+    /// postings hit the unique code and failed one by one until it caught up (stress test F13).
+    /// Moves this year's counter up to the highest code in use, so the next try gets a free one.
+    /// </summary>
+    public static async Task ResyncTransactionCounterAsync(AppDbContext context, Guid companyId)
+    {
+        var connectionString = context.Database.IsNpgsql() ? context.Database.GetConnectionString() : null;
+        if (string.IsNullOrEmpty(connectionString)) return;
+        var prefix = $"TXN-{BureauClock.TodayLocal.Year}-";
+        var maxCode = await context.Transactions.IgnoreQueryFilters().AsNoTracking()
+            .Where(t => t.CompanyId == companyId && t.Code.StartsWith(prefix))
+            .Select(t => t.Code)
+            .OrderByDescending(c => c!.Length).ThenByDescending(c => c)
+            .FirstOrDefaultAsync();
+        if (maxCode == null || !long.TryParse(maxCode.Substring(prefix.Length), out var max)) return;
+        await using var connection = new NpgsqlConnection(CounterConnectionString(connectionString));
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(@"UPDATE ""CodeCounters"" SET ""Value"" = GREATEST(""Value"", @max), ""UpdatedAt"" = now() WHERE ""Scope"" = @scope", connection);
+        command.Parameters.AddWithValue("scope", $"{companyId}_{prefix}");
+        command.Parameters.AddWithValue("max", max);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>
     /// Generate client code: {PREFIX}-CL-{YEAR}-{SEQUENCE}
     /// Example: FB-CL-2026-0001 for Alpha Forex Bureau
     /// Falls back to CL-{YEAR}-{SEQ} if no prefix provided

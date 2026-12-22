@@ -123,9 +123,12 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   const mtnDep = await op("Client B deposits UGX 40,000 through MTN",
     () => api("POST", "/api/transaction", T, txn(Txn.Credit, Acc.Client, B, Acc.Mpesa, MTN, 40000, UGX, "MTN deposit")),
     [{ label: "client B", read: () => bal.client(B, UGX), delta: 40000 }, { label: "MTN wallet", read: () => bal.wallet(MTN), delta: 40000 }]);
-  await op("Decimal amount UGX 1,234.56 deposit",
-    () => api("POST", "/api/transaction", T, txn(Txn.Credit, Acc.Client, B, Acc.Cash, TILL, 1234.56, UGX, "Decimal deposit")),
-    [{ label: "client B", read: () => bal.client(B, UGX), delta: 1234.56 }, { label: "till", read: () => bal.cash(TILL), delta: 1234.56 }]);
+  // UGX is kept in whole shillings (stress test 22 Dec 2026, F11): cents are refused, not rounded.
+  const cents = await api("POST", "/api/transaction", T, txn(Txn.Credit, Acc.Client, B, Acc.Cash, TILL, 1234.56, UGX, "Decimal deposit"));
+  check("UGX 1,234.56 deposit: refused (whole shillings)", cents.success === false && /whole shillings/.test(cents.message || ""), cents.message);
+  await op("Whole-shilling amount UGX 1,235 deposit",
+    () => api("POST", "/api/transaction", T, txn(Txn.Credit, Acc.Client, B, Acc.Cash, TILL, 1235, UGX, "Whole deposit")),
+    [{ label: "client B", read: () => bal.client(B, UGX), delta: 1235 }, { label: "till", read: () => bal.cash(TILL), delta: 1235 }]);
 
   const tillNow = await bal.cash(TILL);
   await refused("Withdrawal larger than the till holds",
@@ -243,10 +246,11 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
   await op("Bureau SELLS USD 50 cash at 3,700 (customer gives UGX 185,000)",
     () => ex({ exchangeType: 0, direction: 1, amount: 185000, clientName: "Walk In Customer" }),
     [{ label: "float UGX", read: () => bal.float(UGX), delta: 185000 }, { label: "float USD", read: () => bal.float(USD), delta: -50 }]);
-  const odd = await op("Rounding: buy USD 33.33 at 3,650 = UGX 121,654.50",
+  // 33.33 × 3,650 = 121,654.50: paid in whole shillings, rounded half up (F11)
+  const odd = await op("Rounding: buy USD 33.33 at 3,650 = UGX 121,655 (whole shillings)",
     () => ex({ exchangeType: 0, direction: 0, amount: 33.33, clientName: "Walk In Customer" }),
-    [{ label: "float USD", read: () => bal.float(USD), delta: 33.33 }, { label: "float UGX", read: () => bal.float(UGX), delta: -121654.5 }]);
-  check("…customer receives exactly UGX 121,654.50", eq(odd?.data?.amountReceived, 121654.5), odd?.data?.amountReceived);
+    [{ label: "float USD", read: () => bal.float(USD), delta: 33.33 }, { label: "float UGX", read: () => bal.float(UGX), delta: -121655 }]);
+  check("…customer receives exactly UGX 121,655", eq(odd?.data?.amountReceived, 121655), odd?.data?.amountReceived);
   // Since 16 Dec 2026 a conversion inside a client's account moves only the client's balances:
   // no money crosses the counter, so the float stays put (it used to move too, putting the
   // bureau's currency on the books twice).

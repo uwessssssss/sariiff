@@ -113,7 +113,7 @@ public class IncomeService : IIncomeService
         if (!account.IsActive) return Fail($"\"{account.Name}\" is switched off. Switch it on to record income into it.");
         if (dto.DestAccountType is not (AccountType.Mpesa or AccountType.Bank or AccountType.Cash or AccountType.Client))
             return Fail("Income is received into a cash till, a bank account, a mobile money wallet, or charged to a client.");
-        var amount = ValidationHelper.ValidateAmount(dto.Amount, "Amount");
+        var amount = ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Amount");
         if (!amount.IsValid) return Fail(amount.Error!);
         var description = ValidationHelper.ValidateText(dto.Description, "Description", 200);
         if (!description.IsValid) return Fail(description.Error!);

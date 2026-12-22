@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using SARIFF.Core.Enums;
 
 namespace SARIFF.Infrastructure.Services;
 
@@ -16,7 +17,8 @@ public static partial class ValidationHelper
     private static readonly Regex EmailRegex = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     
     // Names: at least 2 chars, no special chars except spaces, hyphens, apostrophes, periods
-    private static readonly Regex NameRegex = new(@"^[\p{L}\p{M}\s'\-\.]{2,255}$", RegexOptions.Compiled);
+    // Brackets and commas too: "Kamau (Jnr)", "Okello, Peter" (stress test F16). Still no digits or symbols.
+    private static readonly Regex NameRegex = new(@"^[\p{L}\p{M}\s'\-\.(),]{2,255}$", RegexOptions.Compiled);
     
     // Account numbers: alphanumeric, 4-30 chars
     private static readonly Regex AccountNumberRegex = new(@"^[a-zA-Z0-9\-]{4,30}$", RegexOptions.Compiled);
@@ -111,6 +113,27 @@ public static partial class ValidationHelper
         if (decimal.Round(amount, 2) != amount)
             return (false, $"{fieldName} can have at most 2 decimal places");
         
+        return (true, null);
+    }
+
+    /// <summary>
+    /// A monetary amount in a known currency: positive, within that currency's limit, and kept to
+    /// its decimals (UGX whole shillings: 10,000.37 is refused, not rounded). Stress test F11, F12.
+    /// </summary>
+    public static (bool IsValid, string? Error) ValidateAmount(decimal amount, Currency currency, string fieldName = "Amount", bool allowZero = false)
+    {
+        if (allowZero ? amount < 0 : amount <= 0)
+            return (false, $"{fieldName} must be {(allowZero ? "zero or positive" : "greater than zero")}");
+        var max = CurrencyInfo.MaxAmount(currency);
+        if (amount > max)
+            return (false, $"{fieldName} is more than {CurrencyInfo.Code(currency)} {max:N0}, the most one entry can hold");
+        var dp = CurrencyInfo.Decimals(currency);
+        if (decimal.Round(amount, dp) != amount)
+            return (false, dp == 0
+                ? (Math.Round(amount, 0, MidpointRounding.AwayFromZero) < 1
+                    ? $"{fieldName}: {CurrencyInfo.Code(currency)} is kept in whole shillings; the smallest amount is {CurrencyInfo.Code(currency)} 1."
+                    : $"{fieldName}: {CurrencyInfo.Code(currency)} is kept in whole shillings. Enter {Math.Round(amount, 0, MidpointRounding.AwayFromZero):N0}, not {amount:N2}.")
+                : $"{fieldName} can have at most 2 decimal places");
         return (true, null);
     }
 

@@ -54,6 +54,13 @@ public class BalanceAlertService : IBalanceAlertService
             return new ApiResponse<BalanceAlertRuleDto>(false, "Unknown currency", null);
         if (!Enum.IsDefined(typeof(BalanceAlertDirection), dto.Direction))
             return new ApiResponse<BalanceAlertRuleDto>(false, "Direction must be below (0) or above (1)", null);
+        // A threshold a balance can reach (100 trillion was accepted, stress test F15). Below 0
+        // ("owes anything") and above 0 ("holds anything") are real rules and stay allowed.
+        var cur = (Currency)dto.Currency;
+        if (Math.Abs(dto.Threshold) > CurrencyInfo.MaxAmount(cur))
+            return new ApiResponse<BalanceAlertRuleDto>(false, $"The threshold can be at most {CurrencyInfo.Code(cur)} {CurrencyInfo.MaxAmount(cur):N0} either way", null);
+        if (decimal.Round(dto.Threshold, CurrencyInfo.Decimals(cur)) != dto.Threshold)
+            return new ApiResponse<BalanceAlertRuleDto>(false, $"A {CurrencyInfo.Code(cur)} threshold has at most {CurrencyInfo.Decimals(cur)} decimal places", null);
 
         string? clientName = null;
         if (dto.ClientId is { } ruleClientId)

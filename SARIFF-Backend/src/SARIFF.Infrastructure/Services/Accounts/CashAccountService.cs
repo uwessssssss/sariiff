@@ -24,7 +24,7 @@ public class CashAccountService : ICashAccountService
     public async Task<ApiResponse<CashAccountResponseDto>> CreateAsync(Guid companyId, CreateCashAccountDto dto)
     {
         // A drawer can't open holding less than nothing.
-        var openingCheck = ValidationHelper.ValidateAmount(dto.OpeningBalance, "Opening balance", allowZero: true);
+        var openingCheck = ValidationHelper.ValidateAmount(dto.OpeningBalance, dto.Currency, "Opening balance", allowZero: true);
         if (!openingCheck.IsValid)
             return new ApiResponse<CashAccountResponseDto>(false, openingCheck.Error!, null);
 
@@ -129,7 +129,7 @@ public class CashAccountService : ICashAccountService
 
         if (dto.OpeningBalance.HasValue)
         {
-            var check = ValidationHelper.ValidateAmount(dto.OpeningBalance.Value, "Opening balance", allowZero: true);
+            var check = ValidationHelper.ValidateAmount(dto.OpeningBalance.Value, account.Currency, "Opening balance", allowZero: true);
             if (!check.IsValid)
                 return new ApiResponse<CashAccountResponseDto>(false, check.Error!, null);
 

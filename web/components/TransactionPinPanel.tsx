@@ -64,7 +64,7 @@ export function TransactionPinPanel({ companyId, companyName }: { companyId: str
 
   const toggle = async () => {
     setBusy(true);
-    const res = await api.toggleTransactionPin(companyId);
+    const res = await api.toggleTransactionPin(companyId, !status?.isEnabled);
     setBusy(false);
     if (res.success) {
       toast.success(res.message || "Updated");
