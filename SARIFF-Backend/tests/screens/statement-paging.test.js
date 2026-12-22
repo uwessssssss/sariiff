@@ -26,12 +26,13 @@ suite(async () => {
   await signedInBureau(UGX);
   const { StatementModal } = app("components/office/StatementModal");
   world.context = { user: { companyName: "Kampala Bureau" } };
-  server.reply((url) => (url.includes("/statement") ? statement(takeOf(url)) : undefined));
+  // proof() resets the server's answers, so each test sets them again
+  const answer = () => server.reply((url) => (url.includes("/statement") ? statement(takeOf(url)) : undefined));
   let m;
   const settle = async () => { for (let i = 0; i < 5; i++) { await tick(10); m.render(); } return m.tree; };
 
   await proof("SP1", "A statement opens asking for its newest 500 lines, not the account's whole life", async (expect) => {
-    server.clear();
+    answer();
     await withBrowser(async () => {
       m = mount(StatementModal, { kind: "cash", cashCurrency: UGX, title: "UGX till", currency: UGX, currencies: [UGX], onClose: noop });
       await settle();
@@ -49,7 +50,7 @@ suite(async () => {
     const all = pressable(m.tree, /^Show all$/);
     expect(!!all, "no Show all");
     if (!all) return;
-    server.clear();
+    answer();
     await withBrowser(async () => { all.props.onClick(); await settle(); });
     const asked = server.requests.filter((r) => r.url.includes("/statement"));
     expect(asked.length > 0 && asked.every((r) => takeOf(r.url) === undefined), `Show all asked for: ${asked.map((r) => r.url).join(" | ")}`);
@@ -57,6 +58,7 @@ suite(async () => {
   });
 
   await proof("SP3", "The PDF carries every line of the period, even when only the newest are on screen", async (expect) => {
+    answer();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stmt-")); const cwd = process.cwd();
     process.chdir(dir);
     try {
