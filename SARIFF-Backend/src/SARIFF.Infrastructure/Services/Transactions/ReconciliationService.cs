@@ -59,6 +59,8 @@ public class ReconciliationService : IReconciliationService
         // A counted till can't hold less than nothing.
         if (dto.ActualBalance < 0)
             return new ApiResponse<ReconciliationResponseDto>(false, "The counted balance can't be negative", null);
+        if (ValidationHelper.ValidateText(dto.Notes, "Notes", 2000).Error is { } notesTooLong)   // F15
+            return new ApiResponse<ReconciliationResponseDto>(false, notesTooLong, null);
         var expectedBalance = await GetExpectedBalanceInternalAsync(companyId, dto.AccountType, dto.AccountId);
         var variance = dto.ActualBalance - expectedBalance;
         var currency = await GetAccountCurrencyAsync(companyId, dto.AccountType, dto.AccountId);
@@ -317,6 +319,8 @@ public class ReconciliationService : IReconciliationService
             return new ApiResponse<TransactionReconciliationDto>(false, "Status must be Matched or Unmatched", null);
         if (dto.ActualAmount < 0)
             return new ApiResponse<TransactionReconciliationDto>(false, "The actual amount can't be negative", null);
+        if (ValidationHelper.ValidateText(dto.Notes, "Notes", 2000).Error is { } notesTooLong)   // F15
+            return new ApiResponse<TransactionReconciliationDto>(false, notesTooLong, null);
 
         var transaction = await _context.Transactions
             .FirstOrDefaultAsync(t => t.Id == transactionId && t.CompanyId == companyId && !t.IsDeleted);

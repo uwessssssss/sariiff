@@ -11,6 +11,15 @@ public static class CurrencyInfo
 
     public static string Code(Currency c) => c.ToString();
 
+    /// <summary>Decimal places money is kept to: the shilling has no cents in Uganda (stress test F11).</summary>
+    public static int Decimals(Currency c) => c == Currency.UGX ? 0 : 2;
+
+    /// <summary>The largest single amount accepted (stress test F12: UGX 1.2 billion is about USD 330,000).</summary>
+    public static decimal MaxAmount(Currency c) => c == Currency.UGX ? 99_999_999_999m : 999_999_999.99m;
+
+    /// <summary>An amount the bureau works out (a trade's other side), rounded to the currency's decimals.</summary>
+    public static decimal Round(decimal amount, Currency c) => Math.Round(amount, Decimals(c), MidpointRounding.AwayFromZero);
+
     /// <summary>
     /// Rough size of 1 KES in currency c, for scaling DEFAULT thresholds only
     /// (never for money maths): a "large transaction" of KES 500,000 is about

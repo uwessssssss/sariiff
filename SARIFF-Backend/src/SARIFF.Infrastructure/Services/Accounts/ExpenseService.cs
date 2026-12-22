@@ -131,7 +131,7 @@ public class ExpenseService : IExpenseService
         if (await DayLock.RefusalAsync(_context, companyId, dto.ExpenseDate) is { } dayClosed) return new ApiResponse<ExpenseResponseDto>(false, dayClosed, null);
         // Input validation
         var validationError = ValidationHelper.FirstError(
-            ValidationHelper.ValidateAmount(dto.Amount, "Expense amount"),
+            ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Expense amount"),
             ValidationHelper.ValidateText(dto.Description, "Description", 500, required: true),
             ValidationHelper.ValidateText(dto.VendorPayee, "Vendor/Payee", 255),
             ValidationHelper.ValidateText(dto.Reference, "Reference", 50)

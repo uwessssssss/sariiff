@@ -34,15 +34,16 @@ public class ClientService : IClientService
     {
         // Checked trimmed, so stored and compared trimmed: "+2547… " was a second client with the same number.
         dto = dto with { WhatsAppNumber = dto.WhatsAppNumber?.Trim()!, Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim() };
-        // Input validation
+        // Input validation (the home-currency opening in that currency's decimals: UGX whole shillings, F11)
+        var homeCur = await _context.BaseCurrencyAsync(companyId);
         var validationError = ValidationHelper.FirstError(
             ValidationHelper.ValidateName(dto.FullName, "Full name"),
             ValidationHelper.ValidatePhone(dto.WhatsAppNumber, "WhatsApp number"),
             ValidationHelper.ValidateEmail(dto.Email),
             ValidationHelper.ValidateText(dto.IdPassport, "ID/Passport", 50),
             ValidationHelper.ValidateAmount(dto.OpeningBalanceKES, "Opening balance KES", allowZero: true),
-            ValidationHelper.ValidateAmount(dto.OpeningBalanceUSD, "Opening balance USD", allowZero: true),
-            ValidationHelper.ValidateAmount(dto.OpeningBalanceHome, "Opening balance", allowZero: true)
+            ValidationHelper.ValidateAmount(dto.OpeningBalanceUSD, Currency.USD, "Opening balance USD", allowZero: true),
+            ValidationHelper.ValidateAmount(dto.OpeningBalanceHome, homeCur, "Opening balance", allowZero: true)
         );
         if (validationError != null)
             return new ApiResponse<ClientResponseDto>(false, validationError, null);

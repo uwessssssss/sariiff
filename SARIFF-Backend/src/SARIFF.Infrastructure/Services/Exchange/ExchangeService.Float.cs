@@ -35,7 +35,7 @@ public partial class ExchangeService
             return new ApiResponse<ExchangeFloatDto>(false, currencyBlock, null);
 
         var baseCur = await _context.BaseCurrencyAsync(companyId);
-        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Fund amount");
+        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Fund amount");
         if (!amountCheck.IsValid)
             return new ApiResponse<ExchangeFloatDto>(false, amountCheck.Error!, null);
 
@@ -177,7 +177,7 @@ public partial class ExchangeService
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
-        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Withdrawal amount");
+        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Withdrawal amount");
         if (!amountCheck.IsValid)
             return new ApiResponse<ExchangeFloatDto>(false, amountCheck.Error!, null);
 
@@ -276,7 +276,7 @@ public partial class ExchangeService
     {
         if (await DayLock.RefusalAsync(_context, companyId) is { } dayClosed) return new ApiResponse<ExchangeFloatDto>(false, dayClosed, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
-        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Settlement amount");
+        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Settlement amount");
         if (!amountCheck.IsValid)
             return new ApiResponse<ExchangeFloatDto>(false, amountCheck.Error!, null);
 

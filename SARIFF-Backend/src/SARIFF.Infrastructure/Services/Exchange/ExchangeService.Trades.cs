@@ -121,6 +121,10 @@ public partial class ExchangeService
             Currency currencyGiven = bureauBuys ? foreign : baseCur;
             Currency currencyReceived = bureauBuys ? baseCur : foreign;
             decimal exchangeRate = bureauBuys ? rate.BuyRate : rate.SellRate;
+            // what the customer hands over, in its own currency's decimals and limit (F11, F12)
+            var givenCheck = ValidationHelper.ValidateAmount(dto.Amount, currencyGiven, "Exchange amount");
+            if (!givenCheck.IsValid)
+                return new ApiResponse<ExchangeResponseDto>(false, givenCheck.Error!, null);
 
             // A negotiated rate (large clients). It used to be accepted by the API and
             // silently ignored, so the client's receipt showed one rate and the ledger
@@ -147,9 +151,9 @@ public partial class ExchangeService
                 exchangeRate = custom;
             }
 
-            decimal amountReceived = Math.Round(
-                bureauBuys ? dto.Amount * exchangeRate : dto.Amount / exchangeRate,
-                2, MidpointRounding.AwayFromZero);
+            // paid out in the received currency's decimals: a USD trade paid UGX 36,536.50 (F11)
+            decimal amountReceived = CurrencyInfo.Round(
+                bureauBuys ? dto.Amount * exchangeRate : dto.Amount / exchangeRate, currencyReceived);
             if (amountReceived <= 0)
                 return new ApiResponse<ExchangeResponseDto>(false, "Amount is too small to exchange at this rate", null);
 
@@ -493,7 +497,8 @@ public partial class ExchangeService
                         $"The float holds {exchange.CurrencyGiven} {givenFloatBefore:N2}, not the {exchange.CurrencyGiven} {exchange.AmountGiven:N2} this void gives back. Fund the float first.", false);
                 if (bureauBought)
                 {
-                    RemoveForeign(float_, other, foreign, exchange.AmountGiven);
+                    // the units go back out at what this buy paid for them (F10)
+                    RemoveForeignAtCost(float_, other, foreign, exchange.AmountGiven, exchange.AmountReceived);
                     float_.KesBalance += exchange.AmountReceived;
                 }
                 else

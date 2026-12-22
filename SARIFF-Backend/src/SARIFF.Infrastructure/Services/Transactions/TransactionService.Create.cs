@@ -18,17 +18,26 @@ public partial class TransactionService
     public Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false)
         => ConflictRetry.RunAsync(_context, () => CreateAsyncOnceAsync(companyId, userId, dto, ledgerAccounts, mayExceedCreditLimit));   // S7: retried on a clash
 
+    /// <summary>A unique-index clash on the transaction's code (PostgreSQL 23505 on Transactions' Code index).</summary>
+    private static bool IsDuplicateCode(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is Npgsql.PostgresException pg && pg.SqlState == "23505")
+                return (pg.ConstraintName ?? "").Contains("Code", StringComparison.OrdinalIgnoreCase);
+        return false;
+    }
+
     private async Task<ApiResponse<TransactionResponseDto>> CreateAsyncOnceAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false)
     {
         if (await DayLock.RefusalAsync(_context, companyId, dto.TransactionDate) is { } dayClosed) return new ApiResponse<TransactionResponseDto>(false, dayClosed, null);
         // Input validation
-        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Transaction amount");
+        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Transaction amount");
         if (!amountCheck.IsValid)
             return new ApiResponse<TransactionResponseDto>(false, amountCheck.Error!, null);
         
         if (dto.CounterAmount.HasValue)
         {
-            var counterCheck = ValidationHelper.ValidateAmount(dto.CounterAmount.Value, "Counter amount");
+            var counterCheck = ValidationHelper.ValidateAmount(dto.CounterAmount.Value, dto.CounterCurrency ?? dto.Currency, "Counter amount");
             if (!counterCheck.IsValid)
                 return new ApiResponse<TransactionResponseDto>(false, counterCheck.Error!, null);
         }
@@ -354,6 +363,13 @@ public partial class TransactionService
             {
                 await dbTransaction.RollbackAsync();
                 _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            }
+            // F13: the code was taken (the counter fell behind). Nothing was saved: bring the counter
+            // up to the codes in use and let ConflictRetry try once more with a fresh code.
+            if (dbTransaction != null && IsDuplicateCode(ex))
+            {
+                await CodeGenerator.ResyncTransactionCounterAsync(_context, companyId);
+                return new ApiResponse<TransactionResponseDto>(false, ConflictRetry.Message, null);
             }
             await _systemLog.LogErrorAsync("TransactionService", $"Failed to create transaction: {ex.Message}", ex.StackTrace, companyId, userId);
             return new ApiResponse<TransactionResponseDto>(false, "Failed to create transaction. Please try again.", null);

@@ -34,6 +34,15 @@ public class InvoiceService : IInvoiceService
                 u.Id == linkedClient && u.CompanyId == companyId && u.Role == UserRole.Client && !u.IsDeleted))
             return new ApiResponse<InvoiceResponseDto>(false, "Client not found", null);
 
+        // Sensible lengths: notes, terms and the address took 20,000 characters (stress test F15).
+        var textError = ValidationHelper.FirstError(
+            ValidationHelper.ValidateText(dto.ClientAddress, "Client address", 500),
+            ValidationHelper.ValidateText(dto.Notes, "Notes", 2000),
+            ValidationHelper.ValidateText(dto.Terms, "Terms", 2000),
+            ValidationHelper.ValidateText(dto.ClientPhone, "Client phone", 30));
+        if (textError != null)
+            return new ApiResponse<InvoiceResponseDto>(false, textError, null);
+
         if (dto.Items == null || dto.Items.Count == 0)
             return new ApiResponse<InvoiceResponseDto>(false, "Invoice must have at least one item", null);
 
@@ -41,6 +50,8 @@ public class InvoiceService : IInvoiceService
         {
             if (string.IsNullOrWhiteSpace(item.Description))
                 return new ApiResponse<InvoiceResponseDto>(false, "All invoice items must have a description", null);
+            if (item.Description.Length > 500)
+                return new ApiResponse<InvoiceResponseDto>(false, "An item's description can be at most 500 characters", null);
             if (item.Quantity <= 0)
                 return new ApiResponse<InvoiceResponseDto>(false, $"Item '{item.Description}': quantity must be greater than zero", null);
             if (item.UnitPrice < 0)

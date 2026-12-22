@@ -426,8 +426,9 @@ export const resolveSystemLog = (id: string, similar = true) =>
 export const setTransactionPin = (companyId: string, pin: string) =>
   apiRequest<any>("/transaction-pin/set", { method: "POST", body: JSON.stringify({ pin, companyId }) });
 
-export const toggleTransactionPin = (companyId: string) =>
-  apiRequest<any>(`/transaction-pin/toggle?companyId=${companyId}`, { method: "POST" });
+/** Switch the PIN on or off: says which, so pressing twice can't flip it back (stress test F17). */
+export const toggleTransactionPin = (companyId: string, enabled: boolean) =>
+  apiRequest<any>(`/transaction-pin/toggle?companyId=${companyId}&enabled=${enabled}`, { method: "POST" });
 
 export const removeTransactionPin = (companyId: string) =>
   apiRequest<any>(`/transaction-pin?companyId=${companyId}`, { method: "DELETE" });

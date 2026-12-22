@@ -37,7 +37,7 @@ public class BankAccountService : IBankAccountService
             ValidationHelper.ValidateAccountNumber(dto.AccountNumber, "Account number"),
             ValidationHelper.ValidateLabel(dto.AccountName, "Account name", 255),
             ValidationHelper.ValidateText(dto.BranchCode, "Branch code", 50),
-            ValidationHelper.ValidateAmount(dto.OpeningBalance, "Opening balance", allowZero: true)
+            ValidationHelper.ValidateAmount(dto.OpeningBalance, dto.Currency, "Opening balance", allowZero: true)
         );
         if (validationError != null)
             return new ApiResponse<BankAccountResponseDto>(false, validationError, null);

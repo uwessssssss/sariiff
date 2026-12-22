@@ -301,8 +301,10 @@ public class ManagerAlerts
         _db.OfficeAlerts.CountAsync(a => a.CompanyId == companyId && !a.IsDeleted && a.ReadAt == null);
 
     /// <summary>Marks one alert (or, with no id, all of them) as read. Only the bureau's own alerts.</summary>
+    /// <summary>How many were marked read; -1 when the one asked for isn't this bureau's (F18: a 404).</summary>
     public async Task<int> MarkReadAsync(Guid companyId, Guid? alertId)
     {
+        if (alertId is { } one && !await _db.OfficeAlerts.AnyAsync(a => a.CompanyId == companyId && a.Id == one)) return -1;
         var q = _db.OfficeAlerts.Where(a => a.CompanyId == companyId && a.ReadAt == null);
         if (alertId.HasValue) { var id = alertId.Value; q = q.Where(a => a.Id == id); }
         var list = await q.ToListAsync();

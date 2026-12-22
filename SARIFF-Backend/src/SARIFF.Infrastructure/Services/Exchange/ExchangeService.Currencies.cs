@@ -102,6 +102,28 @@ public partial class ExchangeService
         return cutOther;
     }
 
+    /// <summary>
+    /// Take back units bought earlier, at what THEY cost (a void of a buy), not at today's
+    /// average: voiding a USD 100 buy at 3,650 took out 3,700 after the average moved, and
+    /// UGX 5,000 vanished from the stock's cost (stress test 22 Dec 2026, F10). Never takes out
+    /// more cost than the stock holds; the stock's cost is 0 once nothing is held.
+    /// </summary>
+    private static void RemoveForeignAtCost(ExchangeFloat f, ExchangeFloatBalance? other, Currency c, decimal qty, decimal kesCost)
+    {
+        if (c == Currency.USD)
+        {
+            f.UsdBalance -= qty;
+            f.UsdTotalCost = f.UsdBalance > 0 ? Math.Max(0m, f.UsdTotalCost - Math.Max(0m, kesCost)) : 0;
+            f.UsdAverageCost = f.UsdBalance > 0 ? f.UsdTotalCost / f.UsdBalance : 0;
+            return;
+        }
+        if (other == null || other.Currency != c) throw new InvalidOperationException($"No float row loaded for {c}");
+        other.Balance -= qty;
+        other.TotalCost = other.Balance > 0 ? Math.Max(0m, other.TotalCost - Math.Max(0m, kesCost)) : 0;
+        other.AverageCost = other.Balance > 0 ? other.TotalCost / other.Balance : 0;
+        other.UpdatedAt = DateTime.UtcNow;
+    }
+
     /// <summary>Average KES cost of one unit of a foreign currency held in the float (0 if none).</summary>
     private async Task<decimal> AverageCostAsync(Guid companyId, Currency foreign) =>
         foreign == Currency.USD
