@@ -1033,9 +1033,9 @@ The first version could say Balanced over a wrong float, a funding with one side
   - It asks for the newest 500 and says "Showing the newest 500 of N lines" with **Show all**. The totals, the opening and closing balance and the arithmetic check still cover the whole period. The money-in and money-out tiles say "Whole period" instead of counting the loaded lines.
   - The PDF and print fetch every line first, so a printed statement is complete.
   - The client statement endpoint takes `take` like the till, bank and wallet ones. The phone's client sheet asks for the 30 lines it shows.
-- **F8, trial balance:** it already sums postings in the database. The API log now says where its time goes ("Trial balance timing: balances … ms, fundings …, exchange legs …, home currency …"), and the performance run times it and 20 at once. The slow part is fixed next, from those numbers, not by guess.
+- **F8, trial balance:** it already sums postings in the database. The API log now says where its time goes, and the performance run times it alone and 20 at once. At 6,000 postings: 99 ms median (balances 16 ms, fundings 2, exchange legs 3, home currency 39); 20 at once all back in 0.6 s. The home-currency check (a P&L over the books' whole life) is the part that grows with the years. Making it flat needs month-end snapshots, a separate job left for the owner's call.
 - **F9, memory:** the image (Dockerfile) and docker-compose set `DOTNET_GCHeapHardLimit=0x18000000` (a 384 MB heap) and `DOTNET_gcServer=0`. The stress test measured 333 MB, 125 calls a second, 0 errors. Either can be overridden in the host's environment.
 - **Tests:**
   - statement-paging.test.js (SP1–SP4: newest 500, Show all, the PDF holds every line, the phone sheet asks for 30), failing on the app before (8e02636).
   - StressDec22SpeedTests: a client statement's newest 2 lines with whole-period totals; the endpoint takes `take`.
-  - The performance run now starts the API under the memory cap and fails if it peaks over 512 MB. It also checks that the image and compose ship the cap.
+  - The performance run now starts the API under the memory cap and fails if it peaks over 512 MB (measured: 347 MB peak through the whole run, browser screens included). It also checks that the image and compose ship the cap.
