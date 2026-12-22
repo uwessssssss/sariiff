@@ -34,13 +34,14 @@ export const getClientLookup = (search = "") =>
   apiRequest<ClientDto[]>(
     `/api/client/lookup${search ? `?search=${encodeURIComponent(search)}` : ""}`
   );
-export const getClientStatement = (id: string, from?: string, to?: string, currency?: number) => {
+export const getClientStatement = (id: string, from?: string, to?: string, currency?: number, take?: number) => {
   let url = `/api/client/${id}/statement`;
   const params: string[] = [];
 
   if (from) params.push(`startDate=${from}`);
   if (to) params.push(`endDate=${to}`);
   if (currency !== undefined) params.push(`currency=${currency}`);
+  if (take) params.push(`take=${take}`);   // only the newest lines (stress test F8)
   if (params.length) url += `?${params.join("&")}`;
 
   return apiRequest<any>(url);

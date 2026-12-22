@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SARIFF.Core.DTOs;
@@ -40,7 +41,14 @@ public class TrialBalanceService
 
     private readonly AppDbContext _db;
     private readonly ProfitLossService _pl;
-    public TrialBalanceService(AppDbContext db, ProfitLossService pl) { _db = db; _pl = pl; }
+    private readonly Microsoft.Extensions.Logging.ILogger? _log;
+    public TrialBalanceService(AppDbContext db, ProfitLossService pl, Microsoft.Extensions.Logging.ILogger<TrialBalanceService>? log = null)
+    { _db = db; _pl = pl; _log = log; }
+
+    // Where the time goes, in the API log (stress test F8: 1.8 s at four years of data).
+    private readonly System.Diagnostics.Stopwatch _sw = new();
+    private readonly List<string> _marks = new();
+    private void Mark(string part) { _marks.Add($"{part} {_sw.ElapsedMilliseconds} ms"); _sw.Restart(); }
 
     private sealed class Line
     {
@@ -72,6 +80,7 @@ public class TrialBalanceService
 
     private async Task<ApiResponse<TrialBalanceDto>> BuildAsync(Guid companyId, DateTime asOf, DateTime today)
     {
+        _sw.Restart(); _marks.Clear();
         var home = await _db.BaseCurrencyAsync(companyId);
         var isToday = asOf >= today;
         // The end of the as-of day in UTC. For today nothing is cut: a posting dated later today
@@ -341,12 +350,15 @@ public class TrialBalanceService
                 : floatHeld.Count == 0 ? "No float yet." : "Every amount in the float came in or went out by a trade, a funding, a withdrawal or a settlement."));
             problems.AddRange(floatGaps);
 
+            Mark("balances");
             var fundings = await FundingProblemsAsync(companyId);
+            Mark("fundings");
             checks.Add(new("Every float funding, withdrawal and settlement is on both sides", fundings.Problems.Count == 0, fundings.Summary));
             problems.AddRange(fundings.Problems.Take(ListAtMost));
             if (fundings.Problems.Count > ListAtMost) problems.Add($"…and {fundings.Problems.Count - ListAtMost} more fundings like that.");
 
             var trades = await ExchangeLegProblemsAsync(companyId);
+            Mark("exchange legs");
             checks.Add(new("Every exchange has both of its float legs", trades.Problems.Count == 0, trades.Summary));
             problems.AddRange(trades.Problems.Take(ListAtMost));
             if (trades.Problems.Count > ListAtMost) problems.Add($"…and {trades.Problems.Count - ListAtMost} more exchanges like that.");
@@ -361,7 +373,10 @@ public class TrialBalanceService
         }
 
         // ---------------- in the home currency (TB4) ----------------
+        if (!isToday) Mark("balances");
         var homeTb = await HomeAsync(companyId, home, asOf);
+        Mark("home currency");
+        _log?.LogInformation("Trial balance timing: {Parts}", string.Join(", ", _marks));
         checks.Add(new("In the home currency, every change in net worth is explained", homeTb.Available ? homeTb.Ok : null,
             !homeTb.Available ? homeTb.Reason ?? "Not available."
             : homeTb.Ok ? "Net assets at the valuation rate equal opening balances plus profit, spread, income, revaluation, less expenses."

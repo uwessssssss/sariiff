@@ -40,6 +40,7 @@ import {
 import { shareViaWhatsApp } from "@/lib/whatsapp";
 import { useAuth } from "@/providers/AuthProvider";
 import { ui } from "./theme";
+import { statementLines, type Line } from "./statement-lines";
 
 export type StatementKind = "client" | "bank" | "mpesa" | "cash";
 
@@ -77,22 +78,6 @@ export const refreshOpenStatement = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("sarif:statement-refresh"));
 };
 
-interface Line {
-  id: string;
-  code: string;
-  date: string;
-  reference: string;
-  description: string;
-  counterparty: string;
-  moneyIn: number;
-  moneyOut: number;
-  balance: number;
-  rateNote: string;
-  reversed: boolean;
-  reversal: boolean;
-  hasRelated: boolean;
-  raw: any;
-}
 
 type Preset = "all" | "this-month" | "last-month" | "30d" | "this-year" | "custom";
 
@@ -255,6 +240,9 @@ export function renderStatementPdf(o: {
 
 const entries = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
 
+/** Lines a statement opens with (the newest); "Show all" loads the rest. */
+const SCREEN_LINES = 500;
+
 export function StatementModal(props: StatementModalProps) {
   const { kind, accountId, cashCurrency, title, subtitle, currencies, whatsApp, onClose, onView, onEdit, onDelete, onRelated } = props;
   const hasActions = !!(onView || onEdit || onDelete);
@@ -275,6 +263,8 @@ export function StatementModal(props: StatementModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [head, setHead] = useState({ opening: 0, closing: 0, moneyIn: 0, moneyOut: 0, start: "", end: "" });
   const [lines, setLines] = useState<Line[]>([]);
+  const [totalLines, setTotalLines] = useState(0);   // lines in the period; `lines` may be only the newest
+  const [showAll, setShowAll] = useState(false);
 
   const code = currencyCode(currency);
   const dp = currencyDecimals(currency);
@@ -288,6 +278,22 @@ export function StatementModal(props: StatementModalProps) {
   const periodLabel =
     preset === "all" ? "All time" : start && end ? `${longDate(start)} – ${longDate(end)}` : start ? `From ${longDate(start)}` : end ? `Up to ${longDate(end)}` : "All time";
 
+  // A busy till has thousands of lines over its life (7.9 MB, stress test 22 Dec 2026 F8):
+  // the screen asks for the newest SCREEN_LINES only. The totals still cover the whole
+  // period; "Show all", the PDF and print fetch every line.
+  const fetchStatement = useCallback(
+    (take?: number) =>
+      kind === "client"
+        ? getClientStatement(accountId!, start, end, currency, take)
+        : kind === "bank"
+          ? getBankAccountStatement(accountId!, start, end, take)
+          : kind === "mpesa"
+            ? getMpesaAgentStatement(accountId!, start, end, take)
+            : getCashAccountStatement(cashCurrency ?? currency, start, end, take),
+    [kind, accountId, cashCurrency, currency, start, end],
+  );
+  const toLines = useCallback((d: any) => statementLines(d, isAsset), [isAsset]);
+
   // Switching currency or period quickly starts a second load before the first answers;
   // only the latest one may fill the screen (else KES lines could show under the USD tab).
   const loadSeq = useRef(0);
@@ -297,14 +303,7 @@ export function StatementModal(props: StatementModalProps) {
     setLoading(true);
     setError(null);
     try {
-      const res =
-        kind === "client"
-          ? await getClientStatement(accountId!, start, end, currency)
-          : kind === "bank"
-            ? await getBankAccountStatement(accountId!, start, end)
-            : kind === "mpesa"
-              ? await getMpesaAgentStatement(accountId!, start, end)
-              : await getCashAccountStatement(cashCurrency ?? currency, start, end);
+      const res = await fetchStatement(showAll ? undefined : SCREEN_LINES);
 
       if (stale()) return;
       if (!res?.success || !res.data) {
@@ -323,35 +322,8 @@ export function StatementModal(props: StatementModalProps) {
         start: d.periodStart || "",
         end: d.periodEnd || "",
       });
-      setLines(
-        (Array.isArray(d.transactions) ? d.transactions : []).map((t: any, i: number) => {
-          const dr = t.debit ?? 0;
-          const cr = t.credit ?? 0;
-          const rel = t.relatedAccount;
-          const rateNote =
-            t.exchangeRate && t.counterAmount && t.counterCurrency != null && t.counterCurrency !== t.currency
-              ? `${currencyCode(t.counterCurrency)} ${Number(t.counterAmount).toLocaleString("en-US", {
-                  maximumFractionDigits: currencyDecimals(t.counterCurrency),
-                })} @ ${t.exchangeRate}`
-              : "";
-          return {
-            id: t.transactionId || t.id || String(i),
-            code: t.transactionCode || t.code || "",
-            date: t.date || t.transactionDate || t.createdAt || "",
-            reference: t.reference || t.transactionCode || "",
-            description: t.description || "—",
-            counterparty: rel?.accountName ? `${rel.accountName}${rel.clientCode ? ` (${rel.clientCode})` : ""}` : "",
-            moneyIn: isAsset ? dr : cr,
-            moneyOut: isAsset ? cr : dr,
-            balance: t.balanceAfter ?? 0,
-            rateNote,
-            reversed: !!t.isReversed,
-            reversal: !!t.isReversal,
-            hasRelated: !!rel,
-            raw: t,
-          } as Line;
-        }),
-      );
+      setLines(toLines(d));
+      setTotalLines(typeof d.totalLines === "number" && d.totalLines > 0 ? d.totalLines : (d.transactions?.length ?? 0));
     } catch {
       if (stale()) return;
       setError("The statement couldn't be loaded. Check your connection and try again.");
@@ -359,7 +331,7 @@ export function StatementModal(props: StatementModalProps) {
     } finally {
       if (!stale()) setLoading(false);
     }
-  }, [kind, accountId, cashCurrency, currency, start, end, isAsset]);
+  }, [fetchStatement, toLines, showAll, isAsset]);
 
   useEffect(() => {
     if (preset === "custom" && (!from || !to)) return; // wait for both dates
@@ -383,14 +355,16 @@ export function StatementModal(props: StatementModalProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const shown = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return lines.filter(
-      (l) =>
-        (direction === "all" || (direction === "in" ? l.moneyIn > 0 : l.moneyOut > 0)) &&
-        (!q || `${l.description} ${l.reference} ${l.code} ${l.counterparty}`.toLowerCase().includes(q)),
-    );
-  }, [lines, search, direction]);
+  const matches = useCallback(
+    (l: Line) => {
+      const q = search.trim().toLowerCase();
+      return (direction === "all" || (direction === "in" ? l.moneyIn > 0 : l.moneyOut > 0)) &&
+        (!q || `${l.description} ${l.reference} ${l.code} ${l.counterparty}`.toLowerCase().includes(q));
+    },
+    [search, direction],
+  );
+  const shown = useMemo(() => lines.filter(matches), [lines, matches]);
+  const partial = totalLines > lines.length;   // only the newest lines are on screen
 
   // The statement must add up. If it doesn't, say so rather than hide it.
   const expected = head.opening + head.moneyIn - head.moneyOut;
@@ -398,23 +372,32 @@ export function StatementModal(props: StatementModalProps) {
   const adds = Math.abs(expected - head.closing) <= tolerance;
 
   // ---------------------------------------------------------------- PDF
-  const buildPdf = () =>
-    renderStatementPdf({
-      bureau, title, subtitle, code, periodLabel, head, lines: shown, fmt, money,
-      note: shown.length === lines.length ? undefined : `Filtered: ${shown.length} of ${entries(lines.length)} shown; totals are for the whole period`,
+  // The PDF and print carry every line of the period, not just the newest on screen.
+  const buildPdf = async () => {
+    let all = lines;
+    if (partial) {
+      const res = await fetchStatement();
+      if (!res?.success || !res.data) throw new Error(res?.message || "statement");
+      all = toLines(res.data);
+    }
+    const picked = all.filter(matches);
+    return renderStatementPdf({
+      bureau, title, subtitle, code, periodLabel, head, lines: picked, fmt, money,
+      note: picked.length === all.length ? undefined : `Filtered: ${picked.length} of ${entries(all.length)} shown; totals are for the whole period`,
     });
+  };
 
   const fileName = `${title.replace(/[^\w-]+/g, "_")}_${code}_statement.pdf`;
-  const downloadPdf = () => {
+  const downloadPdf = async () => {
     try {
-      buildPdf().save(fileName);
+      (await buildPdf()).save(fileName);
     } catch {
       toast.error("Couldn't create the PDF");
     }
   };
-  const print = () => {
+  const print = async () => {
     try {
-      const doc = buildPdf();
+      const doc = await buildPdf();
       doc.autoPrint();
       window.open(doc.output("bloburl"), "_blank");
     } catch {
@@ -536,14 +519,14 @@ export function StatementModal(props: StatementModalProps) {
                 <ArrowDownCircle className="h-3.5 w-3.5 text-emerald-600" /> Money in
               </p>
               <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-700">{head.moneyIn ? `+${fmt(head.moneyIn)}` : fmt(0)}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{entries(lines.filter((l) => l.moneyIn > 0).length)}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{partial ? "Whole period" : entries(lines.filter((l) => l.moneyIn > 0).length)}</p>
             </div>
             <div className={tile}>
               <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <ArrowUpCircle className="h-3.5 w-3.5 text-red-600" /> Money out
               </p>
               <p className="mt-1 text-lg font-semibold tabular-nums text-red-700">{head.moneyOut ? `−${fmt(head.moneyOut)}` : fmt(0)}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{entries(lines.filter((l) => l.moneyOut > 0).length)}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{partial ? "Whole period" : entries(lines.filter((l) => l.moneyOut > 0).length)}</p>
             </div>
             {/* The figure people open a statement for: the blue accent, not the header's navy. */}
             <div className="rounded-xl bg-gradient-to-br from-blue-700 to-blue-800 p-4 text-white shadow-sm shadow-blue-600/20">
@@ -611,6 +594,15 @@ export function StatementModal(props: StatementModalProps) {
               )}
             </div>
           </div>
+
+          {/* Only the newest lines are loaded: say so, and offer the rest */}
+          {!loading && !error && partial && (
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              Showing the newest {lines.length.toLocaleString("en-US")} of {totalLines.toLocaleString("en-US")} lines
+              {search.trim() ? " (search looks in these only)" : ""}. The PDF and print carry every line.
+              <button onClick={() => setShowAll(true)} className="font-medium text-blue-700 hover:underline">Show all</button>
+            </p>
+          )}
 
           {/* Lines */}
           <div className={`${ui.card} mt-4`}>

@@ -42,6 +42,9 @@ services:
       - Jwt__Issuer=SARIFF
       - Jwt__Audience=SARIFF-Users
       - ASPNETCORE_ENVIRONMENT=Development
+      # Memory cap (stress test F9): a 384 MB heap and the workstation collector, ~333 MB in all.
+      - DOTNET_GCHeapHardLimit=0x18000000
+      - DOTNET_gcServer=0
       # Phone login (one login, several bureaus). Test with false, then true.
       - Features__ClientIdentity=true
     depends_on:

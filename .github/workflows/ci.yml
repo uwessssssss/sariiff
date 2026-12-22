@@ -360,6 +360,15 @@ jobs:
           git fetch --depth=1 origin 48149bd59fdf3a7f70039460d6fe075f55a6f194
           mkdir -p "$RUNNER_TEMP/before19" && git archive FETCH_HEAD web | tar -x -C "$RUNNER_TEMP/before19"
           node SARIFF-Backend/tests/screens/unused-web.test.js "$RUNNER_TEMP/before19/web" "$PWD/web" --expect-fail
+      - name: Screen tests, 22 Dec statements open on their newest lines (every one must pass)
+        if: success() || failure()
+        run: node SARIFF-Backend/tests/screens/statement-paging.test.js "$PWD/web" "$PWD/web" "$PWD/sariff-mobile/src"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin 8e02636778e51e81798aec807dbb6d99ee0e1d10
+          mkdir -p "$RUNNER_TEMP/before20" && git archive FETCH_HEAD web sariff-mobile | tar -x -C "$RUNNER_TEMP/before20"
+          node SARIFF-Backend/tests/screens/statement-paging.test.js "$RUNNER_TEMP/before20/web" "$PWD/web" "$RUNNER_TEMP/before20/sariff-mobile/src" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04

@@ -22,7 +22,9 @@ if [ -n "${COVERAGE_OUT:-}" ]; then
       ConnectionStrings__DefaultConnection="$PG_CS;Database=$DBNAME" \
       nohup dotnet-coverage collect --nologo -f cobertura -o "$COVERAGE_OUT" "dotnet bin/Release/net8.0/SARIFF.API.dll" >"$LOG" 2>&1 & )
 else
-( cd src/SARIFF.API && PORT="$PORT" ASPNETCORE_ENVIRONMENT=Development \
+# API_ENV="A=1 B=2": extra environment for the running API only, e.g. the memory cap (F9).
+# shellcheck disable=SC2086
+( cd src/SARIFF.API && env ${API_ENV:-} PORT="$PORT" ASPNETCORE_ENVIRONMENT=Development \
     ConnectionStrings__DefaultConnection="$PG_CS;Database=$DBNAME" \
     nohup dotnet bin/Release/net8.0/SARIFF.API.dll >"$LOG" 2>&1 & )
 fi

@@ -155,12 +155,15 @@ export async function getClientStatement(
   startDate?: string,
   endDate?: string,
   currency?: number,
+  /** Only the newest lines (the response's totalLines says how many the period has). */
+  take?: number,
 ): Promise<ApiResponse<any>> {
   let url = `/api/client/${id}/statement`;
   const params = new URLSearchParams();
   if (startDate) params.append("startDate", startDate);
   if (endDate) params.append("endDate", endDate);
   if (currency !== undefined) params.append("currency", String(currency));
+  if (take) params.append("take", String(take));
   if (params.toString()) url += `?${params.toString()}`;
   return apiRequest(url);
 }
