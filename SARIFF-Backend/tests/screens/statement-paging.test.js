@@ -40,7 +40,7 @@ suite(async () => {
     expect(asked.length > 0, "the statement was never asked for");
     expect(asked.every((r) => takeOf(r.url) === 500), `asked for: ${asked.map((r) => r.url).join(" | ")}`);
     const t = text(m.tree);
-    expect(/LINE-1200/.test(t) && !/LINE-0001/.test(t), "the screen should show the newest lines only");
+    expect(/LINE-1200/.test(t) && !/LINE-0001/.test(t), `the screen should show the newest lines only; it shows: ${t.replace(/\s+/g, " ").slice(0, 400)}`);
   });
 
   await proof("SP2", "It says it shows the newest 500 of 1,200, and Show all brings the rest", async (expect) => {

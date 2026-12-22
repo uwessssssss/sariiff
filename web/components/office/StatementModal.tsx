@@ -40,6 +40,7 @@ import {
 import { shareViaWhatsApp } from "@/lib/whatsapp";
 import { useAuth } from "@/providers/AuthProvider";
 import { ui } from "./theme";
+import { statementLines, type Line } from "./statement-lines";
 
 export type StatementKind = "client" | "bank" | "mpesa" | "cash";
 
@@ -77,22 +78,6 @@ export const refreshOpenStatement = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("sarif:statement-refresh"));
 };
 
-interface Line {
-  id: string;
-  code: string;
-  date: string;
-  reference: string;
-  description: string;
-  counterparty: string;
-  moneyIn: number;
-  moneyOut: number;
-  balance: number;
-  rateNote: string;
-  reversed: boolean;
-  reversal: boolean;
-  hasRelated: boolean;
-  raw: any;
-}
 
 type Preset = "all" | "this-month" | "last-month" | "30d" | "this-year" | "custom";
 
@@ -307,37 +292,7 @@ export function StatementModal(props: StatementModalProps) {
             : getCashAccountStatement(cashCurrency ?? currency, start, end, take),
     [kind, accountId, cashCurrency, currency, start, end],
   );
-  const toLines = useCallback(
-    (d: any): Line[] =>
-      (Array.isArray(d?.transactions) ? d.transactions : []).map((t: any, i: number) => {
-        const dr = t.debit ?? 0;
-        const cr = t.credit ?? 0;
-        const rel = t.relatedAccount;
-        const rateNote =
-          t.exchangeRate && t.counterAmount && t.counterCurrency != null && t.counterCurrency !== t.currency
-            ? `${currencyCode(t.counterCurrency)} ${Number(t.counterAmount).toLocaleString("en-US", {
-                maximumFractionDigits: currencyDecimals(t.counterCurrency),
-              })} @ ${t.exchangeRate}`
-            : "";
-        return {
-          id: t.transactionId || t.id || String(i),
-          code: t.transactionCode || t.code || "",
-          date: t.date || t.transactionDate || t.createdAt || "",
-          reference: t.reference || t.transactionCode || "",
-          description: t.description || "—",
-          counterparty: rel?.accountName ? `${rel.accountName}${rel.clientCode ? ` (${rel.clientCode})` : ""}` : "",
-          moneyIn: isAsset ? dr : cr,
-          moneyOut: isAsset ? cr : dr,
-          balance: t.balanceAfter ?? 0,
-          rateNote,
-          reversed: !!t.isReversed,
-          reversal: !!t.isReversal,
-          hasRelated: !!rel,
-          raw: t,
-        } as Line;
-      }),
-    [isAsset],
-  );
+  const toLines = useCallback((d: any) => statementLines(d, isAsset), [isAsset]);
 
   // Switching currency or period quickly starts a second load before the first answers;
   // only the latest one may fill the screen (else KES lines could show under the USD tab).
