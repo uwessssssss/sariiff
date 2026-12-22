@@ -227,7 +227,7 @@ export default function OtpScreen() {
 
   return (
     <LinearGradient
-      colors={["#0A0C12", "#11141F", "#0A0C12"]}
+      colors={[colors.background, colors.surface, colors.background]}
       style={styles.container}
     >
       <KeyboardAvoidingView

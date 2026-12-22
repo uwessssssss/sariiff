@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '../../components/toastConfig';
+import { PinSheet } from '../../components/PinSheet';
 import { useAuth } from '../../hooks/useAuth';
 import * as api from '../../services/api';
 import { shareViaWhatsApp, buildCredentialMessage, buildPasswordResetMessage } from '../../utils/notifications';
@@ -386,7 +387,7 @@ export default function ClientsScreen() {
           return (
           <TouchableOpacity style={[styles.clientCard, shadows.sm]} onPress={() => openClientDetail(item)} activeOpacity={0.7}>
             <View style={[styles.avatar, { backgroundColor: item.clientType === ClientType.WalkIn ? 'rgba(246,180,94,0.12)' : 'rgba(91,156,255,0.12)' }]}>
-              <Text style={[styles.avatarText, { color: item.clientType === ClientType.WalkIn ? '#F6B45E' : '#7FB3FF' }]}>
+              <Text style={[styles.avatarText, { color: item.clientType === ClientType.WalkIn ? colors.warning : colors.primaryLight }]}>
                 {item.fullName.charAt(0)}
               </Text>
             </View>
@@ -395,10 +396,10 @@ export default function ClientsScreen() {
               <Text style={styles.clientMeta}>{item.code} · {item.whatsAppNumber}</Text>
             </View>
             <View style={styles.clientBalances}>
-              <Text style={[styles.balKES, { color: (item.balanceKES || 0) < 0 ? '#FF6B81' : (item.balanceKES || 0) > 0 ? '#39D9B0' : colors.textTertiary }]}>{formatCurrency(item.balanceKES, Currency.KES)}</Text>
-              <Text style={[styles.balUSD, { color: (item.balanceUSD || 0) < 0 ? '#FF6B81' : (item.balanceUSD || 0) > 0 ? '#3B82F6' : colors.textTertiary }]}>{formatCurrency(item.balanceUSD, Currency.USD)}</Text>
+              <Text style={[styles.balKES, { color: (item.balanceKES || 0) < 0 ? colors.danger : (item.balanceKES || 0) > 0 ? colors.success : colors.textTertiary }]}>{formatCurrency(item.balanceKES, Currency.KES)}</Text>
+              <Text style={[styles.balUSD, { color: (item.balanceUSD || 0) < 0 ? colors.danger : (item.balanceUSD || 0) > 0 ? '#3B82F6' : colors.textTertiary }]}>{formatCurrency(item.balanceUSD, Currency.USD)}</Text>
               {(item.otherBalances || []).filter((b: any) => b.balance).map((b: any) => (
-                <Text key={b.currency} style={[styles.balUSD, { color: b.balance < 0 ? '#FF6B81' : CURRENCY_COLOR[b.currency] || colors.textSecondary }]}>
+                <Text key={b.currency} style={[styles.balUSD, { color: b.balance < 0 ? colors.danger : CURRENCY_COLOR[b.currency] || colors.textSecondary }]}>
                   {formatCurrency(b.balance, b.currency)}
                 </Text>
               ))}
@@ -411,7 +412,7 @@ export default function ClientsScreen() {
 
       {/* Client Detail Modal */}
       <ModalSheet visible={showDetail} onClose={() => { setShowDetail(false); setStatement(null); }}
-        title={selectedClient?.fullName || 'Client'} icon="person-outline" iconColor={colors.primary} iconBg="rgba(91,156,255,0.14)">
+        title={selectedClient?.fullName || 'Client'} icon="person-outline" iconColor={colors.primary} iconBg={colors.infoLight}>
         {selectedClient && (<>
           {/* Balances (Nov 2026): the bureau's home currency first, then any other currency the
               client holds; KES/USD at zero are left out in a Ugandan bureau. Same cards as home. */}
@@ -455,11 +456,11 @@ export default function ClientsScreen() {
           {/* Action Buttons */}
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openEdit}>
-              <Ionicons name="create-outline" size={16} color="#7FB3FF" /><Text style={{ color: '#7FB3FF', fontWeight: '600' as any, fontSize: 13 }}>Edit</Text>
+              <Ionicons name="create-outline" size={16} color={colors.primaryLight} /><Text style={{ color: colors.primaryLight, fontWeight: '600' as any, fontSize: 13 }}>Edit</Text>
             </TouchableOpacity>
             {isManager && (<>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(246,180,94,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={handleResetPassword}>
-              <Ionicons name="key-outline" size={16} color="#D97706" /><Text style={{ color: '#F6B45E', fontWeight: '600' as any, fontSize: 13 }}>Reset PW</Text>
+              <Ionicons name="key-outline" size={16} color="#D97706" /><Text style={{ color: colors.warning, fontWeight: '600' as any, fontSize: 13 }}>Reset PW</Text>
             </TouchableOpacity>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(91,156,255,0.12)', paddingVertical: 12, borderRadius: 12 }} onPress={openAlerts}>
               <Ionicons name="notifications-outline" size={16} color="#A5B4FC" /><Text style={{ color: '#A5B4FC', fontWeight: '600' as any, fontSize: 13 }}>Alerts</Text>
@@ -467,7 +468,7 @@ export default function ClientsScreen() {
             </>)}
             {user?.staffRole !== 'Cashier' && (   // only the manager deletes a client
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(255,107,129,0.12)', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 }} onPress={() => selectedClient && handleDelete(selectedClient.id)}>
-              <Ionicons name="trash-outline" size={16} color="#FF6B81" />
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
             </TouchableOpacity>
             )}
           </View>
@@ -525,7 +526,7 @@ export default function ClientsScreen() {
                   {[Currency.KES, Currency.USD, ...(selectedClient?.otherBalances || []).map((b) => b.currency)].map((c) => (
                     <TouchableOpacity
                       key={c}
-                      style={[styles.chip, stmtCurrency === c && { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: CURRENCY_COLOR[c] || '#475569' }]}
+                      style={[styles.chip, stmtCurrency === c && { backgroundColor: colors.borderLight, borderColor: CURRENCY_COLOR[c] || '#475569' }]}
                       onPress={() => loadStatementCurrency(c)}
                     >
                       <Text style={[styles.chipText, stmtCurrency === c && { color: CURRENCY_COLOR[c] || '#475569', fontWeight: '700' as any }]}>{currencyCode(c)}</Text>
@@ -535,9 +536,9 @@ export default function ClientsScreen() {
                 {statement && (
                   <View style={[styles.stmtSummary, shadows.sm]}>
                     <View style={styles.infoRow}><Text style={styles.infoLabel}>Opening Balance</Text><Text style={styles.infoValue}>{formatCurrency(statement.openingBalance || 0, stmtCurrency)}</Text></View>
-                    <View style={styles.infoRow}><Text style={styles.infoLabel}>Total Credits</Text><Text style={[styles.infoValue, { color: '#39D9B0' }]}>+{formatCurrency(statement.totalCredits || statement.totalCredit || 0, stmtCurrency)}</Text></View>
-                    <View style={styles.infoRow}><Text style={styles.infoLabel}>Total Debits</Text><Text style={[styles.infoValue, { color: '#FF6B81' }]}>-{formatCurrency(statement.totalDebits || statement.totalDebit || 0, stmtCurrency)}</Text></View>
-                    <View style={styles.infoRow}><Text style={[styles.infoLabel, { fontWeight: fontWeight.bold }]}>Closing Balance</Text><Text style={[styles.infoValue, { fontWeight: fontWeight.extrabold as any, color: (statement.closingBalance || 0) < 0 ? '#FF6B81' : (statement.closingBalance || 0) > 0 ? '#39D9B0' : colors.text }]}>{formatCurrency(statement.closingBalance || 0, stmtCurrency)}</Text></View>
+                    <View style={styles.infoRow}><Text style={styles.infoLabel}>Total Credits</Text><Text style={[styles.infoValue, { color: colors.success }]}>+{formatCurrency(statement.totalCredits || statement.totalCredit || 0, stmtCurrency)}</Text></View>
+                    <View style={styles.infoRow}><Text style={styles.infoLabel}>Total Debits</Text><Text style={[styles.infoValue, { color: colors.danger }]}>-{formatCurrency(statement.totalDebits || statement.totalDebit || 0, stmtCurrency)}</Text></View>
+                    <View style={styles.infoRow}><Text style={[styles.infoLabel, { fontWeight: fontWeight.bold }]}>Closing Balance</Text><Text style={[styles.infoValue, { fontWeight: fontWeight.extrabold as any, color: (statement.closingBalance || 0) < 0 ? colors.danger : (statement.closingBalance || 0) > 0 ? colors.success : colors.text }]}>{formatCurrency(statement.closingBalance || 0, stmtCurrency)}</Text></View>
                   </View>
                 )}
                 <Text style={styles.sectionTitle}>Transactions ({currencyCode(stmtCurrency)})</Text>
@@ -548,7 +549,7 @@ export default function ClientsScreen() {
                       <Text style={styles.stmtDate}>{t.relatedAccount?.accountName ? `${t.relatedAccount.accountName} · ` : ''}{formatDate(t.date || t.transactionDate)}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={[styles.stmtAmount, { color: t.credit ? '#39D9B0' : '#FF6B81' }]}>
+                      <Text style={[styles.stmtAmount, { color: t.credit ? colors.success : colors.danger }]}>
                         {t.credit ? `+${formatCurrency(t.credit, stmtCurrency)}` : `-${formatCurrency(t.debit || t.amount, stmtCurrency)}`}
                       </Text>
                       {t.balanceAfter !== undefined && <Text style={styles.stmtBal}>Bal: {formatCurrency(t.balanceAfter, stmtCurrency)}</Text>}
@@ -570,7 +571,7 @@ export default function ClientsScreen() {
                 {viewStmtTxn && (<>
                   <View style={styles.infoRow}><Text style={styles.infoLabel}>Code</Text><Text style={styles.infoValue}>{viewStmtTxn.transactionCode || '—'}</Text></View>
                   <View style={styles.infoRow}><Text style={styles.infoLabel}>Description</Text><Text style={styles.infoValue} numberOfLines={2}>{viewStmtTxn.description}</Text></View>
-                  <View style={styles.infoRow}><Text style={styles.infoLabel}>Action</Text><Text style={[styles.infoValue, { color: viewStmtTxn.credit ? '#39D9B0' : '#FF6B81' }]}>{viewStmtTxn.thisAccountAction || (viewStmtTxn.credit ? 'Credit' : 'Debit')}</Text></View>
+                  <View style={styles.infoRow}><Text style={styles.infoLabel}>Action</Text><Text style={[styles.infoValue, { color: viewStmtTxn.credit ? colors.success : colors.danger }]}>{viewStmtTxn.thisAccountAction || (viewStmtTxn.credit ? 'Credit' : 'Debit')}</Text></View>
                   <View style={styles.infoRow}><Text style={styles.infoLabel}>Amount</Text><Text style={[styles.infoValue, { fontWeight: fontWeight.bold }]}>{formatCurrency(viewStmtTxn.amount || viewStmtTxn.credit || viewStmtTxn.debit || 0, stmtCurrency)}</Text></View>
                   <View style={styles.infoRow}><Text style={styles.infoLabel}>Balance Before</Text><Text style={styles.infoValue}>{formatCurrency(viewStmtTxn.balanceBefore ?? 0, stmtCurrency)}</Text></View>
                   <View style={styles.infoRow}><Text style={styles.infoLabel}>Balance After</Text><Text style={[styles.infoValue, { fontWeight: fontWeight.bold }]}>{formatCurrency(viewStmtTxn.balanceAfter ?? 0, stmtCurrency)}</Text></View>
@@ -639,7 +640,7 @@ export default function ClientsScreen() {
       </ModalSheet>
 
       {/* Balance Alert Modal */}
-      <Modal visible={showAlerts} transparent animationType="fade">
+      <Modal visible={showAlerts} transparent animationType="fade" onRequestClose={() => setShowAlerts(false)}>
         <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg }} activeOpacity={1} onPress={() => setShowAlerts(false)}>
           <TouchableOpacity activeOpacity={1} style={{ backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.lg, maxHeight: '80%' }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg }}>
@@ -657,7 +658,7 @@ export default function ClientsScreen() {
                       <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.text }}>
                         ⚠️ {currencyCode(r.currency)} below {(r.threshold || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </Text>
-                      <Text style={{ fontSize: fontSize.xs, color: r.isActive ? '#39D9B0' : colors.textTertiary }}>{r.isActive ? 'Active' : 'Disabled'}</Text>
+                      <Text style={{ fontSize: fontSize.xs, color: r.isActive ? colors.success : colors.textTertiary }}>{r.isActive ? 'Active' : 'Disabled'}</Text>
                     </View>
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete" onPress={() => deleteAlert(r.id)} style={{ padding: spacing.sm }}>
                       <Ionicons name="trash-outline" size={18} color={colors.danger} />
@@ -692,37 +693,10 @@ export default function ClientsScreen() {
       
       </Modal>
 
-      {/* PIN Modal */}
-      <Modal visible={showPinModal} transparent animationType="fade">
-        <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }} activeOpacity={1} onPress={() => setShowPinModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, alignItems: 'center' }}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(91,156,255,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 12 }}>
-              <Ionicons name="lock-closed" size={28} color="#A5B4FC" />
-            </View>
-            <Text style={{ fontSize: 18, fontWeight: '700' as any, color: colors.text }}>Enter Bureau PIN</Text>
-            <Text style={{ fontSize: 13, color: colors.textTertiary, marginTop: 4, textAlign: 'center' }}>Enter the 4-digit PIN to reverse this transaction</Text>
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: 24, marginBottom: 12 }}>
-              {pinDigits.map((d, i) => (
-                <TextInput key={i} ref={pinRefs[i]} value={d}
-                  onChangeText={v => handlePinDigit(i, v)}
-                  onKeyPress={({ nativeEvent }) => handlePinKeyPress(i, nativeEvent.key)}
-                  style={{ width: 56, height: 56, borderWidth: 2, borderColor: pinError ? '#DC2626' : d ? '#4F46E5' : 'rgba(255,255,255,0.12)', borderRadius: 14, textAlign: 'center', fontSize: 24, fontWeight: '700' as any, color: colors.text, backgroundColor: colors.surfaceAlt }}
-                  keyboardType="numeric" maxLength={1} secureTextEntry editable={!pinVerifying} />
-              ))}
-            </View>
-            {pinVerifying && <Text style={{ color: '#A5B4FC', fontSize: 13, fontWeight: '600' as any, marginBottom: 8 }}>Verifying...</Text>}
-            {pinError ? <Text style={{ color: '#FF6B81', fontSize: 13, marginBottom: 8 }}>{pinError}</Text> : null}
-            <Text style={{ color: colors.textTertiary, fontSize: 11, textAlign: 'center', marginTop: 8 }}>Contact your administrator if you don't know the PIN</Text>
-            <TouchableOpacity style={{ width: '100%', paddingVertical: 14, backgroundColor: colors.surfaceAlt, borderRadius: 12, alignItems: 'center', marginTop: 20 }} onPress={() => setShowPinModal(false)}>
-              <Text style={{ color: colors.textTertiary, fontWeight: '600' as any, fontSize: 15 }}>Cancel</Text>
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      {showPinModal && (
-          <Toast config={toastConfig} position="top" topOffset={insets.top + 12} />
-        )}
-      
-      </Modal>
+      {/* PIN Modal (audit L17: one shared pop-up; Android back closes it) */}
+      <PinSheet visible={showPinModal} onClose={() => setShowPinModal(false)} digits={pinDigits} refs={pinRefs}
+        onDigit={handlePinDigit} onKeyPress={handlePinKeyPress} error={pinError} verifying={pinVerifying}
+        message="Enter the 4-digit PIN to reverse this transaction" topInset={insets.top} />
     </View>
   );
 }
@@ -743,7 +717,7 @@ const styles = StyleSheet.create({
   clientName: { fontSize: fontSize.md, fontWeight: fontWeight.bold, color: colors.text },
   clientMeta: { fontSize: fontSize.xs, color: colors.textTertiary, marginTop: 2 },
   clientBalances: { alignItems: 'flex-end', marginRight: spacing.sm },
-  balKES: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: '#39D9B0' },
+  balKES: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.success },
   balUSD: { fontSize: fontSize.xs, color: '#3B82F6', marginTop: 2 },
   // Modal
   modalContainer: { flex: 1, backgroundColor: colors.background },

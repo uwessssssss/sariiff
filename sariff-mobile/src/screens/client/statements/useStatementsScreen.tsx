@@ -275,7 +275,7 @@ export function useStatementsScreen() {
           <Text style={styles.txnDate}>
             <Text
               style={{
-                color: item.currency === 1 ? "#3B82F6" : item.currency === 2 ? "#F6B45E" : item.currency === 3 ? "#7C3AED" : "#10B981",
+                color: item.currency === 1 ? "#3B82F6" : item.currency === 2 ? colors.warning : item.currency === 3 ? "#7C3AED" : "#10B981",
                 fontWeight: "700",
               }}
             >

@@ -25,7 +25,7 @@ const allMenuItems: MenuItem[] = [
   { id: 'invoices', label: 'Invoices', subtitle: 'Manage client invoices', icon: 'document-text-outline', gradient: ['#3B82F6', '#4F46E5'], screen: 'Invoices' },
   { id: 'reconciliation', label: 'Reconciliation', subtitle: 'Match and verify transactions', icon: 'checkmark-done-outline', gradient: ['#F59E0B', '#D97706'], screen: 'Reconciliation' },
   { id: 'reports', label: 'Reports', subtitle: 'Daily reports & exchange summaries', icon: 'bar-chart-outline', gradient: ['#8B5CF6', '#7C3AED'], screen: 'Reports' },
-  { id: 'profitloss', label: 'Profit & loss', subtitle: 'Profit, net worth check, trial balance', icon: 'stats-chart-outline', gradient: ['#E9B949', '#B98A2A'], screen: 'ProfitLoss', managerOnly: true },
+  { id: 'profitloss', label: 'Profit & loss', subtitle: 'Profit, net worth check, trial balance', icon: 'stats-chart-outline', gradient: [colors.gold, colors.goldDark], screen: 'ProfitLoss', managerOnly: true },
   { id: 'staff', label: 'Cashiers & audit', subtitle: 'Cashier logins, rate lock, who did what', icon: 'people-outline', gradient: ['#0D9488', '#0F766E'], screen: 'Staff', managerOnly: true },
   { id: 'profile', label: 'Profile & Settings', subtitle: 'Your account settings', icon: 'person-outline', gradient: ['#64748B', '#475569'], screen: 'Profile' },
 ];
@@ -76,7 +76,7 @@ export default function MoreScreen() {
               activeOpacity={0.7}
             >
               {/* one accent for every menu entry (was a different gradient each) */}
-              <View style={[styles.menuIcon, { backgroundColor: 'rgba(91,156,255,0.14)' }]}>
+              <View style={[styles.menuIcon, { backgroundColor: colors.infoLight }]}>
                 <Ionicons name={item.icon} size={22} color={colors.primary} />
               </View>
               <View style={styles.menuText}>

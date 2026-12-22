@@ -169,7 +169,7 @@ export default function ExchangeScreen() {
                 { backgroundColor: "rgba(16,185,129,0.16)" },
               ]}
             >
-              <Ionicons name="arrow-down-circle" size={19} color="#39D9B0" />
+              <Ionicons name="arrow-down-circle" size={19} color={colors.success} />
             </View>
             <Text style={styles.actionBtnText}>Fund Float</Text>
           </TouchableOpacity>
@@ -199,7 +199,7 @@ export default function ExchangeScreen() {
             <View
               style={[
                 styles.actIconChip,
-                { backgroundColor: "rgba(91,156,255,0.14)" },
+                { backgroundColor: colors.infoLight },
               ]}
             >
               <Ionicons name="stats-chart" size={18} color={colors.primary} />
@@ -213,7 +213,7 @@ export default function ExchangeScreen() {
             <View
               style={[
                 styles.actIconChip,
-                { backgroundColor: "rgba(91,156,255,0.14)" },
+                { backgroundColor: colors.infoLight },
               ]}
             >
               <Ionicons name="sunny" size={18} color={colors.primary} />
@@ -235,7 +235,7 @@ export default function ExchangeScreen() {
                 { backgroundColor: "rgba(233,185,73,0.18)" },
               ]}
             >
-              <Ionicons name="cash" size={18} color="#F6D77E" />
+              <Ionicons name="cash" size={18} color={colors.goldLight} />
             </View>
             <Text style={styles.actionBtnText}>Settle Profit</Text>
           </TouchableOpacity>}
@@ -257,7 +257,7 @@ export default function ExchangeScreen() {
             <View
               style={[
                 styles.actIconChip,
-                { backgroundColor: "rgba(91,156,255,0.14)" },
+                { backgroundColor: colors.infoLight },
               ]}
             >
               <Ionicons name="time" size={18} color={colors.primary} />
@@ -275,7 +275,7 @@ export default function ExchangeScreen() {
                 <View>
                   <Text style={styles.profitLabel}>{baseCode}</Text>
                   <Text
-                    style={[styles.profitValue, { color: "#39D9B0" }]}
+                    style={[styles.profitValue, { color: colors.success }]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}
@@ -369,7 +369,7 @@ export default function ExchangeScreen() {
                 >
                   {formatCurrency(t.amountGiven, t.currencyGiven)}
                 </Text>
-                <Text style={[styles.txnProfit, { color: t.profit > 0 ? "#10B981" : t.profit < 0 ? "#FF6B81" : colors.textTertiary }]}>
+                <Text style={[styles.txnProfit, { color: t.profit > 0 ? "#10B981" : t.profit < 0 ? colors.danger : colors.textTertiary }]}>
                   {t.profit ? `${t.profit > 0 ? "+" : "-"}${formatCurrency(Math.abs(t.profit), base)}` : "—"}
                 </Text>
               </View>

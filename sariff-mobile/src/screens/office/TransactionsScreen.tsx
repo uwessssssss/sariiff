@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '../../components/toastConfig';
+import { PinSheet } from '../../components/PinSheet';
 import * as api from '../../services/api';
 import { TransactionDto, TransactionType, amountText, AccountType, Currency, formatCurrency, formatDateTime, getAccountTypeLabel, getCurrencyLabel, currencyCode, CURRENCY_COLOR, allowedCurrenciesFor } from '../../types';
 import { useBaseCurrency } from '../../hooks/useBaseCurrency';
@@ -442,9 +443,9 @@ export default function TransactionsScreen() {
           <TouchableOpacity style={[s.txnCard, shadows.sm]} onPress={() => handleAction(item)} activeOpacity={0.7}>
             <View style={[s.txnIcon, { backgroundColor: cr ? 'rgba(57,217,176,0.12)' : 'rgba(255,107,129,0.12)' }]}><Ionicons name={cr ? 'arrow-down' : 'arrow-up'} size={16} color={cr ? '#16A34A' : '#DC2626'} /></View>
             <View style={s.txnText}><Text style={[s.txnDesc, rev && { textDecorationLine: 'line-through', color: colors.textTertiary }]} numberOfLines={1}>{item.description}</Text>
-              {(item.isReversed || item.isReversal) && <Text style={{ fontSize: 10, fontWeight: '700' as any, color: '#F6B45E', letterSpacing: 0.4 }}>{item.isReversal ? 'REVERSAL' : 'REVERSED'}</Text>}
+              {(item.isReversed || item.isReversal) && <Text style={{ fontSize: 10, fontWeight: '700' as any, color: colors.warning, letterSpacing: 0.4 }}>{item.isReversal ? 'REVERSAL' : 'REVERSED'}</Text>}
               <Text style={s.txnMeta}>{item.code} · {getAccountTypeLabel(item.sourceAccountType)} → {getAccountTypeLabel(item.destAccountType)} · {formatDateTime(item.transactionDate || item.createdAt)}</Text></View>
-            <View style={{ alignItems: 'flex-end' }}><Text style={[s.txnAmt, { color: cr ? '#39D9B0' : '#FF6B81' }, rev && { textDecorationLine: 'line-through' }]}>{cr ? '+' : '-'}{formatCurrency(item.amount, item.currency)}</Text>
+            <View style={{ alignItems: 'flex-end' }}><Text style={[s.txnAmt, { color: cr ? colors.success : colors.danger }, rev && { textDecorationLine: 'line-through' }]}>{cr ? '+' : '-'}{formatCurrency(item.amount, item.currency)}</Text>
               {item.counterAmount != null && <Text style={{ fontSize: fontSize.xs, color: colors.textTertiary }}>{formatCurrency(item.counterAmount, item.counterCurrency ?? 0)}</Text>}</View>
           </TouchableOpacity>); }} />
 
@@ -456,8 +457,8 @@ export default function TransactionsScreen() {
         iconBg={isIncrease ? 'rgba(57,217,176,0.12)' : 'rgba(255,107,129,0.12)'}>
         <FormSection label="Action">
           <ChipGroup options={[
-            { value: 'increase', label: isAsset(priType) ? '↑ Receive' : '↑ Deposit', color: '#39D9B0' },
-            { value: 'decrease', label: isAsset(priType) ? '↓ Pay Out' : '↓ Withdraw', color: '#FF6B81' },
+            { value: 'increase', label: isAsset(priType) ? '↑ Receive' : '↑ Deposit', color: colors.success },
+            { value: 'decrease', label: isAsset(priType) ? '↓ Pay Out' : '↓ Withdraw', color: colors.danger },
           ]} selected={isIncrease ? 'increase' : 'decrease'} onSelect={(v: string) => setTxnType(v === 'increase' ? (isAsset(priType) ? TransactionType.Debit : TransactionType.Credit) : (isAsset(priType) ? TransactionType.Credit : TransactionType.Debit))} />
         </FormSection>
         <AccTypeSel label="Primary Account" value={priType} onChange={v => { setPriType(v); setAccSearch(''); }} />
@@ -472,10 +473,10 @@ export default function TransactionsScreen() {
           <Input label="" value={amount} onChangeText={setAmount} keyboardType="numeric" icon="cash-outline" placeholder="0.00" />
         </FormSection>
         {needsFx && (<View style={{ backgroundColor: 'rgba(246,180,94,0.12)', borderWidth: 1, borderColor: 'rgba(246,180,94,0.32)', borderRadius: 12, padding: 16, marginBottom: 16 }}>
-          <Text style={{ fontSize: 12, fontWeight: '700' as any, color: '#F6B45E', marginBottom: 8 }}>Cross-Currency</Text>
+          <Text style={{ fontSize: 12, fontWeight: '700' as any, color: colors.warning, marginBottom: 8 }}>Cross-Currency</Text>
           <Input label={`Rate (${rateLabel(base, ctrAcc?.currency, priAcc?.currency)})`} value={exchRate} onChangeText={setExchRate} keyboardType="numeric" icon="swap-horizontal-outline" placeholder={base === Currency.UGX ? "3700" : "130.50"} />
           {amount && exchRate && parseAmount(exchRate) > 0 && ctrAcc && priAcc && (<View style={{ backgroundColor: 'rgba(91,156,255,0.12)', borderRadius: 8, padding: 8, marginTop: 4 }}>
-            <Text style={{ fontSize: 13, color: '#7FB3FF', fontWeight: '700' as any }}>{`${currencyCode(ctrAcc.currency)} ${parseAmount(amount).toLocaleString()} ${ctrAcc.currency === base ? '÷' : '×'} ${exchRate} = ${currencyCode(priAcc.currency)} ${convertAmount(parseAmount(amount), ctrAcc.currency, priAcc.currency, parseAmount(exchRate), base).toFixed(2)}`}</Text></View>)}
+            <Text style={{ fontSize: 13, color: colors.primaryLight, fontWeight: '700' as any }}>{`${currencyCode(ctrAcc.currency)} ${parseAmount(amount).toLocaleString()} ${ctrAcc.currency === base ? '÷' : '×'} ${exchRate} = ${currencyCode(priAcc.currency)} ${convertAmount(parseAmount(amount), ctrAcc.currency, priAcc.currency, parseAmount(exchRate), base).toFixed(2)}`}</Text></View>)}
         </View>)}
         <FormSection label="Description">
           <Input label="" value={description} onChangeText={setDescription} icon="document-text-outline" placeholder="e.g. Client deposit, transfer..." />
@@ -514,7 +515,7 @@ export default function TransactionsScreen() {
           // a client on Credit. (This used to colour every Credit green, so cash paid out
           // showed green here and red in the list.)
           const viewIn = isAsset(viewTxn.sourceAccountType) ? viewTxn.transactionType === TransactionType.Debit : viewTxn.transactionType === TransactionType.Credit;
-          const inOut = viewIn ? '#39D9B0' : '#FF6B81';
+          const inOut = viewIn ? colors.success : colors.danger;
           return (<>
           <View style={{ alignItems: 'center', marginBottom: 20 }}>
             <Text style={{ fontSize: 16, fontWeight: '600' as any, color: colors.textTertiary }}>{viewTxn.code}</Text>
@@ -522,10 +523,10 @@ export default function TransactionsScreen() {
               <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: viewIn ? 'rgba(57,217,176,0.12)' : 'rgba(255,107,129,0.12)' }}>
                 <Text style={{ fontSize: 12, fontWeight: '700' as any, color: inOut }}>{viewTxn.transactionType === TransactionType.Credit ? 'CREDIT' : 'DEBIT'}</Text>
               </View>
-              {(viewTxn.isReversed || viewTxn.isReversal) && <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(246,180,94,0.12)' }}><Text style={{ fontSize: 12, fontWeight: '700' as any, color: '#F6B45E' }}>{viewTxn.isReversal ? 'REVERSAL' : 'REVERSED'}</Text></View>}
+              {(viewTxn.isReversed || viewTxn.isReversal) && <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(246,180,94,0.12)' }}><Text style={{ fontSize: 12, fontWeight: '700' as any, color: colors.warning }}>{viewTxn.isReversal ? 'REVERSAL' : 'REVERSED'}</Text></View>}
             </View>
             <Text style={{ fontSize: 28, fontWeight: '800' as any, color: inOut, marginTop: 12 }}>{viewIn ? '+' : '-'}{formatCurrency(viewTxn.amount, viewTxn.currency)}</Text>
-            {viewTxn.counterAmount != null && <Text style={{ fontSize: 14, color: '#F6B45E', marginTop: 4 }}>Counter: {formatCurrency(viewTxn.counterAmount, viewTxn.counterCurrency ?? 0)}</Text>}
+            {viewTxn.counterAmount != null && <Text style={{ fontSize: 14, color: colors.warning, marginTop: 4 }}>Counter: {formatCurrency(viewTxn.counterAmount, viewTxn.counterCurrency ?? 0)}</Text>}
             {viewTxn.exchangeRate != null && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 2 }}>Rate: {viewTxn.exchangeRate} ({rateLabel(base, viewTxn.counterCurrency ?? undefined, viewTxn.currency)})</Text>}
           </View>
           <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 16, marginBottom: 16 }}>
@@ -552,44 +553,10 @@ export default function TransactionsScreen() {
         </>); })()}
       </ModalSheet>
 
-      {/* PIN Modal — Beautiful 4-box design */}
-      <Modal visible={showPinModal} transparent animationType="fade">
-        <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg }} activeOpacity={1} onPress={() => { setShowPinModal(false); setPendingReverse(null); }}>
-          <TouchableOpacity activeOpacity={1} style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, alignItems: 'center' }}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(91,156,255,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 12 }}>
-              <Ionicons name="lock-closed" size={28} color="#A5B4FC" />
-            </View>
-            <Text style={{ fontSize: 18, fontWeight: '700' as any, color: colors.text }}>Enter Bureau PIN</Text>
-            <Text style={{ fontSize: 13, color: colors.textTertiary, marginTop: 4, textAlign: 'center' }}>Enter the 4-digit bureau PIN to continue</Text>
-
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: 24, marginBottom: 12 }}>
-              {pinDigits.map((d, i) => (
-                <TextInput key={i} ref={pinRefs[i]} value={d}
-                  onChangeText={v => handlePinDigit(i, v)}
-                  onKeyPress={({ nativeEvent }) => handlePinKeyPress(i, nativeEvent.key)}
-                  style={{ width: 56, height: 56, borderWidth: 2, borderColor: pinError ? '#DC2626' : d ? '#4F46E5' : 'rgba(255,255,255,0.12)', borderRadius: 14, textAlign: 'center', fontSize: 24, fontWeight: '700' as any, color: colors.text, backgroundColor: colors.surfaceAlt }}
-                  keyboardType="numeric" maxLength={1} secureTextEntry editable={!pinVerifying}
-                />
-              ))}
-            </View>
-
-            {pinVerifying && <Text style={{ color: '#A5B4FC', fontSize: 13, fontWeight: '600' as any, marginBottom: 8 }}>Verifying...</Text>}
-            {pinError ? <Text style={{ color: '#FF6B81', fontSize: 13, marginBottom: 8 }}>{pinError}</Text> : null}
-
-            <TouchableOpacity style={{ marginTop: 8 }} onPress={handleForgotPinReset}>
-              <Text style={{ color: colors.textTertiary, fontSize: 11, textAlign: 'center' }}>Contact your administrator if you don't know the PIN</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={{ width: '100%', paddingVertical: 14, backgroundColor: colors.surfaceAlt, borderRadius: 12, alignItems: 'center', marginTop: 20 }} onPress={() => { setShowPinModal(false); setPendingReverse(null); }}>
-              <Text style={{ color: colors.textTertiary, fontWeight: '600' as any, fontSize: 15 }}>Cancel</Text>
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      {showPinModal && (
-          <Toast config={toastConfig} position="top" topOffset={insets.top + 12} />
-        )}
-      
-      </Modal>
+      {/* PIN Modal (audit L17: one shared pop-up; Android back closes it) */}
+      <PinSheet visible={showPinModal} onClose={() => { setShowPinModal(false); setPendingReverse(null); }} digits={pinDigits} refs={pinRefs}
+        onDigit={handlePinDigit} onKeyPress={handlePinKeyPress} error={pinError} verifying={pinVerifying}
+        onHelp={handleForgotPinReset} topInset={insets.top} />
     </View>
   );
 }

@@ -50,7 +50,7 @@ export function ExchangeDetailsSheet({ vm }: { vm: ExchangeScreenVM }) {
                 detailTxn.amountGiven,
                 detailTxn.currencyGiven,
               )}
-              valueColor="#FF6B81"
+              valueColor={colors.danger}
             />
             <InfoRow
               label="Amount Received"
@@ -58,7 +58,7 @@ export function ExchangeDetailsSheet({ vm }: { vm: ExchangeScreenVM }) {
                 detailTxn.amountReceived,
                 detailTxn.currencyReceived,
               )}
-              valueColor="#39D9B0"
+              valueColor={colors.success}
             />
             <InfoRow
               label="Profit"
@@ -66,7 +66,7 @@ export function ExchangeDetailsSheet({ vm }: { vm: ExchangeScreenVM }) {
                 detailTxn.profit,
                 detailTxn.profitCurrency ?? base,
               )}
-              valueColor="#39D9B0"
+              valueColor={colors.success}
             />
             <InfoRow label="Date" value={formatDateTime(detailTxn.date)} />
           </View>

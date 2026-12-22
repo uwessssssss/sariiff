@@ -35,14 +35,14 @@ export function NewExchangeSheet({ vm }: { vm: ExchangeScreenVM }) {
             onSelect={setFxCurrency}
           />
         ) : (
-          <Text style={{ color: "#FF6B81", fontSize: 13 }}>No exchange rate is set. Set a rate first.</Text>
+          <Text style={{ color: colors.danger, fontSize: 13 }}>No exchange rate is set. Set a rate first.</Text>
         )}
       </FormSection>
       <FormSection label="Direction">
         <ChipGroup
           options={[
-            { value: 0, label: `${currencyCode(fxCurrency)} → ${baseCode}`, color: "#39D9B0" },
-            { value: 1, label: `${baseCode} → ${currencyCode(fxCurrency)}`, color: "#7FB3FF" },
+            { value: 0, label: `${currencyCode(fxCurrency)} → ${baseCode}`, color: colors.success },
+            { value: 1, label: `${baseCode} → ${currencyCode(fxCurrency)}`, color: colors.primaryLight },
           ]}
           selected={direction}
           onSelect={setDirection}
@@ -68,7 +68,7 @@ export function NewExchangeSheet({ vm }: { vm: ExchangeScreenVM }) {
           }}
         >
           <Text
-            style={{ fontSize: 13, color: "#39D9B0", textAlign: "center" }}
+            style={{ fontSize: 13, color: colors.success, textAlign: "center" }}
           >
             Rate{customRateValid ? " (custom)" : ""}:{" "}
             {fmtRate(effectiveRate)}{" "}
@@ -80,7 +80,7 @@ export function NewExchangeSheet({ vm }: { vm: ExchangeScreenVM }) {
             )}
           </Text>
           {customRateOutOfBand ? (
-            <Text style={{ fontSize: 12, color: "#FF6B81", textAlign: "center", marginTop: 6 }}>
+            <Text style={{ fontSize: 12, color: colors.danger, textAlign: "center", marginTop: 6 }}>
               Custom rate must be within 10% of today's rate ({fmtRate(boardRate * 0.9)} – {fmtRate(boardRate * 1.1)}).
             </Text>
           ) : null}

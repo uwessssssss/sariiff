@@ -29,7 +29,7 @@ export function GradientCard({
 // actions, gold = rates — instead of a different rainbow gradient per card.
 export type SummaryTone = "accent" | "in" | "out" | "value" | "neutral";
 export const TONES: Record<SummaryTone, { fg: string; bg: string; glow: string }> = {
-  accent: { fg: colors.primary, bg: "rgba(91,156,255,0.14)", glow: "rgba(91,156,255,0.10)" },
+  accent: { fg: colors.primary, bg: colors.infoLight, glow: "rgba(91,156,255,0.10)" },
   in: { fg: colors.success, bg: colors.successLight, glow: "rgba(57,217,176,0.09)" },
   out: { fg: colors.danger, bg: colors.dangerLight, glow: "rgba(255,107,129,0.09)" },
   value: { fg: colors.gold, bg: "rgba(233,185,73,0.14)", glow: "rgba(233,185,73,0.09)" },

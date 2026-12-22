@@ -332,7 +332,7 @@ export default function ClientDashboardScreen() {
                 <Text
                   style={[
                     styles.txnAmount,
-                    { color: txn.type === "Credit" ? "#39D9B0" : "#FF6B81" },
+                    { color: txn.type === "Credit" ? colors.success : colors.danger },
                   ]}
                 >
                   {txn.type === "Credit" ? "+" : "-"}
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: colors.borderLight,
   },
   cardInner: { position: "relative" },
   cardHeader: {
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "rgba(91,156,255,0.14)",
+    backgroundColor: colors.infoLight,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.sm,
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.06)",
+    borderBottomColor: colors.borderLight,
   },
   detailLabel: { fontSize: fontSize.sm, color: colors.textSecondary },
   detailValue: {

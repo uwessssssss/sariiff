@@ -274,14 +274,14 @@ export default function AccountsScreen() {
               ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDelete('cash', a.id, `Cash ${currencyCode(a.currency)}`) }]),
               { text: 'Cancel', style: 'cancel' },
             ])}>
-            <View style={[styles.accIcon, { backgroundColor: 'rgba(255,255,255,0.06)' }]}>
+            <View style={[styles.accIcon, { backgroundColor: colors.borderLight }]}>
               <Ionicons name="cash" size={20} color={CURRENCY_COLOR[a.currency] || '#16A34A'} />
             </View>
             <View style={styles.accInfo}>
               <Text style={styles.accName}>Cash {currencyCode(a.currency)}</Text>
               <Text style={styles.accMeta}>Opening: {formatCurrency(a.openingBalance, a.currency)}</Text>
             </View>
-            <Text style={[styles.accBalance, (a.balance || 0) < 0 && { color: "#FF6B81" }]}>{formatCurrency(a.balance, a.currency)}</Text>
+            <Text style={[styles.accBalance, (a.balance || 0) < 0 && { color: colors.danger }]}>{formatCurrency(a.balance, a.currency)}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
           </TouchableOpacity>
         ))}
@@ -301,7 +301,7 @@ export default function AccountsScreen() {
                 <Text style={styles.accName}>{a.bankName}</Text>
                 <Text style={styles.accMeta}>{a.accountName} · {a.accountNumber}</Text>
               </View>
-              <Text style={[styles.accBalance, (a.balance || 0) < 0 && { color: "#FF6B81" }]}>{formatCurrency(a.balance, a.currency)}</Text>
+              <Text style={[styles.accBalance, (a.balance || 0) < 0 && { color: colors.danger }]}>{formatCurrency(a.balance, a.currency)}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
             </TouchableOpacity>
           ))
@@ -322,7 +322,7 @@ export default function AccountsScreen() {
                 <Text style={styles.accName}>{a.agentName}</Text>
                 <Text style={styles.accMeta}>{providerLabel((a as any).provider)} · Agent {a.agentNumber} · {a.phoneNumber}</Text>
               </View>
-              <Text style={[styles.accBalance, (a.balance || 0) < 0 && { color: "#FF6B81" }]}>{formatCurrency(a.balance, (a as any).currency ?? base)}</Text>
+              <Text style={[styles.accBalance, (a.balance || 0) < 0 && { color: colors.danger }]}>{formatCurrency(a.balance, (a as any).currency ?? base)}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
             </TouchableOpacity>
           ))
@@ -389,17 +389,17 @@ export default function AccountsScreen() {
                 </View>
               ) : (<>
                 {(statement.totalLines ?? 0) > (statement.transactions?.length ?? 0) && (
-                  <Text accessibilityRole="text" style={{ color: '#F6B45E', fontSize: 12, marginBottom: spacing.sm }}>
+                  <Text accessibilityRole="text" style={{ color: colors.warning, fontSize: 12, marginBottom: spacing.sm }}>
                     Newest {statement.transactions.length} of {statement.totalLines} lines shown. Totals cover all of them.
                   </Text>
                 )}
                 <View style={[styles.stmtSummary, shadows.sm]}>
                   <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Account</Text><Text style={styles.stmtValue}>{statement.accountName || stmtTitle}</Text></View>
                   <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Opening Balance</Text><Text style={styles.stmtValue}>{formatCurrency(statement.openingBalance || 0, statement.currency)}</Text></View>
-                  <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Money In (Debits)</Text><Text style={[styles.stmtValue, { color: '#39D9B0' }]}>+{formatCurrency(statement.totalDebit || 0, statement.currency)}</Text></View>
-                  <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Money Out (Credits)</Text><Text style={[styles.stmtValue, { color: '#FF6B81' }]}>-{formatCurrency(statement.totalCredit || 0, statement.currency)}</Text></View>
-                  <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Net Movement</Text><Text style={[styles.stmtValue, { color: (statement.netMovement || 0) >= 0 ? '#39D9B0' : '#FF6B81' }]}>{formatCurrency(statement.netMovement || 0, statement.currency)}</Text></View>
-                  <View style={[styles.stmtRow, { borderBottomWidth: 0 }]}><Text style={[styles.stmtLabel, { fontWeight: fontWeight.bold }]}>Closing Balance</Text><Text style={[styles.stmtValue, { fontWeight: fontWeight.extrabold, color: (statement.closingBalance || 0) < 0 ? "#FF6B81" : colors.text }]}>{formatCurrency(statement.closingBalance || 0, statement.currency)}</Text></View>
+                  <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Money In (Debits)</Text><Text style={[styles.stmtValue, { color: colors.success }]}>+{formatCurrency(statement.totalDebit || 0, statement.currency)}</Text></View>
+                  <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Money Out (Credits)</Text><Text style={[styles.stmtValue, { color: colors.danger }]}>-{formatCurrency(statement.totalCredit || 0, statement.currency)}</Text></View>
+                  <View style={styles.stmtRow}><Text style={styles.stmtLabel}>Net Movement</Text><Text style={[styles.stmtValue, { color: (statement.netMovement || 0) >= 0 ? colors.success : colors.danger }]}>{formatCurrency(statement.netMovement || 0, statement.currency)}</Text></View>
+                  <View style={[styles.stmtRow, { borderBottomWidth: 0 }]}><Text style={[styles.stmtLabel, { fontWeight: fontWeight.bold }]}>Closing Balance</Text><Text style={[styles.stmtValue, { fontWeight: fontWeight.extrabold, color: (statement.closingBalance || 0) < 0 ? colors.danger : colors.text }]}>{formatCurrency(statement.closingBalance || 0, statement.currency)}</Text></View>
                 </View>
                 <SectionHeader title={`Transactions (${(statement.transactions || []).length})`} />
                 {(statement.transactions || []).length === 0 ? (
@@ -411,7 +411,7 @@ export default function AccountsScreen() {
                       <Text style={styles.txnDate}>{t.relatedAccount?.accountName ? `${t.relatedAccount.accountName} · ` : ''}{t.thisAccountAction || ''} · {formatDate(t.date || t.transactionDate || t.createdAt)}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={[styles.txnAmt, { color: t.debit ? '#39D9B0' : '#FF6B81' }]}>
+                      <Text style={[styles.txnAmt, { color: t.debit ? colors.success : colors.danger }]}>
                         {t.debit ? `+${formatCurrency(t.debit, t.currency)}` : `-${formatCurrency(t.credit || t.amount || 0, t.currency)}`}
                       </Text>
                       <Text style={styles.txnBal}>Bal: {formatCurrency(t.balanceAfter ?? 0, t.currency)}</Text>
@@ -433,7 +433,7 @@ export default function AccountsScreen() {
                 {viewStmtTxn && (<>
                   <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Code</Text><Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.text }}>{viewStmtTxn.transactionCode || '—'}</Text></View>
                   <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Description</Text><Text style={{ fontSize: fontSize.sm, color: colors.text }} numberOfLines={2}>{viewStmtTxn.description}</Text></View>
-                  <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Action</Text><Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: viewStmtTxn.debit ? '#39D9B0' : '#FF6B81' }}>{viewStmtTxn.thisAccountAction || '—'}</Text></View>
+                  <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Action</Text><Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: viewStmtTxn.debit ? colors.success : colors.danger }}>{viewStmtTxn.thisAccountAction || '—'}</Text></View>
                   <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Amount</Text><Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.text }}>{formatCurrency(viewStmtTxn.amount || 0, viewStmtTxn.currency)}</Text></View>
                   <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Balance Before</Text><Text style={{ fontSize: fontSize.sm, color: colors.text }}>{formatCurrency(viewStmtTxn.balanceBefore ?? 0, viewStmtTxn.currency)}</Text></View>
                   <View style={styles.stmtRow}><Text style={{ fontSize: fontSize.sm, color: colors.textSecondary }}>Balance After</Text><Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.text }}>{formatCurrency(viewStmtTxn.balanceAfter ?? 0, viewStmtTxn.currency)}</Text></View>

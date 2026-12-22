@@ -7,7 +7,7 @@ import { type ExchangeScreenVM } from "../useExchangeScreen";
 export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
   const { base, baseCode, floatHistory, setShowHistory, showHistory } = vm;
   return (
-    <Modal visible={showHistory} transparent animationType="fade">
+    <Modal visible={showHistory} transparent animationType="fade" onRequestClose={() => setShowHistory(false)}>
       <TouchableOpacity
         style={{
           flex: 1,
@@ -72,7 +72,7 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                     borderRadius: borderRadius.md,
                     padding: spacing.md,
                     borderLeftWidth: 4,
-                    borderLeftColor: day.isClosed ? "#39D9B0" : "#F59E0B",
+                    borderLeftColor: day.isClosed ? colors.success : "#F59E0B",
                   }}
                 >
                   <View
@@ -108,7 +108,7 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                         style={{
                           fontSize: 10,
                           fontWeight: "700" as any,
-                          color: day.isClosed ? "#39D9B0" : "#F6B45E",
+                          color: day.isClosed ? colors.success : colors.warning,
                         }}
                       >
                         {day.isClosed ? "Closed" : "Open"}
@@ -142,7 +142,7 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                         style={{
                           fontSize: fontSize.sm,
                           fontWeight: fontWeight.bold,
-                          color: "#39D9B0",
+                          color: colors.success,
                         }}
                       >
                         {formatCurrency(day.kesProfit || 0, base)}
@@ -179,8 +179,8 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                             fontSize: 10,
                             color:
                               (day.kesVariance || 0) === 0
-                                ? "#39D9B0"
-                                : "#FF6B81",
+                                ? colors.success
+                                : colors.danger,
                           }}
                         >
                           {baseCode} var: {formatSigned(day.kesVariance || 0, base)}
@@ -190,8 +190,8 @@ export function HistoryModal({ vm }: { vm: ExchangeScreenVM }) {
                             fontSize: 10,
                             color:
                               (day.usdVariance || 0) === 0
-                                ? "#39D9B0"
-                                : "#FF6B81",
+                                ? colors.success
+                                : colors.danger,
                           }}
                         >
                           USD var: {formatSigned(day.usdVariance || 0, Currency.USD)}
