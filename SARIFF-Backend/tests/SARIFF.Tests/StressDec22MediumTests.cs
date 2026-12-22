@@ -212,4 +212,31 @@ public class StressDec22RacePostgresTests : IClassFixture<PostgresDatabase>
         Assert.Equal(saved, sheet.ExchangeCount);   // before: the sheet said 0 and the books held 1
         Assert.True(trades.All(t => t.Result.Success || t.Result.Message.Contains("closed")), string.Join(" | ", trades.Where(t => !t.Result.Success).Select(t => t.Result.Message)));
     }
+
+    [PostgresFact]
+    public async Task F3_The_opening_count_the_close_and_trades_at_the_same_moment_never_deadlock()
+    {
+        Guid co, user;
+        await using (var db = _pg.NewContext())
+        {
+            var b = await CreateAsync(db: db);
+            await b.RateAsync(Currency.USD, 128.5m, 129.5m);
+            await b.FloatAsync(home: 5_000_000, usd: 10_000, usdCostPerUnit: 128m);
+            co = b.Co; user = b.UserId;
+        }
+        ExchangeService Fx(AppDbContext db) => new(db, new SystemLogService(db, NullLogger<SystemLogService>.Instance));
+
+        // the deep audit's case: four callers at once, opening and closing among them
+        var work = new List<Task<bool>>();
+        for (var i = 0; i < 6; i++)
+        {
+            work.Add(Task.Run(async () => { await using var db = _pg.NewContext(); await Fx(db).RecordOpeningFloatAsync(co, user, new OpeningFloatDto(5_000_000, 10_000, null)); return true; }));
+            work.Add(Task.Run(async () => { await using var db = _pg.NewContext(); await Fx(db).RecordClosingFloatAsync(co, user, new ClosingFloatDto(5_000_000, 10_000, null)); return true; }));
+            work.Add(Task.Run(async () => { await using var db = _pg.NewContext(); await Fx(db).CreateExchangeAsync(co, user, Buy(10)); return true; }));
+        }
+        var all = Task.WhenAll(work);
+        var finished = await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(60)));
+        Assert.Same(all, finished);   // nothing hung
+        await all;                    // and nothing threw (a deadlock throws 40P01, which answered 503)
+    }
 }

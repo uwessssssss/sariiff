@@ -20,13 +20,24 @@ public partial class ExchangeService
     /// </summary>
     private async Task<string?> LockFloatForTodayAsync(Guid companyId, ExchangeFloat float_)
     {
+        await LockFloatAsync(float_);
+        return await DayLock.RefusalAsync(_context, companyId);
+    }
+
+    /// <summary>
+    /// Take the float row for the rest of the transaction and reload it. Everything that touches
+    /// both the float and the day's sheet (the opening count, the close) takes the float FIRST, so
+    /// two of them can't each hold one and wait for the other (deep audit, 22 Dec 2026: an opening
+    /// count racing a close deadlocked and answered 503).
+    /// </summary>
+    private async Task LockFloatAsync(ExchangeFloat float_)
+    {
         if (_context.Database.IsNpgsql() && _context.Database.CurrentTransaction != null
             && _context.Entry(float_).State is EntityState.Unchanged or EntityState.Modified)
         {
             await _context.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"ExchangeFloats\" WHERE \"Id\" = {0} FOR UPDATE", float_.Id);
-            await _context.Entry(float_).ReloadAsync();   // what the last committed trade left
+            await _context.Entry(float_).ReloadAsync();   // what the last committed change left
         }
-        return await DayLock.RefusalAsync(_context, companyId);
     }
 
     private async Task<ExchangeFloat> GetOrCreateFloatAsync(Guid companyId)

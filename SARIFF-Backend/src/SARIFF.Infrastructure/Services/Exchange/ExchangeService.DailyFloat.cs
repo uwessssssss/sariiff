@@ -100,7 +100,10 @@ public partial class ExchangeService
             return new ApiResponse<DailySummaryDto>(false, problem, null);
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var today = BureauClock.TodayLocal;            // the summary's date: the bureau's calendar day
+        // The float row first, then the day's sheet: the same order as the close (no deadlock).
+        await using var openTx = _context.Database.CurrentTransaction == null ? await _context.Database.BeginTransactionAsync() : null;
         var float_ = await GetOrCreateFloatAsync(companyId);
+        await LockFloatAsync(float_);
 
         // Check if already recorded today
         var existing = await _context.DailyExchangeSummaries
@@ -153,6 +156,7 @@ public partial class ExchangeService
         }
 
         await _context.SaveChangesAsync();
+        if (openTx != null) await openTx.CommitAsync();
 
         var opened = await WithDayExtrasAsync(companyId, MapToDailySummaryDto(summary, openingRows, baseCur), null, recordedOpening: true);
         var off = new List<string>();
@@ -179,12 +183,7 @@ public partial class ExchangeService
         // F3: the close holds the float row while it counts, so no trade can land between the
         // count and "closed" (a trade waiting on the row then sees the day closed).
         await using var closeTx = _context.Database.CurrentTransaction == null ? await _context.Database.BeginTransactionAsync() : null;
-        var floatLock = await GetOrCreateFloatAsync(companyId);
-        if (_context.Database.IsNpgsql() && _context.Database.CurrentTransaction != null && _context.Entry(floatLock).State == EntityState.Unchanged)
-        {
-            await _context.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"ExchangeFloats\" WHERE \"Id\" = {0} FOR UPDATE", floatLock.Id);
-            await _context.Entry(floatLock).ReloadAsync();
-        }
+        await LockFloatAsync(await GetOrCreateFloatAsync(companyId));
         var moved = await MovedSinceAsync(companyId, todayStartUtc);
 
         var summary = await _context.DailyExchangeSummaries
