@@ -140,12 +140,13 @@ public class ExpenseService : IExpenseService
             return new ApiResponse<ExpenseResponseDto>(false, validationError, null);
         if (!Enum.IsDefined(dto.PaymentMethod))
             return new ApiResponse<ExpenseResponseDto>(false, "Unknown payment method", null);
-        // Same rule as any transaction (an expense writes one): back-dating is fine, the future
-        // or a date before 2000 is a typo. A missing date used to be saved as year 1.
-        if (dto.ExpenseDate > DateTime.UtcNow.AddDays(1))
-            return new ApiResponse<ExpenseResponseDto>(false, "An expense can't be dated in the future", null);
+        // Same rule as any transaction (an expense writes one, F1): the manager may back-date, a
+        // cashier enters today only, nobody dates after today; before 2000 is a typo. A missing
+        // date used to be saved as year 1.
         if (dto.ExpenseDate < new DateTime(2000, 1, 1))
             return new ApiResponse<ExpenseResponseDto>(false, "That expense date is too far in the past", null);
+        if (await EntryDate.RefusalAsync(_context, companyId, userId, dto.ExpenseDate) is { } badDate)
+            return new ApiResponse<ExpenseResponseDto>(false, badDate, null);
 
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
         

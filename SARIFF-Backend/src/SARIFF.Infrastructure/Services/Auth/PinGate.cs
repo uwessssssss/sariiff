@@ -35,8 +35,11 @@ public static class PinGate
         if (existing != null) existing.ExpiresAt = now + GrantLifetime;
         else db.PinGrants.Add(new PinGrant { CompanyId = company.Id, UserId = userId, ExpiresAt = now + GrantLifetime, CreatedAt = now });
 
-        company.PinFailedAttempts = 0;
-        company.PinFailuresSince = null;
+        // F2: a correct PIN gives back the tries of the person who typed it (a cashier their own,
+        // the manager the bureau's).
+        var cashier = await CashierAsync(db, company.Id, userId);
+        if (cashier != null) { cashier.PinFailedAttempts = 0; cashier.PinFailuresSince = null; }
+        else { company.PinFailedAttempts = 0; company.PinFailuresSince = null; }
 
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException)
@@ -140,5 +143,56 @@ public static class PinGate
         {
             company.PinFailedAttempts++;
         }
+    }
+
+    // ---------------------------------------------------------------- per person (F2)
+
+    /// <summary>The cashier who typed the PIN, or null for the manager (the bureau's own login).</summary>
+    public static Task<StaffMember?> CashierAsync(AppDbContext db, Guid companyId, Guid userId) =>
+        userId == companyId
+            ? Task.FromResult<StaffMember?>(null)
+            : db.StaffMembers.FirstOrDefaultAsync(s => s.Id == userId && s.CompanyId == companyId);
+
+    /// <summary>Minutes left on this person's lockout, or null when they may try.</summary>
+    public static int? LockedMinutes(Company company, StaffMember? cashier, DateTime? utcNow = null) =>
+        cashier == null ? LockedMinutes(company, utcNow) : LockedMinutes(cashier.PinFailedAttempts, cashier.PinFailuresSince, utcNow);
+
+    public static int? LockedMinutes(int attempts, DateTime? failuresSince, DateTime? utcNow = null)
+    {
+        var now = utcNow ?? DateTime.UtcNow;
+        if (failuresSince is not { } since || now - since > FailureWindow) return null;
+        return attempts >= MaxFailures ? (int)Math.Ceiling((since + FailureWindow - now).TotalMinutes) : null;
+    }
+
+    /// <summary>Tries this person has left in the current window.</summary>
+    public static int TriesLeft(Company company, StaffMember? cashier) =>
+        MaxFailures - (cashier?.PinFailedAttempts ?? company.PinFailedAttempts);
+
+    /// <summary>
+    /// Take one of this person's tries before the PIN is checked (see the bureau version above
+    /// for why it is one statement). False when none are left.
+    /// </summary>
+    public static async Task<bool> TryTakeAttemptAsync(AppDbContext db, Company company, StaffMember? cashier, DateTime? utcNow = null)
+    {
+        if (cashier == null) return await TryTakeAttemptAsync(db, company, utcNow);
+        var now = utcNow ?? DateTime.UtcNow;
+        if (!db.Database.IsRelational())
+        {
+            if (LockedMinutes(cashier.PinFailedAttempts, cashier.PinFailuresSince, now) != null) return false;
+            if (cashier.PinFailuresSince is not { } since || now - since > FailureWindow)
+            { cashier.PinFailuresSince = now; cashier.PinFailedAttempts = 1; }
+            else cashier.PinFailedAttempts++;
+            await db.SaveChangesAsync();
+            return true;
+        }
+        var windowStart = now - FailureWindow;
+        await db.StaffMembers
+            .Where(c => c.Id == cashier.Id && (c.PinFailuresSince == null || c.PinFailuresSince < windowStart))
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.PinFailuresSince, (DateTime?)now).SetProperty(c => c.PinFailedAttempts, 0));
+        var taken = await db.StaffMembers
+            .Where(c => c.Id == cashier.Id && c.PinFailedAttempts < MaxFailures)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.PinFailedAttempts, c => c.PinFailedAttempts + 1));
+        await db.Entry(cashier).ReloadAsync();
+        return taken > 0;
     }
 }
