@@ -119,6 +119,9 @@ public partial class TransactionService
         return new ClientCreditCheck(clientId, c.FullName, home, Math.Round(owed, 2), CreditLimits.Effective(c.CreditLimit, home), unvalued);
     }
 
+    /// <summary>The last posting or reversal (this request) that left a client owing the bureau more than before.</summary>
+    public ClientCreditCheck? LastCreditGiven { get; private set; }
+
     /// <summary>The last posting or reversal (this request) that took a client past their credit limit.</summary>
     public ClientCreditCheck? LastCreditBreach { get; private set; }
 
@@ -131,7 +134,9 @@ public partial class TransactionService
     private async Task<string?> ClientCreditRefusalAsync(Guid companyId, AccountType type, Guid accountId, Currency currency, decimal before, decimal after, bool mayExceedCreditLimit)
     {
         if (type != AccountType.Client || after >= 0 || after >= before) return null;
-        if (await ClientCreditAfterAsync(_context, companyId, accountId, currency, after) is not { Over: true } check) return null;
+        if (await ClientCreditAfterAsync(_context, companyId, accountId, currency, after) is not { } check) return null;
+        LastCreditGiven = check;   // owner, 22 Dec 2026: the manager hears of any credit, under the limit too
+        if (!check.Over) return null;
         LastCreditBreach = check;
         if (mayExceedCreditLimit) return null;
         return check.Unvalued.Count > 0

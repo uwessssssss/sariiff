@@ -82,7 +82,11 @@ public abstract class BaseApiController : ControllerBase
     protected async Task<IActionResult?> CreditOutcomeAsync(AppDbContext db, ITransactionService transactions, bool succeeded,
         string? managerPin, (bool MayExceed, string? PinRefusal) approval, string message, string? what)
     {
-        if (transactions.LastCreditBreach is not { } breach || !CompanyId.HasValue || !UserId.HasValue) return null;
+        if (!CompanyId.HasValue || !UserId.HasValue) return null;
+        // Owner, 22 Dec 2026 (stress test decision 1): any credit a cashier gives reaches the manager.
+        if (succeeded && transactions.LastCreditBreach == null && transactions.LastCreditGiven is { } given && IsCashier)
+            await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().CreditGivenAsync(CompanyId.Value, UserId.Value, given, what);
+        if (transactions.LastCreditBreach is not { } breach) return null;
         var alerts = HttpContext.RequestServices.GetRequiredService<ManagerAlerts>();
         if (succeeded)
         {

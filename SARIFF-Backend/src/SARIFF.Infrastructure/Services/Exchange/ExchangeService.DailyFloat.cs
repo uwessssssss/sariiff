@@ -175,6 +175,16 @@ public partial class ExchangeService
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         var today = BureauClock.TodayLocal;            // the summary's date: the bureau's calendar day
         var todayStartUtc = BureauClock.TodayStartUtc;  // ...which starts at this UTC instant
+
+        // F3: the close holds the float row while it counts, so no trade can land between the
+        // count and "closed" (a trade waiting on the row then sees the day closed).
+        await using var closeTx = _context.Database.CurrentTransaction == null ? await _context.Database.BeginTransactionAsync() : null;
+        var floatLock = await GetOrCreateFloatAsync(companyId);
+        if (_context.Database.IsNpgsql() && _context.Database.CurrentTransaction != null && _context.Entry(floatLock).State == EntityState.Unchanged)
+        {
+            await _context.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"ExchangeFloats\" WHERE \"Id\" = {0} FOR UPDATE", floatLock.Id);
+            await _context.Entry(floatLock).ReloadAsync();
+        }
         var moved = await MovedSinceAsync(companyId, todayStartUtc);
 
         var summary = await _context.DailyExchangeSummaries
@@ -274,6 +284,7 @@ public partial class ExchangeService
         }
 
         await _context.SaveChangesAsync();
+        if (closeTx != null) await closeTx.CommitAsync();
 
         return new ApiResponse<DailySummaryDto>(true, "Day closed successfully",
             await WithDayExtrasAsync(companyId, MapToDailySummaryDto(summary, rows, baseCur), summary.ClosedAt, recordedOpening: true));
@@ -295,8 +306,26 @@ public partial class ExchangeService
             .Where(r => ids.Contains(r.DailyExchangeSummaryId))
             .ToListAsync();
 
+        // F4 (stress test 22 Dec 2026): each past day carries its transfers too (fundings, banking,
+        // settlements), read in one query for the whole range. Without them 21 of 30 Nairobi days
+        // showed money that "appeared" or "vanished"; only today's view had them.
+        var rangeStart = BureauClock.DayStartUtc(from.Date);
+        var rangeEnd = BureauClock.DayStartUtc(to.Date.AddDays(1));
+        var moves = await _context.FloatMovements.AsNoTracking()
+            .Where(m => m.CompanyId == companyId && !m.IsDeleted && m.MovementDate >= rangeStart && m.MovementDate < rangeEnd)
+            .Select(m => new { m.MovementDate, m.Currency, m.MovementType, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
+            .ToListAsync();
+        var byDay = moves.GroupBy(m => BureauClock.ToLocal(m.MovementDate).Date).ToDictionary(g => g.Key, g => g.ToList());
+
         return new ApiResponse<List<DailySummaryDto>>(true, "Success",
-            summaries.Select(s => MapToDailySummaryDto(s, allRows.Where(r => r.DailyExchangeSummaryId == s.Id).ToList(), baseCur)).ToList());
+            summaries.Select(s =>
+            {
+                var dto = MapToDailySummaryDto(s, allRows.Where(r => r.DailyExchangeSummaryId == s.Id).ToList(), baseCur);
+                var dayMoves = byDay.TryGetValue(s.Date.Date, out var dm) ? dm : new();
+                // A closed day counts what moved up to its close (as the close itself did).
+                var counted = s.IsClosed && s.ClosedAt is { } at ? dayMoves.Where(m => m.MovementDate < at) : dayMoves;
+                return dto with { Transfers = TransfersOf(counted.Select(m => (m.Currency, m.MovementType, m.Reference, m.Delta))) };
+            }).ToList());
     }
 
     /// <summary>
@@ -315,15 +344,7 @@ public partial class ExchangeService
             .Where(m => m.CompanyId == companyId && !m.IsDeleted && m.MovementDate >= dayStart && m.MovementDate < dayEnd)
             .Select(m => new { m.Currency, m.MovementType, m.Reference, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
-        var transfers = moves
-            .Where(m => m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut
-                        && !(m.Reference ?? "").StartsWith("VOID-"))   // a void and its trade cancel out, and the voided trade isn't on the sheet
-            .GroupBy(m => m.Currency)
-            .Select(g => new FloatTransferDayDto(g.Key, CurrencyInfo.Code(g.Key),
-                g.Where(m => m.Delta > 0).Sum(m => m.Delta), -g.Where(m => m.Delta < 0).Sum(m => m.Delta)))
-            .Where(t => t.In != 0 || t.Out != 0)
-            .OrderBy(t => t.Currency)
-            .ToList();
+        var transfers = TransfersOf(moves.Select(m => (m.Currency, m.MovementType, m.Reference, m.Delta)));
         decimal? homeOff = null, usdOff = null;
         if (recordedOpening)
         {
@@ -334,6 +355,18 @@ public partial class ExchangeService
         }
         return d with { Transfers = transfers, OpeningKesVariance = homeOff, OpeningUsdVariance = usdOff };
     }
+
+    /// <summary>What moved in or out of the float other than by trades, per currency, for one day's movements.</summary>
+    private static List<FloatTransferDayDto> TransfersOf(IEnumerable<(Currency Currency, FloatMovementType Type, string? Reference, decimal Delta)> moves) =>
+        moves
+            .Where(m => m.Type != FloatMovementType.ExchangeIn && m.Type != FloatMovementType.ExchangeOut
+                        && !(m.Reference ?? "").StartsWith("VOID-"))   // a void and its trade cancel out, and the voided trade isn't on the sheet
+            .GroupBy(m => m.Currency)
+            .Select(g => new FloatTransferDayDto(g.Key, CurrencyInfo.Code(g.Key),
+                g.Where(m => m.Delta > 0).Sum(m => m.Delta), -g.Where(m => m.Delta < 0).Sum(m => m.Delta)))
+            .Where(t => t.In != 0 || t.Out != 0)
+            .OrderBy(t => t.Currency)
+            .ToList();
 
     /// <summary>
     /// S4: the manager reopens today. The closing counts and variances are cleared (they no longer

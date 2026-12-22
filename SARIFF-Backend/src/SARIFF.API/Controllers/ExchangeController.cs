@@ -229,6 +229,9 @@ public class ExchangeController : BaseApiController
                 await alerts.OwnRateAsync(CompanyId.Value, UserId.Value, $"{CurrencyInfo.Code(foreign)} {(buys ? "buy" : "sell")} rate", Math.Abs(custom - standard) / standard * 100m,
                     $"{(buys ? "bought" : "sold")} {CurrencyInfo.Code(foreign)} at {custom:0.####} instead of {standard:0.####} ({result.Data?.Code})");
         }
+        if (result.Success && result.Data is { IsLargeTransaction: true } big)   // F6: the manager hears of it
+            await alerts.LargeTradeAsync(CompanyId.Value, UserId.Value, big.Id, big.Code,
+                $"{CurrencyInfo.Code(big.CurrencyGiven)} {big.AmountGiven:N2} in, {CurrencyInfo.Code(big.CurrencyReceived)} {big.AmountReceived:N2} out");
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
@@ -325,7 +328,7 @@ public class ExchangeController : BaseApiController
     /// Record closing float (end of day)
     /// </summary>
     [HttpPost("daily/closing")]
-    public async Task<IActionResult> RecordClosingFloat([FromBody] ClosingFloatDto dto)
+    public async Task<IActionResult> RecordClosingFloat([FromBody] ClosingFloatDto dto, [FromServices] ManagerAlerts alerts)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
 
@@ -333,6 +336,8 @@ public class ExchangeController : BaseApiController
             return BadRequest(new ApiResponse<object>(false, "Counts cannot be negative", null));
 
         var result = await _exchangeService.RecordClosingFloatAsync(CompanyId.Value, UserId.Value, dto);
+        if (result.Success && result.Data is { } d)   // F6 (L2): a short or over close reaches the manager
+            await alerts.ClosingCountOffAsync(CompanyId.Value, UserId.Value, d.BaseCurrency, d.KesVariance, d.UsdVariance);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

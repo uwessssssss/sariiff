@@ -167,6 +167,14 @@ public class MpesaAgentService : IMpesaAgentService
             return new ApiResponse<bool>(false,
                 "Cannot delete Mobile money agent with existing transactions. Please delete or reverse all transactions first.", false);
 
+        // F5: not while it still holds money (see the bank account delete).
+        if (agent.Balance != 0)
+        {
+            var cur = MobileMoney.CurrencyOf(agent, await _context.BaseCurrencyAsync(companyId));
+            return new ApiResponse<bool>(false,
+                $"{agent.AgentName} still holds {CurrencyInfo.Code(cur)} {agent.Balance:N2}. Move the money out (or correct the opening balance to 0) before deleting it.", false);
+        }
+
         agent.IsDeleted = true;
         agent.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();

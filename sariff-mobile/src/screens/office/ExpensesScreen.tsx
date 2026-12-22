@@ -1,4 +1,5 @@
 import { parseAmount, anyBadAmount } from "../../utils/amount";
+import { useAuth } from '../../hooks/useAuth';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Animated, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +18,7 @@ const paymentLabels: Record<number, string> = { 0: 'Cash', 1: 'Bank', 2: 'Mobile
 const paymentColors = ['#10B981', '#3B82F6', '#16A34A'];
 
 export default function ExpensesScreen() {
+  const isCashier = useAuth().user?.staffRole === 'Cashier';   // deleting an expense is the manager's (22 Dec 2026)
   const { base } = useBaseCurrency();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -251,7 +253,7 @@ export default function ExpensesScreen() {
               Alert.alert(item.description, `${paymentLabels[item.paymentMethod]} · ${formatCurrency(item.amount, item.currency)}`, [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Edit', onPress: () => { openEditExpense(item); loadAccounts(); } },
-                { text: 'Delete', style: 'destructive', onPress: () => handleDeleteExpense(item.id) },
+                ...(isCashier ? [] : [{ text: 'Delete', style: 'destructive' as const, onPress: () => handleDeleteExpense(item.id) }]),   // manager only (22 Dec)
               ]);
             }}
             activeOpacity={0.7}>
@@ -349,9 +351,11 @@ export default function ExpensesScreen() {
             <View style={{ flex: 1 }}>
               <ActionBtn title="Edit" onPress={() => { setSelectedExpense(null); openEditExpense(selectedExpense); loadAccounts(); }} icon="create-outline" gradient={['#D97706', '#F59E0B']} />
             </View>
+            {!isCashier && (
             <View style={{ flex: 1 }}>
               <ActionBtn title="Delete" onPress={() => { handleDeleteExpense(selectedExpense.id); setSelectedExpense(null); }} icon="trash-outline" gradient={['#DC2626', '#EF4444']} />
             </View>
+            )}
           </View>
         </>)}
       </ModalSheet>

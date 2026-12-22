@@ -99,6 +99,8 @@ public interface ITransactionService
     Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false);
     /// <summary>The client this request's posting or reversal took (or would have taken) past their credit limit.</summary>
     ClientCreditCheck? LastCreditBreach { get; }
+    /// <summary>The last posting or reversal (this request) that left a client owing more than before, under the limit or not.</summary>
+    ClientCreditCheck? LastCreditGiven { get; }
     Task<ApiResponse<TransactionResponseDto>> GetByIdAsync(Guid companyId, Guid id);
     Task<ApiResponse<PagedResult<TransactionResponseDto>>> GetAllAsync(Guid companyId, int page, int pageSize, ReportFilterDto? filter = null);
     Task<ApiResponse<TransactionResponseDto>> UpdateAsync(Guid companyId, Guid id, UpdateTransactionDto dto);

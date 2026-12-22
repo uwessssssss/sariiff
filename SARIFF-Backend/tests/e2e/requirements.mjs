@@ -288,8 +288,11 @@ const { check, done } = reporter("REQUIREMENTS");
     const floatAlert = list((await api("GET", "/api/staff/alerts", UG)).data?.items).find((x) => x.kind === "Float");
     check("A cashier withdraws from the float, and the manager gets an alert", funded.success === true && withdrew.success === true && /Grace Nakato withdrew UGX 1,000/.test(floatAlert?.title || ""), `${funded.message} / ${withdrew.message} / ${floatAlert?.title}`);
 
-    // Deleting an expense is a reversal: it needs a reason.
-    const noReason = await api("DELETE", `/api/expense/${exps[0]?.id ?? "00000000-0000-0000-0000-000000000000"}`, CA);
+    // Deleting an expense is a reversal: the manager's call (owner, 22 Dec 2026), and it needs a reason.
+    const expId = exps[0]?.id ?? "00000000-0000-0000-0000-000000000000";
+    const byCashier = await api("DELETE", `/api/expense/${expId}?reason=${encodeURIComponent("entered twice")}`, CA);
+    check("A cashier can't delete an expense (manager only, 22 Dec decision)", byCashier.status === 403, `${byCashier.status} ${byCashier.message}`);
+    const noReason = await api("DELETE", `/api/expense/${expId}`, UG);
     check("An expense can't be deleted without a reason (M5)", noReason.success === false && /why/i.test(noReason.message || ""), `${noReason.status} ${noReason.message}`);
 
     // Switched off: out on the next request, and billing still counts her this month.
