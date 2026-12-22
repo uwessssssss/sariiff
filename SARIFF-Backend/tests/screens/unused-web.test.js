@@ -1,7 +1,7 @@
-// Web: no dead screen parts (audit L16, owner 22 Dec 2026 "Go").
+// Web: no dead screen parts (audit L16) and no source file over 800 lines (L19). Owner 22 Dec 2026 "Go".
 // 45 UI components under components/ui were never imported by any page. Unused parts get out of date,
 // and the next person copies an old one. Fails on the app before (48149bd).
-//   node unused-web.test.js <web>
+//   node unused-web.test.js <web>   (UW2 also checks ../sariff-mobile/src and ../SARIFF-Backend/src when present)
 const fs = require("fs");
 const path = require("path");
 const { suite, proof, SRC } = require("./kit");
@@ -42,5 +42,25 @@ suite(async () => {
     while (stack.length) for (const d of graph.get(stack.pop()) || []) if (!seen.has(d)) { seen.add(d); stack.push(d); }
     const dead = files.filter((f) => f.startsWith(path.join(SRC, "components") + path.sep) && !seen.has(f)).map((f) => path.relative(SRC, f));
     expect(dead.length === 0, `${dead.length} unused: ${dead.slice(0, 8).join(", ")}${dead.length > 8 ? " …" : ""}`);
+  });
+
+  await proof("UW2", "No source file is over 800 lines (web, phone and backend, when they sit next to the web)", async (expect) => {
+    const roots = [SRC, path.join(SRC, "../sariff-mobile/src"), path.join(SRC, "../SARIFF-Backend/src")].filter((d) => fs.existsSync(d));
+    const big = [];
+    for (const root of roots) {
+      const files = [];
+      (function scan(d) {
+        for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+          const p = path.join(d, f.name);
+          if (f.isDirectory()) { if (!["node_modules", ".next", "Migrations", "bin", "obj"].includes(f.name)) scan(p); }
+          else if (/\.(ts|tsx|cs)$/.test(f.name) && !/\.d\.ts$/.test(f.name)) files.push(p);
+        }
+      })(root);
+      for (const f of files) {
+        const n = fs.readFileSync(f, "utf8").split("\n").length;
+        if (n > 800) big.push(`${path.relative(path.join(SRC, ".."), f)} (${n})`);
+      }
+    }
+    expect(big.length === 0, `over 800 lines: ${big.join(", ")}`);
   });
 });
