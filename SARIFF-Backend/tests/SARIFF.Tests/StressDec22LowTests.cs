@@ -89,6 +89,8 @@ public class StressDec22LowTests
         Assert.False(huge.Success);
         var owes = await alerts.CreateRuleAsync(b.Co, b.UserId, new CreateBalanceAlertDto(null, (int)Currency.KES, 0, 0m, true));
         Assert.True(owes.Success, owes.Message);   // "below 0" = owes anything: a real rule
+        Assert.False((await b.Exchange().UpdateAlertThresholdsAsync(b.Co, 0, 0, 100_000_000_000_000m)).Success);
+        Assert.True((await b.Exchange().UpdateAlertThresholdsAsync(b.Co, 50_000, 500, 1_000_000)).Success);
     }
 
     private static TransactionPinController Pin(AppDbContext db, Guid co, Guid user)
