@@ -4,8 +4,11 @@ import { AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Download, Edit, Printer, Receipt, Search, Trash2, X } from "lucide-react";
 import { ModalWrapper, formatNumber } from "../helpers";
 import { type ExpensesAccountVM } from "../useExpensesAccount";
+import { isCashierRole } from "@/lib/usePinGate";
+import { useOptionalAuth } from "@/providers/AuthProvider";
 
 export function HeaderSection2({ vm }: { vm: ExpensesAccountVM }) {
+  const isManager = !isCashierRole(useOptionalAuth()?.user);
   const { currentTransactions, filteredTransactions, getCategoryExpenses, handleExportPDF, handlePrint, openDeleteModal, openEditModal, selectedCategory, setSelectedCategory, setTransactionSearch, setTransactionsCurrentPage, totalTransactionPages, totalsText, transactionSearch, transactionsCurrentPage } = vm;
   return (
     <AnimatePresence>
@@ -141,6 +144,7 @@ export function HeaderSection2({ vm }: { vm: ExpensesAccountVM }) {
                               >
                                 <Edit className="w-4 h-4" />
                               </button>
+                              {isManager && (   /* owner, 22 Dec 2026: deleting an expense is the manager's */
                               <button
                                 onClick={() => openDeleteModal(txn)}
                                 className="p-1.5 bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
@@ -148,6 +152,7 @@ export function HeaderSection2({ vm }: { vm: ExpensesAccountVM }) {
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
+                              )}
                             </div>
                           </td>
                         </tr>

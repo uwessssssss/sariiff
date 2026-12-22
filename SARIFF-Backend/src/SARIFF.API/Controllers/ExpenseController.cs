@@ -127,6 +127,7 @@ public class ExpenseController : BaseApiController
     /// FIXED: Now passes UserId for proper audit trail and reversal tracking
     /// </summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "ManagerOnly")]   // owner, 22 Dec 2026 (stress test decision 2): the money goes back to the till, so the manager's call
     public async Task<IActionResult> Delete(Guid id, [FromQuery] string? reason, [FromServices] AppDbContext db)
     {
         if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();

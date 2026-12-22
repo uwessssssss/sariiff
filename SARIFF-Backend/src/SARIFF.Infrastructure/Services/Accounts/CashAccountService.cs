@@ -201,6 +201,11 @@ public class CashAccountService : ICashAccountService
                 "Cannot delete cash account with existing transactions. Please delete or reverse all transactions first.", false);
         }
 
+        // F5: not while the till still holds money.
+        if (account.Balance != 0)
+            return new ApiResponse<bool>(false,
+                $"This till still holds {CurrencyInfo.Code(account.Currency)} {account.Balance:N2}. Move the money out (or correct the opening balance to 0) before deleting it.", false);
+
         account.IsDeleted = true;
         account.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();

@@ -185,12 +185,14 @@ export default function InvoicesScreen() {
     setFormLoading(false);
   };
 
+  const INVOICE_PAID_NOTE = "This only marks the invoice. It doesn't record any money: if the payment came into a till, bank or wallet, record it under Income too.";
   const handleStatusChange = (id: string, newStatus: number, label: string) => {
-    Alert.alert(`Mark as ${label}?`, '', [
+    // F7 (stress test 22 Dec 2026): Paid records no money in SARIFF; say so before, not after.
+    Alert.alert(`Mark as ${label}?`, newStatus === 2 ? INVOICE_PAID_NOTE : '', [
       { text: 'Cancel', style: 'cancel' },
       { text: label, onPress: async () => {
         const res = await api.updateInvoiceStatus(id, newStatus);
-        if (res.success) { Toast.show({ type: 'success', text1: `Marked as ${label}` }); load(); }
+        if (res.success) { Toast.show({ type: 'success', text1: `Marked as ${label}`, text2: newStatus === 2 ? 'No money was recorded' : undefined }); load(); }
         else Toast.show({ type: 'error', text1: 'Failed', text2: res.message });
       }},
     ]);

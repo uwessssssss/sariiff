@@ -142,6 +142,12 @@ public class BankAccountService : IBankAccountService
             return new ApiResponse<bool>(false,
                 "Cannot delete bank account with existing transactions. Please delete or reverse all transactions first.", false);
 
+        // F5 (stress test 22 Dec 2026): an account still holding money (an opening balance with no
+        // postings yet) vanished from every list while the trial balance kept counting it.
+        if (account.Balance != 0)
+            return new ApiResponse<bool>(false,
+                $"{account.BankName} still holds {CurrencyInfo.Code(account.Currency)} {account.Balance:N2}. Move the money out (or correct the opening balance to 0) before deleting it.", false);
+
         account.IsDeleted = true;
         account.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();

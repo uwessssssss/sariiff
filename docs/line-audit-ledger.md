@@ -1009,3 +1009,21 @@ The first version could say Balanced over a wrong float, a funding with one side
   - A correct PIN resets only that person's count. The try is still taken in one statement before the PIN is compared.
   - When a cashier is locked, the manager gets an alert ("Grace Nakato is locked out of the PIN… you and the other cashiers can keep working").
 - **Tests:** StressDec22Tests (F1 ×3, F2 ×3), plus StressDec22PostgresTests: 20 parallel guesses by one cashier get exactly 5 tries, and the bureau's count stays 0. upgrade.sh expects 14 migrations.
+
+### 22 Dec: stress test, medium findings (F3–F7) and the owner's decisions
+- **F3:** a trade keyed while the manager closed the day could save after the close: the sheet said 0 trades and the books held 1. Now every float-moving action (trade, void, funding, withdrawal, settlement) and the close take the ExchangeFloats row (`FOR UPDATE`) inside their transaction, and the trades then re-check whether today is closed. A trade either lands before the close and is counted, or waits and is refused. The opening count takes the float first too, in the same order as the close (float, then the day's sheet). The deep audit's API fuzzing caught the opening and the close deadlocking under the first version (a 503).
+- **F4:** the float-sheet history (`/api/exchange/daily/summaries`) now carries each day's transfers (fundings, banking, settlements), read in one query for the range. A closed day counts what moved before its close. Before, 21 of 30 Nairobi days showed money appearing or vanishing.
+- **F5:** a bank account, wallet or till that still holds money can't be deleted. The message names the balance. Before, an opening balance with no postings let it go, and it vanished from every list while the trial balance kept it.
+- **F6:** three silent cashier actions now reach the manager:
+  - A large trade (over the CBK limit).
+  - A close whose count doesn't match ("KES short by 5,000.00").
+  - Rate steps that add up: each change is compared with the rate the day began on, and the manager is told once, on the step that crosses 2% (three 1.9% steps used to send nothing).
+- **F7:** marking an invoice Paid records no money in SARIFF. The web and the phone now say so before and after marking ("It doesn't record any money: record it under Income too"). Posting a receipt from the invoice would need a choice of how invoice income is booked (Income or the client's account), so it waits for the owner.
+- **Decision 1 (owner):** any credit a cashier gives reaches the manager, under the limit too ("Amina now owes the bureau… KES 3,000.00 (limit KES 100,000.00)"). `ITransactionService.LastCreditGiven` holds it for the request. Past the limit, the existing approval alert stands.
+- **Decision 2 (owner):** deleting an expense is manager-only (`ManagerOnly` on `DELETE /api/expense/{id}`). The delete buttons are hidden from cashiers on web and phone.
+- **Decision 3:** a third home country waits (cost); not started.
+- **Decision 4:** sign-in codes stay at 10 an hour, which keeps SMS cost down.
+- **Tests:**
+  - StressDec22MediumTests: F4, F5, F6 ×3, decisions 1–2.
+  - StressDec22RacePostgresTests: 16 trades keyed during the close all count on the sheet or are refused; opening, close and trades together (18 at once) never deadlock.
+  - requirements.mjs: a cashier's expense delete is refused (403); the manager's still needs a reason.

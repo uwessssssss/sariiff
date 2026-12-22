@@ -184,12 +184,19 @@ export function NoInvoicesFoundSection({ vm }: { vm: InvoiceManagementVM }) {
                             invoice.status === "overdue") && (
                             <button
                               onClick={async () => {
+                                // F7 (stress test 22 Dec 2026): Paid records no money in SARIFF; say so first.
+                                const ok = await confirmAction({
+                                  title: `Mark ${invoice.invoiceNumber || "this invoice"} as paid?`,
+                                  message: "This only marks the invoice. It doesn't record any money: if the payment came into a till, bank or wallet, record it under Income too.",
+                                  confirmLabel: "Mark paid",
+                                });
+                                if (!ok) return;
                                 const result = await updateInvoiceStatus(
                                   invoice.id,
                                   InvoiceStatus.Paid,
                                 );
                                 if (result.success) {
-                                  toast.success("Invoice marked as paid");
+                                  toast.success("Invoice marked as paid. No money was recorded.");
                                   fetchInvoices();
                                 } else toast.error(result.message || "Failed");
                               }}

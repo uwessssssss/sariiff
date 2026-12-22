@@ -48,6 +48,27 @@ public class ManagerAlerts
             $"{who}'s opening count is {string.Join(", ", parts)} against the float as the day began ({BureauClock.LocalNow:HH:mm}).");
     }
 
+    /// <summary>F6 (stress test 22 Dec 2026): a cashier's close with a counted float that doesn't match (L2).</summary>
+    public async Task<bool> ClosingCountOffAsync(Guid companyId, Guid userId, Currency home, decimal? homeOff, decimal? usdOff)
+    {
+        var parts = new List<string>();
+        if (homeOff is { } h && h != 0) parts.Add($"{CurrencyInfo.Code(home)} {(h > 0 ? "over" : "short")} by {Math.Abs(h):N2}");
+        if (usdOff is { } u && u != 0) parts.Add($"USD {(u > 0 ? "over" : "short")} by {Math.Abs(u):N2}");
+        var who = await CashierNameAsync(companyId, userId);
+        if (parts.Count == 0 || who == null) return false;
+        return await TellManagerAsync(companyId, userId, "Float", null, "Closing count doesn't match",
+            $"{who} closed the day at {BureauClock.LocalNow:HH:mm} with the count {string.Join(", ", parts)} against the books.");
+    }
+
+    /// <summary>F6: a cashier's trade at or over the bureau's large-transaction limit (it was only flagged on the receipt).</summary>
+    public async Task<bool> LargeTradeAsync(Guid companyId, Guid userId, Guid exchangeId, string code, string what)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null) return false;
+        return await TellManagerAsync(companyId, userId, "Exchange", exchangeId, $"Large exchange by {who}",
+            $"{who} recorded {code}: {what} at {BureauClock.LocalNow:HH:mm}. It is over the large-transaction limit (CBK record).");
+    }
+
     /// <summary>
     /// S1 (stress test, 19 Dec 2026): a cashier set USD 1300/1320 for 130/132 and a USD 50 buy paid
     /// out KES 65,000. A move of more than 10% from the current rate is refused to a cashier, and
@@ -97,6 +118,16 @@ public class ManagerAlerts
         return locked ? "The manager has locked today's rate. Ask the manager to change it." : null;
     }
 
+    /// <summary>The rate the bureau's day began on: the last one set before today, else today's first.</summary>
+    public async Task<(decimal Buy, decimal Sell)?> DayStartRateAsync(Guid companyId, Currency foreign)
+    {
+        var dayStart = BureauClock.TodayStartUtc;
+        var rates = _db.ExchangeRates.AsNoTracking().Where(x => x.CompanyId == companyId && x.ForeignCurrency == foreign && x.BuyRate > 0 && x.SellRate > 0);
+        var r = await rates.Where(x => x.EffectiveFrom < dayStart).OrderByDescending(x => x.EffectiveFrom).Select(x => new { x.BuyRate, x.SellRate }).FirstOrDefaultAsync()
+             ?? await rates.Where(x => x.EffectiveFrom >= dayStart).OrderBy(x => x.EffectiveFrom).Select(x => new { x.BuyRate, x.SellRate }).FirstOrDefaultAsync();
+        return r == null ? null : (r.BuyRate, r.SellRate);
+    }
+
     public async Task<(decimal Buy, decimal Sell)?> CurrentRateAsync(Guid companyId, Currency foreign)
     {
         var r = await _db.ExchangeRates.AsNoTracking()
@@ -116,9 +147,18 @@ public class ManagerAlerts
             return await TellManagerAsync(companyId, userId, "Rate", null, $"First {CurrencyInfo.Code(foreign)} rate set",
                 $"{who} set the first {CurrencyInfo.Code(foreign)} rate: {buy:0.####}/{sell:0.####} at {BureauClock.LocalNow:HH:mm}.");
         var move = MovePercent(b, buy, sell);
-        if (move <= RateAlertPercent) return false;
-        return await TellManagerAsync(companyId, userId, "Rate", null, $"{CurrencyInfo.Code(foreign)} rate moved {move:0.#}%",
-            $"{who} changed the {CurrencyInfo.Code(foreign)} rate from {b.Buy:0.####}/{b.Sell:0.####} to {buy:0.####}/{sell:0.####} ({move:0.#}% move) at {BureauClock.LocalNow:HH:mm}.");
+        if (move > RateAlertPercent)
+            return await TellManagerAsync(companyId, userId, "Rate", null, $"{CurrencyInfo.Code(foreign)} rate moved {move:0.#}%",
+                $"{who} changed the {CurrencyInfo.Code(foreign)} rate from {b.Buy:0.####}/{b.Sell:0.####} to {buy:0.####}/{sell:0.####} ({move:0.#}% move) at {BureauClock.LocalNow:HH:mm}.");
+
+        // F6 (M7): small steps add up. Three 1.9% steps moved the rate 5.8% with no alert. Compared
+        // with the rate the day began on, tell the manager once: on the step that crosses the line.
+        if (await DayStartRateAsync(companyId, foreign) is not { } start) return false;
+        var fromStart = MovePercent(start, buy, sell);
+        var beforeFromStart = MovePercent(start, b.Buy, b.Sell);
+        if (fromStart <= RateAlertPercent || beforeFromStart > RateAlertPercent) return false;
+        return await TellManagerAsync(companyId, userId, "Rate", null, $"{CurrencyInfo.Code(foreign)} rate moved {fromStart:0.#}% today",
+            $"{who} changed the {CurrencyInfo.Code(foreign)} rate to {buy:0.####}/{sell:0.####} at {BureauClock.LocalNow:HH:mm}: {fromStart:0.#}% from {start.Buy:0.####}/{start.Sell:0.####}, where the day began, in steps of {RateAlertPercent:0.#}% or less.");
     }
 
     /// <summary>After a cashier reversed a posting: tell the manager what and why.</summary>
@@ -166,6 +206,21 @@ public class ManagerAlerts
         if (who == null || offPercent <= RateAlertPercent) return false;
         return await TellManagerAsync(companyId, userId, "Rate", null, $"{who}: {what} {offPercent:0.#}% off today's rate",
             $"{who} {detail} at {BureauClock.LocalNow:HH:mm}: {offPercent:0.#}% away from today's rate.");
+    }
+
+    /// <summary>
+    /// Owner, 22 Dec 2026 (stress test decision 1): a cashier's posting left a client owing the bureau
+    /// (more), under their credit limit. Past the limit, <see cref="CreditLimitAsync"/> says so instead.
+    /// </summary>
+    public async Task<bool> CreditGivenAsync(Guid companyId, Guid userId, ClientCreditCheck check, string? what)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null) return false;
+        var owes = check.Unvalued.Count > 0
+            ? $"{string.Join(" and ", check.Unvalued)} (no rate set)"
+            : $"{CurrencyInfo.Code(check.Home)} {check.Owed:N2}";
+        return await TellManagerAsync(companyId, userId, "Credit", check.ClientId, $"{check.ClientName} now owes the bureau",
+            $"{who}'s {what ?? "posting"} at {BureauClock.LocalNow:HH:mm} left {check.ClientName} owing {owes} (limit {CurrencyInfo.Code(check.Home)} {check.Limit:N2}).");
     }
 
     /// <summary>

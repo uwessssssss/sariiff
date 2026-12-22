@@ -92,6 +92,8 @@ public partial class ExchangeService
         try
         {
             var float_ = await GetOrCreateFloatAsync(companyId);
+            if (await LockFloatForTodayAsync(companyId, float_) is { } closedNow)
+                return new ApiResponse<ExchangeFloatDto>(false, closedNow, null);
             var other = IsOtherCurrency(dto.Currency, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, dto.Currency) : null;
 
             var sourceBalance = await GetAccountBalanceAsync(companyId, dto.SourceType, dto.SourceAccountId);
@@ -200,6 +202,8 @@ public partial class ExchangeService
         try
         {
             var float_ = await GetOrCreateFloatAsync(companyId);
+            if (await LockFloatForTodayAsync(companyId, float_) is { } closedNow)
+                return new ApiResponse<ExchangeFloatDto>(false, closedNow, null);
             var other = IsOtherCurrency(dto.Currency, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, dto.Currency) : null;
 
             var balanceBefore = FloatBalance(float_, other, dto.Currency, baseCur);
@@ -299,6 +303,8 @@ public partial class ExchangeService
         try
         {
             var float_ = await GetOrCreateFloatAsync(companyId);
+            if (await LockFloatForTodayAsync(companyId, float_) is { } closedNow)
+                return new ApiResponse<ExchangeFloatDto>(false, closedNow, null);
 
             // Validate profit is available
             var availableProfit = dto.Currency == baseCur ? float_.KesProfit : float_.UsdProfit;

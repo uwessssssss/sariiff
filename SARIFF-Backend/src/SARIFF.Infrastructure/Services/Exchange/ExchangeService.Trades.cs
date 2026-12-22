@@ -63,6 +63,8 @@ public partial class ExchangeService
         try
         {
             var float_ = await GetOrCreateFloatAsync(companyId);
+            if (await LockFloatForTodayAsync(companyId, float_) is { } closedNow)
+                return new ApiResponse<ExchangeResponseDto>(false, closedNow, null);
 
             // The rate for THIS currency only. Each currency has its own active
             // rate; an unfiltered lookup could price a USD trade at the UGX rate.
@@ -465,6 +467,8 @@ public partial class ExchangeService
             }
 
             var float_ = await GetOrCreateFloatAsync(companyId);
+            if (await LockFloatForTodayAsync(companyId, float_) is { } closedNow)
+                return new ApiResponse<bool>(false, closedNow, false);
             var foreign = exchange.CurrencyGiven == baseCur ? exchange.CurrencyReceived : exchange.CurrencyGiven;
             var other = IsOtherCurrency(foreign, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, foreign) : null;
             bool bureauBought = exchange.CurrencyGiven != baseCur;
