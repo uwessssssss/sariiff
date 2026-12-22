@@ -9,7 +9,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/src/web" "$T/src/mob/types" "$T/src/mob/utils"
 cp "$WEB"/lib/{dates,moneyflow,useBaseCurrency,whatsapp,print,statement,exchangeProfit}.ts "$T/src/web/"
 cp -r "$WEB/lib/api" "$T/src/web/api"
-cp "$WEB/lib/superadmin-api.ts" "$T/src/web/"   # the API client is a folder (one file per area + index)
+cp "$WEB/lib/superadmin-api.ts" "$WEB/lib/superadmin-types.ts" "$T/src/web/"   # the super admin client and its types (L19 split)
 cp "$MOB/src/types/index.ts" "$T/src/mob/types/index.ts"
 cp "$MOB"/src/utils/{dates,moneyflow,amount}.ts "$T/src/mob/utils/"
 cat > "$T/tsconfig.json" <<'J'

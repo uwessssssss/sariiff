@@ -981,3 +981,18 @@ The first version could say Balanced over a wrong float, a funding with one side
   - PS3: back, Cancel, the message and the error.
   - PS4: no theme colour written by hand.
 - **Package advisory (22 Dec):** plist (CVE-2026-124078, CVE-2026-148718, published Nov–Dec 2026) started failing the dependency check. It comes in only through Expo's build tools (@expo/config-plugins → xcode → simple-plist), which edit the app's own iOS project files on the build machine; it isn't in the installed app. The fix exists only in plist 5.x, and simple-plist requires ^3.0.5. It is recorded as reviewed in advisories-reviewed.json, like tar and image-size. Revisit when Expo moves off simple-plist.
+
+### 22 Dec: dead web parts and very large files (audit L16 part, L19)
+- **L16 (part):** the 45 UI components under web/components/ui that no page reached (shadcn leftovers: button, dialog, sheet, sidebar…) are deleted. Nothing on screen changes; the app never used them.
+  - **Not done:** merging the 51 hand-built pop-ups and the 39 blue buttons. The buttons come in 29 different size and weight variants, and even the two shared ModalWrapper copies differ in width, so merging them changes how screens look. It waits for the owner's design call.
+  - **Not done:** the ~40 packages only those parts imported (Radix, cmdk, embla…) stay in package.json for now. Removing them needs a fresh lockfile, which this workspace can't fetch. Do it with `npm uninstall` on a machine with network.
+- **L19:** no source file is over 800 lines now. Every split is a pure move:
+  - AuthService.cs (1,027) → AuthService.cs plus AuthService.Sessions.cs (refresh, sign-out, devices, codes, tokens).
+  - ExchangeService.Trades.cs (816) → Trades plus ExchangeService.Corrections.cs (the two super-admin corrections).
+  - OfficeDashboardScreen.tsx (822) → the screen plus OfficeDashboardScreen.styles.ts.
+  - useReportsEffects.tsx (825) → the hook plus reportExport.tsx (the PDF/CSV export).
+  - superadmin-api.ts (808) → the calls plus superadmin-types.ts, re-exported so imports don't change.
+- **Tests:** screens unused-web, proven to fail on 48149bd:
+  - UW1: every file under components/ is reached from a page.
+  - UW2: no .ts, .tsx or .cs file over 800 lines in web, phone or backend.
+  - The existing report-export and dashboard screen tests cover the moved code.
