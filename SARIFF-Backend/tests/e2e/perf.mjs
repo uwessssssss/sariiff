@@ -101,6 +101,10 @@ async function pool(n, workers, fn) {
     ["Currencies in use (dashboard, every 60 s)", T, "/api/dashboard/currencies"],
     ["Client portal transactions (page 20)", CT, "/api/portal/transactions?page=20&pageSize=20"],
     ["Client picker search", T, "/api/client?page=1&pageSize=50&search=Okello"],
+    // 22 Dec 2026 (stress test F8): what a statement opens on now, and the trial balance.
+    ["Till statement, all time, newest 500 (the statement pop-up opens on it)", T, `/api/cash/statement/${UGX}?take=500`],
+    ["Client statement, newest 30 (the phone's client sheet)", T, `/api/client/${busyClient}/statement?currency=${UGX}&take=30`],
+    ["Trial balance (today, with every check)", T, "/api/report/trial-balance"],
   ];
   const SA = await login({ code: "SA-2026-001", phone: "+254700000000", password: "Test@123" });
   if (SA) endpoints.push(["Admin dashboard", SA, "/api/admin/dashboard/extended"], ["Admin bureaus", SA, "/api/admin/companies"], ["Admin analytics", SA, "/api/admin/analytics/overview"], ["Admin audit log", SA, "/api/admin/audit-logs?page=1&pageSize=50"]);
@@ -126,6 +130,21 @@ async function pool(n, workers, fn) {
     }
     else if (/statement|CSV|PDF/i.test(name)) check(`${name}: under 500 KB to download`, w.bytes >= 0 && w.bytes < 512000, `${kb(w.bytes)} on the wire (${w.enc}), ${kb(size)} of JSON`);
     else check(`${name}: response under 500 KB`, size < 512000, kb(size));
+  }
+
+  // ---------- the trial balance: where its time goes, and 20 managers opening it at once (F8)
+  {
+    const mark = readFileSync(LOG, "utf8").length;
+    await api("GET", "/api/report/trial-balance", T);
+    await sleep(300);
+    const parts = (readFileSync(LOG, "utf8").slice(mark).match(/Trial balance timing: [^\n]*/g) || []).pop();
+    console.log(`        ${parts || "Trial balance timing: (not in the log)"}`);
+    const t0 = performance.now();
+    const all = await Promise.all(Array.from({ length: 20 }, () => api("GET", "/api/report/trial-balance", T)));
+    const wall = performance.now() - t0;
+    console.log(`        20 trial balances at once: all back in ${wall.toFixed(0)} ms, slowest ${Math.max(...all.map((r) => r.ms)).toFixed(0)} ms`);
+    check("20 trial balances at once all answer", all.every((r) => r.status === 200), all.map((r) => r.status).join(","));
+    check("20 trial balances at once: all back within 10 s", wall < 10000, `${wall.toFixed(0)} ms`);
   }
 
   // ---------- writes stay fast with a big ledger

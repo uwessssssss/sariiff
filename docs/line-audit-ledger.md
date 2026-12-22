@@ -1027,3 +1027,15 @@ The first version could say Balanced over a wrong float, a funding with one side
   - StressDec22MediumTests: F4, F5, F6 ×3, decisions 1–2.
   - StressDec22RacePostgresTests: 16 trades keyed during the close all count on the sheet or are refused; opening, close and trades together (18 at once) never deadlock.
   - requirements.mjs: a cashier's expense delete is refused (403); the manager's still needs a reason.
+
+### 22 Dec: stress test, server findings (F8, F9)
+- **F8, statements:** a statement pop-up on the web asked for every line the account ever had (7.9 MB for a till at four years of data). Now:
+  - It asks for the newest 500 and says "Showing the newest 500 of N lines" with **Show all**. The totals, the opening and closing balance and the arithmetic check still cover the whole period. The money-in and money-out tiles say "Whole period" instead of counting the loaded lines.
+  - The PDF and print fetch every line first, so a printed statement is complete.
+  - The client statement endpoint takes `take` like the till, bank and wallet ones. The phone's client sheet asks for the 30 lines it shows.
+- **F8, trial balance:** it already sums postings in the database. The API log now says where its time goes ("Trial balance timing: balances … ms, fundings …, exchange legs …, home currency …"), and the performance run times it and 20 at once. The slow part is fixed next, from those numbers, not by guess.
+- **F9, memory:** the image (Dockerfile) and docker-compose set `DOTNET_GCHeapHardLimit=0x18000000` (a 384 MB heap) and `DOTNET_gcServer=0`. The stress test measured 333 MB, 125 calls a second, 0 errors. Either can be overridden in the host's environment.
+- **Tests:**
+  - statement-paging.test.js (SP1–SP4: newest 500, Show all, the PDF holds every line, the phone sheet asks for 30), failing on the app before (8e02636).
+  - StressDec22SpeedTests: a client statement's newest 2 lines with whole-period totals; the endpoint takes `take`.
+  - The performance run now starts the API under the memory cap and fails if it peaks over 512 MB. It also checks that the image and compose ship the cap.

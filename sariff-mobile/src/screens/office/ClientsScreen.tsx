@@ -19,6 +19,9 @@ import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '..
 
 type ViewMode = 'list' | 'detail' | 'create';
 
+/** The client sheet lists the newest lines only; ask for just those (stress test F8: not the whole history). */
+const CLIENT_SHEET_LINES = 30;
+
 export default function ClientsScreen() {
   const { base } = useBaseCurrency(); // statements open in the home currency
   const insets = useSafeAreaInsets();
@@ -128,7 +131,7 @@ export default function ClientsScreen() {
     setStmtCurrency(base);
     setStatement(null);
     try {
-      const res = await api.getClientStatement(client.id, undefined, undefined, base);
+      const res = await api.getClientStatement(client.id, undefined, undefined, base, CLIENT_SHEET_LINES);
       if (res.success && seq === stmtSeq.current) setStatement(res.data);
     } catch {}
   };
@@ -139,7 +142,7 @@ export default function ClientsScreen() {
     setStmtCurrency(cur);
     setStatement(null);
     try {
-      const res = await api.getClientStatement(selectedClient.id, undefined, undefined, cur);
+      const res = await api.getClientStatement(selectedClient.id, undefined, undefined, cur, CLIENT_SHEET_LINES);
       if (res.success && seq === stmtSeq.current) setStatement(res.data);
     } catch {}
   };
@@ -542,7 +545,7 @@ export default function ClientsScreen() {
                   </View>
                 )}
                 <Text style={styles.sectionTitle}>Transactions ({currencyCode(stmtCurrency)})</Text>
-                {(statement?.transactions || []).length > 0 ? statement.transactions.slice(0, 30).map((t: any, i: number) => (
+                {(statement?.transactions || []).length > 0 ? statement.transactions.slice(0, CLIENT_SHEET_LINES).map((t: any, i: number) => (
                   <TouchableOpacity key={i} style={styles.stmtRow} onPress={() => showTxnDetail(t)} onLongPress={() => t.transactionId && handleReverseTxn(t.transactionId)} activeOpacity={0.7}>
                     <View style={styles.stmtLeft}>
                       <Text style={styles.stmtDesc} numberOfLines={1}>{t.description}</Text>
