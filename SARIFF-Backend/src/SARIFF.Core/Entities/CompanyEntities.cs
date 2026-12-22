@@ -99,6 +99,10 @@ public class StaffMember : BaseEntity
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    // Stress test F2 (22 Dec 2026): this cashier's own wrong transaction PINs. They used to be
+    // counted on the bureau, so one cashier's guesses locked everyone, the manager included.
+    public int PinFailedAttempts { get; set; }
+    public DateTime? PinFailuresSince { get; set; }
 }
 
 /// <summary>

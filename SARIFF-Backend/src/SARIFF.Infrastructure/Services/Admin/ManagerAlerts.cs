@@ -196,6 +196,16 @@ public class ManagerAlerts
             $"{who} deleted expense {code} ({CurrencyInfo.Code(currency)} {amount:N2}) at {BureauClock.LocalNow:HH:mm}; the money went back to where it was paid from. Reason: {(string.IsNullOrWhiteSpace(reason) ? "none given" : reason.Trim())}");
     }
 
+    /// <summary>After a cashier used up their transaction-PIN tries (stress test F2). Only that cashier is locked.</summary>
+    public async Task<bool> PinLockedAsync(Guid companyId, Guid userId)
+    {
+        var who = await CashierNameAsync(companyId, userId);
+        if (who == null) return false;
+        var mins = (int)PinGate.FailureWindow.TotalMinutes;
+        return await TellManagerAsync(companyId, userId, "Pin", userId, $"{who} is locked out of the PIN",
+            $"{who} typed {PinGate.MaxFailures} wrong transaction PINs by {BureauClock.LocalNow:HH:mm}. Their money actions are locked for {mins} minutes; you and the other cashiers can keep working.");
+    }
+
     /// <summary>Keeps the alert for the manager's list, then pushes it to the manager's phones (the bureau's own login).</summary>
     private async Task<bool> TellManagerAsync(Guid companyId, Guid userId, string kind, Guid? entityId, string title, string body)
     {

@@ -996,3 +996,16 @@ The first version could say Balanced over a wrong float, a funding with one side
   - UW1: every file under components/ is reached from a page.
   - UW2: no .ts, .tsx or .cs file over 800 lines in web, phone or backend.
   - The existing report-export and dashboard screen tests cover the moved code.
+
+### 22 Dec: stress test, high findings (F1, F2)
+- **F1:** a cashier could date a posting or an expense 40 days back or 20 hours ahead; both saved with no alert, so a closed month's P&L and float sheet could change afterwards. Now (`EntryDate`):
+  - Nobody dates an entry after today (bureau time). The old 24-hour margin let tomorrow in.
+  - A cashier enters today only: "Cashiers enter today's money only. Ask the manager to enter one dated 10 Nov 2026."
+  - The manager may still back-date, as before.
+  - A closed day stays refused for everyone (DayLock). The stress test's 40-days-back case got through because that day had never been closed.
+  - Applies to postings and expenses. A cashier is a StaffMember of the bureau; the manager is the bureau's own login.
+- **F2:** wrong transaction PINs were counted on the bureau's row, so one cashier's six wrong PINs locked the other cashiers and the manager out of money for 15 minutes. Mombasa lost most of the stress run to it (916 refused checks). Now:
+  - Each cashier counts on their own row (`StaffMembers.PinFailedAttempts`, `PinFailuresSince`; migration `20261222120000_CashierPinCounts`). The manager keeps the bureau's counter.
+  - A correct PIN resets only that person's count. The try is still taken in one statement before the PIN is compared.
+  - When a cashier is locked, the manager gets an alert ("Grace Nakato is locked out of the PIN… you and the other cashiers can keep working").
+- **Tests:** StressDec22Tests (F1 ×3, F2 ×3), plus StressDec22PostgresTests: 20 parallel guesses by one cashier get exactly 5 tries, and the bureau's count stays 0. upgrade.sh expects 14 migrations.

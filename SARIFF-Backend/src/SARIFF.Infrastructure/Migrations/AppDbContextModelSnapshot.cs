@@ -2109,6 +2109,12 @@ namespace SARIFF.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int>("PinFailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PinFailuresSince")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
 

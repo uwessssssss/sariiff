@@ -62,11 +62,11 @@ public partial class TransactionService
             return new ApiResponse<TransactionResponseDto>(false,
                 "Both sides of a posting in one currency move the same amount. Choose the second currency, or leave the counter amount out.", null);
 
-        // Back-dating is normal book-keeping; a date in the future or before 2000 is a typo.
+        // Back-dating is the manager's book-keeping; a date after today or before 2000 is refused (F1).
+        if (await EntryDate.RefusalAsync(_context, companyId, userId, dto.TransactionDate) is { } badDate)
+            return new ApiResponse<TransactionResponseDto>(false, badDate, null);
         if (dto.TransactionDate is { } when)
         {
-            if (when > DateTime.UtcNow.AddDays(1))
-                return new ApiResponse<TransactionResponseDto>(false, "A transaction can't be dated in the future", null);
             if (when < new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc))
                 return new ApiResponse<TransactionResponseDto>(false, "That transaction date is too far in the past", null);
         }
