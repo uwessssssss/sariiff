@@ -65,6 +65,7 @@ suite(async () => {
       await withBrowser(async () => {
         const fresh = mount(StatementModal, { kind: "bank", accountId: "b1", title: "Stanbic", currency: UGX, currencies: [UGX], onClose: noop });
         for (let i = 0; i < 5; i++) { await tick(10); fresh.render(); }
+        expect(!/LINE-0001/.test(text(fresh.render())), "the screen holds every line, so this PDF proves nothing about lines off screen");
         const pdf = pressable(fresh.render(), /^PDF$/);
         expect(!!pdf, "PDF button not found");
         if (pdf) pdf.props.onClick();
