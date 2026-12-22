@@ -420,7 +420,7 @@ public class CashierTests
         Assert.Equal(1, await alerts.MarkReadAsync(w.Co.Id, page.Items[0].Id));
         Assert.Equal(1, await alerts.UnreadCountAsync(w.Co.Id));
         var other = await w.Db.OfficeAlerts.SingleAsync(a => a.Title == "other bureau");
-        Assert.Equal(0, await alerts.MarkReadAsync(w.Co.Id, other.Id));        // another bureau's alert: untouched
+        Assert.Equal(-1, await alerts.MarkReadAsync(w.Co.Id, other.Id));       // another bureau's alert: untouched, and "not found" (F18)
         Assert.Equal(1, await alerts.MarkReadAsync(w.Co.Id, null));            // all
         Assert.Equal(0, await alerts.UnreadCountAsync(w.Co.Id));
         Assert.Null((await w.Db.OfficeAlerts.SingleAsync(a => a.Title == "other bureau")).ReadAt);
