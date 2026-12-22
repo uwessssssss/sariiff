@@ -351,6 +351,15 @@ jobs:
           git fetch --depth=1 origin b72fbbe372fbfa1615ad7ded8d12503de9b04708
           mkdir -p "$RUNNER_TEMP/before18" && git archive FETCH_HEAD sariff-mobile | tar -x -C "$RUNNER_TEMP/before18"
           node SARIFF-Backend/tests/screens/pin-sheet-phone.test.js "$RUNNER_TEMP/before18/sariff-mobile/src" "$PWD/web" --expect-fail
+      - name: Screen tests, 22 Dec unused web parts (every one must pass)
+        if: success() || failure()
+        run: node SARIFF-Backend/tests/screens/unused-web.test.js "$PWD/web"
+      - name: Proof — those tests on the app as it was before (every one must fail)
+        if: success() || failure()
+        run: |
+          git fetch --depth=1 origin 48149bd59fdf3a7f70039460d6fe075f55a6f194
+          mkdir -p "$RUNNER_TEMP/before19" && git archive FETCH_HEAD web | tar -x -C "$RUNNER_TEMP/before19"
+          node SARIFF-Backend/tests/screens/unused-web.test.js "$RUNNER_TEMP/before19/web" "$PWD/web" --expect-fail
 
   mobile:
     runs-on: ubuntu-24.04
