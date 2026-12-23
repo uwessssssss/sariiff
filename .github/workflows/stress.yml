@@ -35,17 +35,17 @@ jobs:
       - name: API on a fresh database, under the production memory cap
         if: matrix.part != 'newyear'
         env: { API_ENV: "DOTNET_GCHeapHardLimit=0x18000000 DOTNET_gcServer=0" }
-        run: bash SARIFF-Backend/tests/ci-api.sh sariff_stress 18080 "$RUNNER_TEMP/api.log" | tail -5
+        run: bash SARIFF-Backend/tests/ci-api.sh sariff_stress 18080 "$RUNNER_TEMP/api.log" > "$RUNNER_TEMP/build.log" 2>&1 || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
       - name: API whose clock says 31 December 2026, 23:55 in Nairobi
         if: matrix.part == 'newyear'
         run: |
           sudo apt-get install -y -qq faketime >/dev/null
-          (cd SARIFF-Backend && dotnet build SARIFF.sln -c Release | tail -2)
+          (cd SARIFF-Backend && dotnet build SARIFF.sln -c Release > "$RUNNER_TEMP/b0.log" 2>&1)
           LIB=$(find /usr/lib -name libfaketimeMT.so.1 | head -1)
           SKEW=$(( $(date -u -d '2026-12-31 20:54:30' +%s) - $(date -u +%s) ))
           echo "SKEW_MS=$((SKEW * 1000))" >> "$GITHUB_ENV"
           export API_ENV="LD_PRELOAD=$LIB FAKETIME=+${SKEW}s FAKETIME_DONT_FAKE_MONOTONIC=1"
-          bash SARIFF-Backend/tests/ci-api.sh sariff_stress 18080 "$RUNNER_TEMP/api.log" | tail -5
+          bash SARIFF-Backend/tests/ci-api.sh sariff_stress 18080 "$RUNNER_TEMP/api.log" > "$RUNNER_TEMP/build.log" 2>&1 || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
       - name: ${{ matrix.part }}
         run: node SARIFF-Backend/tests/stress/${{ matrix.part }}.mjs http://127.0.0.1:18080 "$RUNNER_TEMP/api.log" sariff_stress "$RUNNER_TEMP/${{ matrix.part }}.json"
       - name: What the API logged as errors
