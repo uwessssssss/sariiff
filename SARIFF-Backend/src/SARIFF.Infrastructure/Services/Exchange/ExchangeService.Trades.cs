@@ -477,8 +477,9 @@ public partial class ExchangeService
             // at once both read "Completed" before either had the lock, then ran one after the
             // other: 17 of 20 trades were paid back twice.
             await _context.Entry(exchange).ReloadAsync();
-            if (exchange.Status != "Completed")
-                return new ApiResponse<bool>(false, $"Cannot void exchange with status '{exchange.Status}'", false);
+            var statusNow = _context.Entry(exchange).Property(e => e.Status).CurrentValue;
+            if (statusNow != "Completed")
+                return new ApiResponse<bool>(false, $"Cannot void exchange with status '{statusNow}'", false);
             var foreign = exchange.CurrencyGiven == baseCur ? exchange.CurrencyReceived : exchange.CurrencyGiven;
             var other = IsOtherCurrency(foreign, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, foreign) : null;
             bool bureauBought = exchange.CurrencyGiven != baseCur;

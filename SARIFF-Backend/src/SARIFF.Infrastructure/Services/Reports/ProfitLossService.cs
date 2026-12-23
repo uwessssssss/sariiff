@@ -54,7 +54,7 @@ public partial class ProfitLossService
             .Where(e => e.CompanyId == companyId && !e.IsDeleted
                         && (e.Status == "Completed" || e.Status == "Voided")
                         && e.TransactionDate >= fromUtc && e.TransactionDate < toUtc)
-            .Select(e => new Trade(e.Code, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived, e.AmountGiven, e.AmountReceived))
+            .Select(e => new Trade(e.Code, e.ExchangeType, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived, e.AmountGiven, e.AmountReceived))
             .ToListAsync();
 
         var voidMoves = await _db.FloatMovements.AsNoTracking()
@@ -81,7 +81,7 @@ public partial class ProfitLossService
             ? new List<Trade>()
             : await _db.ExchangeTransactions.AsNoTracking()
                 .Where(e => e.CompanyId == companyId && e.Status == "Voided" && voidCodes.Contains(e.Code))
-                .Select(e => new Trade(e.Code, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived, e.AmountGiven, e.AmountReceived))
+                .Select(e => new Trade(e.Code, e.ExchangeType, e.TransactionDate, e.Profit, e.ProfitCurrency, e.CurrencyGiven, e.CurrencyReceived, e.AmountGiven, e.AmountReceived))
                 .ToListAsync();
 
         // Operating profit per day (per month when the period is longer than 62 days).
@@ -316,7 +316,7 @@ public partial class ProfitLossService
 
     private static decimal Round(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
-    private sealed record Trade(string Code, DateTime Date, decimal Profit, Currency ProfitCurrency, Currency Given, Currency Received, decimal AmountGiven, decimal AmountReceived);
+    private sealed record Trade(string Code, ExchangeType Type, DateTime Date, decimal Profit, Currency ProfitCurrency, Currency Given, Currency Received, decimal AmountGiven, decimal AmountReceived);
 
     /// <summary>The bureau's own rates over time: mid (buy + sell) / 2 in force at a moment.</summary>
     private sealed class RateBook

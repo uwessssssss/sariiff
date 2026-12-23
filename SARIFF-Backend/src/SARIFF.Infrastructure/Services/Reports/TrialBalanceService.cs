@@ -357,7 +357,7 @@ public class TrialBalanceService
             problems.AddRange(fundings.Problems.Take(ListAtMost));
             if (fundings.Problems.Count > ListAtMost) problems.Add($"…and {fundings.Problems.Count - ListAtMost} more fundings like that.");
 
-            var trades = await ExchangeLegProblemsAsync(companyId);
+            var trades = await ExchangeLegProblemsAsync(companyId, home);
             Mark("exchange legs");
             checks.Add(new("Every exchange has both of its float legs", trades.Problems.Count == 0, trades.Summary));
             problems.AddRange(trades.Problems.Take(ListAtMost));
@@ -451,7 +451,7 @@ public class TrialBalanceService
     }
 
     // ---------------- TB5: each exchange against its float legs ----------------
-    private async Task<(List<string> Problems, string Summary)> ExchangeLegProblemsAsync(Guid companyId)
+    private async Task<(List<string> Problems, string Summary)> ExchangeLegProblemsAsync(Guid companyId, Currency home)
     {
         // What each exchange's float legs add up to, by the database, next to what they should be:
         // a completed cash exchange takes in what the client gave and pays out what they got; a
@@ -461,8 +461,10 @@ public class TrialBalanceService
         var exchanges = _db.ExchangeTransactions.AsNoTracking()
             .Where(e => e.CompanyId == companyId && !e.IsDeleted && (e.Status == "Completed" || e.Status == "Voided"));
         var count = await exchanges.CountAsync();
-        // S8 (23 Dec 2026): the float's movements are added up once, per trade and currency, and joined.
-        // Looked up trade by trade it was most of the 2.9 s this report took at four years of data.
+        // S8 (23 Dec 2026): the float's movements are added up once per trade, home money apart from the
+        // foreign currency (every trade has exactly one of each), and joined. Looked up trade by trade
+        // it was most of the 2.9 s this report took at four years of data. A foreign leg in another
+        // currency than the trade's counts as none, so the trade is listed.
         var legs = all.Where(m => m.Reference != null)
             .Select(m => new
             {
@@ -470,20 +472,28 @@ public class TrialBalanceService
                 m.Currency,
                 Delta = m.BalanceAfter - m.BalanceBefore
             })
-            .GroupBy(m => new { m.Code, m.Currency })
-            .Select(g => new { g.Key.Code, g.Key.Currency, Sum = g.Sum(m => m.Delta) });
+            .GroupBy(m => m.Code)
+            .Select(g => new
+            {
+                Code = g.Key,
+                Home = g.Sum(m => m.Currency == home ? (decimal?)m.Delta : 0m),
+                Foreign = g.Sum(m => m.Currency == home ? 0m : (decimal?)m.Delta),
+                From = g.Min(m => m.Currency == home ? null : (int?)m.Currency),
+                To = g.Max(m => m.Currency == home ? null : (int?)m.Currency),
+            });
         var off = await (
             from e in exchanges
-            join gl in legs on new { e.Code, Currency = e.CurrencyGiven } equals new { gl.Code, gl.Currency } into givens
-            from given in givens.DefaultIfEmpty()
-            join rl in legs on new { e.Code, Currency = e.CurrencyReceived } equals new { rl.Code, rl.Currency } into receiveds
-            from received in receiveds.DefaultIfEmpty()
+            join l in legs on e.Code equals l.Code into found
+            from l in found.DefaultIfEmpty()
+            let foreignCur = (int?)(e.CurrencyGiven == home ? e.CurrencyReceived : e.CurrencyGiven)
+            let homeSum = l.Home ?? 0m
+            let foreignSum = l.From == foreignCur && l.To == foreignCur ? (l.Foreign ?? 0m) : 0m
             select new
             {
                 e.Code, e.ExchangeType, e.Status, e.CurrencyGiven, e.AmountGiven, e.CurrencyReceived, e.AmountReceived,
                 Moves = e.Status == "Completed" && e.ExchangeType == ExchangeType.Cash,
-                Given = (decimal?)given.Sum ?? 0m,
-                Received = (decimal?)received.Sum ?? 0m,
+                Given = e.CurrencyGiven == home ? homeSum : foreignSum,
+                Received = e.CurrencyGiven == home ? foreignSum : homeSum,
             })
             .Select(x => new
             {

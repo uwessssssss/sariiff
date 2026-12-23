@@ -82,9 +82,11 @@ public partial class ProfitLossService
 
         // Only movements from the period's start on are loaded (everything ever was, audit M17):
         // balances at a day's end are today's less what came after; what came before is summed by
-        // the database where it's needed.
+        // the database where it's needed. Trades' own legs are left out (S8, 23 Dec 2026): a four-year
+        // report loaded 136,000 of them, and nothing below reads them one by one.
         var floatMoves = await _db.FloatMovements.AsNoTracking()
-            .Where(m => m.CompanyId == companyId && m.MovementDate >= fromUtc)
+            .Where(m => m.CompanyId == companyId && m.MovementDate >= fromUtc
+                        && m.MovementType != FloatMovementType.ExchangeIn && m.MovementType != FloatMovementType.ExchangeOut)
             .Select(m => new { m.Id, m.MovementDate, m.CreatedAt, m.MovementType, m.Currency, m.Reference, m.Rate, m.RelatedAccountId, m.TransactionId, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
         // Fundings bought with another currency and no rate on record: their posting's amount.
@@ -116,35 +118,30 @@ public partial class ProfitLossService
                 if (p != null) boughtWith[m.Id] = p.Amount;
             }
         }
-        // Trades that moved the float (cash exchanges, and client-account ones made before the
-        // 16 Dec 2026 fix); corrections are FIX- movements that took old ones back out.
-        var periodCodes = trades.Select(t => t.Code).Concat(voided.Select(t => t.Code))
-            .Concat(await _db.ExchangeTransactions.AsNoTracking()
-                .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.ExchangeType == ExchangeType.FromAccount
-                            && e.TransactionDate >= fromUtc && e.TransactionDate < toUtc)
-                .Select(e => e.Code).ToListAsync())
-            .Distinct().ToList();
-        // S8 (23 Dec 2026): nearly every one is among the movements already loaded; only the rest (a
-        // void of an older trade, a client-account exchange) are looked up. All 68,000 codes of a
-        // four-year P&L used to be sent back to the database.
-        var tradedCodes = floatMoves
-            .Where(m => m.Reference != null && m.MovementType is FloatMovementType.ExchangeIn or FloatMovementType.ExchangeOut)
-            .Select(m => m.Reference ?? "").ToHashSet();
-        foreach (var some in periodCodes.Where(c => !tradedCodes.Contains(c)).Chunk(5000).ToList())
-        {
-            var codes = some.ToList();
-            tradedCodes.UnionWith(await _db.FloatMovements.AsNoTracking()
-                .Where(m => m.CompanyId == companyId && m.Reference != null && codes.Contains(m.Reference)
-                            && (m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut))
-                .Select(m => m.Reference!).Distinct().ToListAsync());
-        }
-        var movedTrades = trades.Where(t => tradedCodes.Contains(t.Code)).ToList();
-        var movedVoids = voided.Where(t => tradedCodes.Contains(t.Code)).ToList();
+        // Trades that moved the float: cash exchanges, and client-account ones made before the 16 Dec
+        // 2026 fix (corrections are FIX- movements that took old ones back out). The database names only
+        // the exceptions: a cash trade with no leg in the float, a client-account one with a leg.
+        var tradeLegs = _db.FloatMovements.AsNoTracking().Where(m => m.CompanyId == companyId
+            && (m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut));
+        var concerned = _db.ExchangeTransactions.AsNoTracking().Where(e => e.CompanyId == companyId
+            && (e.Status == "Voided" || (e.TransactionDate >= fromUtc && e.TransactionDate < toUtc)));
+        var cashWithout = (await concerned.Where(e => e.ExchangeType == ExchangeType.Cash && !tradeLegs.Any(m => m.Reference == e.Code))
+            .Select(e => e.Code).ToListAsync()).ToHashSet();
+        var accountWith = (await concerned.Where(e => e.ExchangeType != ExchangeType.Cash && tradeLegs.Any(m => m.Reference == e.Code))
+            .Select(e => e.Code).ToListAsync()).ToHashSet();
+        bool MovedFloat(Trade t) => t.Type == ExchangeType.Cash ? !cashWithout.Contains(t.Code) : accountWith.Contains(t.Code);
+        var movedTrades = trades.Where(MovedFloat).ToList();
+        var movedVoids = voided.Where(MovedFloat).ToList();
+        // What moved in the float's home money from the period's start on, and after its end.
+        var homeMoves = _db.FloatMovements.AsNoTracking().Where(m => m.CompanyId == companyId && m.Currency == home);
+        var homeSince = new Dictionary<DateTime, decimal>();
+        foreach (var at in new[] { fromUtc, toUtc })
+            homeSince[at] = await homeMoves.Where(m => m.MovementDate >= at).SumAsync(m => m.BalanceAfter - m.BalanceBefore);
         // Float home money at a day's end: today's balance less every later movement.
         decimal FloatHome(DateTime utcEnd)
         {
             if (f == null || f.CreatedAt >= utcEnd) return 0m;
-            return f.KesBalance - floatMoves.Where(m => m.Currency == home && m.MovementDate >= utcEnd).Sum(m => m.Delta);
+            return f.KesBalance - homeSince[utcEnd];
         }
 
         // ---------------- accounts and clients ----------------
@@ -409,7 +406,7 @@ public partial class ProfitLossService
                 .Where(e => e.CompanyId == companyId && !e.IsDeleted && e.Status == "Completed" && e.ExchangeType == ExchangeType.FromAccount
                             && e.TransactionDate >= startUtc && e.TransactionDate < endUtc)
                 .Select(e => e.Code).ToListAsync();
-            var stillMoving = accountCodes.Count(c => tradedCodes.Contains(c) && !fixedCodes.Contains(c));
+            var stillMoving = accountCodes.Count(c => accountWith.Contains(c) && !fixedCodes.Contains(c));
             message = $"Net worth moved by {home} {moved:N2}, but the profit and loss, revaluation, opening balances and corrections explain {home} {explained:N2} (difference {home} {diff:N2}): money moved without a trade or posting that accounts for it.";
             if (stillMoving > 0)
                 message += $" {stillMoving} exchange{(stillMoving == 1 ? "" : "s")} against a client's account in this period still move{(stillMoving == 1 ? "s" : "")} the float (made before the 16 Dec fix): the super admin's correction takes {(stillMoving == 1 ? "it" : "them")} out.";

@@ -222,4 +222,42 @@ public class StressDec23PostgresTests : IClassFixture<PostgresDatabase>
         await using var check = _pg.NewContext();
         Assert.Equal(1, await check.ExchangeRates.CountAsync(r => r.CompanyId == s.Co && r.IsActive && r.ForeignCurrency == Currency.USD));
     }
+
+    [PostgresFact]
+    public async Task S8_The_trial_balance_still_catches_every_kind_of_wrong_float_leg()
+    {
+        var s = await BureauAsync();
+        var codes = new List<string>();
+        await using (var db = _pg.NewContext())
+        {
+            for (var i = 0; i < 6; i++) codes.Add((await Fx(db).CreateExchangeAsync(s.Co, s.User, Buy(100 + i))).Data!.Code);
+            var last = await db.ExchangeTransactions.SingleAsync(e => e.CompanyId == s.Co && e.Code == codes[5]);
+            Assert.True((await Fx(db).VoidExchangeAsync(s.Co, s.User, last.Id, "test")).Success);
+        }
+        async Task<(bool Ok, List<string> Problems)> Legs()
+        {
+            await using var db = _pg.NewContext();
+            var tb = (await new TrialBalanceService(db, new ProfitLossService(db)).GetAsync(s.Co)).Data!;
+            return (tb.Checks.Single(c => c.Name == "Every exchange has both of its float legs").Ok == true, tb.Problems.Where(p => p.StartsWith("Exchange EXC")).ToList());
+        }
+        var clean = await Legs();
+        Assert.True(clean.Ok, string.Join(" | ", clean.Problems));
+
+        await using (var db = _pg.NewContext())
+        {
+            var legs = await db.FloatMovements.Where(m => m.CompanyId == s.Co && m.Reference != null).ToListAsync();
+            FloatMovement Leg(int i, bool home) => legs.Single(m => m.Reference == codes[i] && (m.Currency == Currency.KES) == home);
+            Leg(0, true).BalanceAfter += 5m;                     // home leg five shillings out
+            Leg(1, false).BalanceAfter += 1m;                    // foreign leg a dollar out
+            db.FloatMovements.Remove(Leg(2, false));             // foreign leg missing
+            db.FloatMovements.RemoveRange(legs.Where(m => m.Reference == codes[3]));   // both missing
+            Leg(4, false).Currency = Currency.EUR;               // foreign leg in the wrong currency
+            db.FloatMovements.Remove(legs.First(m => m.Reference == "VOID-" + codes[5]));   // void only half undone
+            await db.SaveChangesAsync();
+        }
+        var bad = await Legs();
+        Assert.False(bad.Ok);
+        Assert.All(codes, c => Assert.Contains(bad.Problems, p => p.StartsWith($"Exchange {c}")));
+        Assert.Equal(6, bad.Problems.Count);
+    }
 }
