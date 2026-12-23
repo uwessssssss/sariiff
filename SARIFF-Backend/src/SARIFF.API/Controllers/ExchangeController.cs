@@ -278,7 +278,7 @@ public class ExchangeController : BaseApiController
         var result = await _exchangeService.VoidExchangeAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
         await PinOutcomeAsync(db, result.Success);
         if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ExchangeVoidedAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
-        return result.Success ? Ok(result) : BadRequest(result);
+        return result.Success ? Ok(result) : result.Message == "Exchange transaction not found" ? NotFound(result) : BadRequest(result);   // S11
     }
 
     // ==================== DAILY OPERATIONS ====================
@@ -358,6 +358,7 @@ public class ExchangeController : BaseApiController
     /// Get profit report for a date range
     /// </summary>
     [HttpGet("reports/profit")]
+    [SARIFF.API.Middleware.HeavyReport]
     [Authorize(Policy = "ManagerOnly")]   // M6: the bureau's profit is the manager's, like the P&L
     public async Task<IActionResult> GetProfitReport([FromQuery] DateTime from, [FromQuery] DateTime to)
     {
@@ -370,6 +371,7 @@ public class ExchangeController : BaseApiController
     /// Get large transactions report (for compliance)
     /// </summary>
     [HttpGet("reports/large-transactions")]
+    [SARIFF.API.Middleware.HeavyReport]
     public async Task<IActionResult> GetLargeTransactions(
         [FromQuery] DateTime from,
         [FromQuery] DateTime to,

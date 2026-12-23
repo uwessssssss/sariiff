@@ -161,28 +161,46 @@ RETURNING ""Value"";";
         return $"{prefix}{nextSequence:D6}";
     }
 
-    /// <summary>
-    /// The counter fell behind the codes in use (restored data, a hand-made posting): the next
-    /// postings hit the unique code and failed one by one until it caught up (stress test F13).
-    /// Moves this year's counter up to the highest code in use, so the next try gets a free one.
-    /// </summary>
-    public static async Task ResyncTransactionCounterAsync(AppDbContext context, Guid companyId)
+    /// <summary>A unique-index clash on a code (PostgreSQL 23505 on a …Code index).</summary>
+    public static bool IsDuplicateCode(Exception ex)
     {
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is PostgresException pg && pg.SqlState == "23505")
+                return (pg.ConstraintName ?? "").Contains("Code", StringComparison.OrdinalIgnoreCase);
+        return false;
+    }
+
+    /// <summary>
+    /// A counter fell behind the codes in use (restored data, a hand-made entry): the next entries
+    /// hit the unique code and failed one by one until it caught up (stress test F13; S5, 23 Dec
+    /// 2026: only postings healed, trades and expenses did not). Moves this year's posting, trade
+    /// and expense counters up to the highest code in use, so the next try gets a free one. The
+    /// other series (clients, banks, wallets, invoices) look the highest code up every time.
+    /// True when this was the problem and the counters were moved.
+    /// </summary>
+    public static async Task<bool> HealAsync(AppDbContext context, Guid companyId, Exception ex)
+    {
+        if (!IsDuplicateCode(ex)) return false;
         var connectionString = context.Database.IsNpgsql() ? context.Database.GetConnectionString() : null;
-        if (string.IsNullOrEmpty(connectionString)) return;
-        var prefix = $"TXN-{BureauClock.TodayLocal.Year}-";
-        var maxCode = await context.Transactions.IgnoreQueryFilters().AsNoTracking()
-            .Where(t => t.CompanyId == companyId && t.Code.StartsWith(prefix))
-            .Select(t => t.Code)
-            .OrderByDescending(c => c!.Length).ThenByDescending(c => c)
-            .FirstOrDefaultAsync();
-        if (maxCode == null || !long.TryParse(maxCode.Substring(prefix.Length), out var max)) return;
+        if (string.IsNullOrEmpty(connectionString)) return false;
         await using var connection = new NpgsqlConnection(CounterConnectionString(connectionString));
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(@"UPDATE ""CodeCounters"" SET ""Value"" = GREATEST(""Value"", @max), ""UpdatedAt"" = now() WHERE ""Scope"" = @scope", connection);
-        command.Parameters.AddWithValue("scope", $"{companyId}_{prefix}");
-        command.Parameters.AddWithValue("max", max);
-        await command.ExecuteNonQueryAsync();
+        var year = BureauClock.TodayLocal.Year;
+        foreach (var (table, series) in new[] { ("Transactions", "TXN"), ("ExchangeTransactions", "EXC"), ("Expenses", "EXP") })
+        {
+            var prefix = $"{series}-{year}-";
+            await using var command = new NpgsqlCommand($@"
+UPDATE ""CodeCounters"" c SET ""Value"" = GREATEST(c.""Value"", m.top), ""UpdatedAt"" = now()
+FROM (SELECT MAX(CAST(SUBSTRING(""Code"" FROM @start) AS bigint)) AS top FROM ""{table}""
+      WHERE ""CompanyId"" = @company AND ""Code"" ~ @pattern) m
+WHERE c.""Scope"" = @scope AND m.top IS NOT NULL", connection);
+            command.Parameters.AddWithValue("start", prefix.Length + 1);
+            command.Parameters.AddWithValue("company", companyId);
+            command.Parameters.AddWithValue("pattern", $"^{prefix}[0-9]{{1,9}}$");
+            command.Parameters.AddWithValue("scope", $"{companyId}_{prefix}");
+            await command.ExecuteNonQueryAsync();
+        }
+        return true;
     }
 
     /// <summary>

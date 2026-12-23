@@ -255,6 +255,7 @@ public partial class TransactionService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (await CodeGenerator.HealAsync(_context, companyId, ex)) return new ApiResponse<bool>(false, ConflictRetry.Message, false);   // S5
             await _systemLog.LogErrorAsync("TransactionService", $"Failed to reverse transaction: {ex.Message}", ex.StackTrace, companyId, userId);
             return new ApiResponse<bool>(false, "Failed to reverse transaction. Please try again.", false);
         }

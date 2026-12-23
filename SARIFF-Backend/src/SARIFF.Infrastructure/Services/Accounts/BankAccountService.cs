@@ -42,6 +42,7 @@ public class BankAccountService : IBankAccountService
         if (validationError != null)
             return new ApiResponse<BankAccountResponseDto>(false, validationError, null);
 
+        await using var onlyOne = await OnlyOne.AtATimeAsync(_context, companyId, $"bank:{dto.AccountNumber}");
         if (await _context.BankAccounts.AnyAsync(b => b.CompanyId == companyId && b.AccountNumber == dto.AccountNumber && !b.IsDeleted))
             return new ApiResponse<BankAccountResponseDto>(false, "Account number already exists", null);
 
@@ -67,6 +68,7 @@ public class BankAccountService : IBankAccountService
             {
                 _context.BankAccounts.Add(account);
                 await _context.SaveChangesAsync();
+                if (onlyOne != null) await onlyOne.CommitAsync();
                 return new ApiResponse<BankAccountResponseDto>(true, "Bank account created", await MapToResponseAsync(companyId, account));
             }
             catch (DbUpdateException) when (attempt < maxRetries - 1)
@@ -150,7 +152,12 @@ public class BankAccountService : IBankAccountService
 
         account.IsDeleted = true;
         account.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException)
+        {
+            _context.ChangeTracker.Clear();
+            return new ApiResponse<bool>(false, "Money moved on this account at the same moment, so it was not deleted.", false);
+        }
         return new ApiResponse<bool>(true, "Bank account deleted", true);
     }
 

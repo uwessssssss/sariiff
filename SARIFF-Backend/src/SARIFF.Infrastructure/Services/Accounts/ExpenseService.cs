@@ -126,7 +126,21 @@ public class ExpenseService : IExpenseService
     /// <summary>
     /// FIXED: Create expense with proper transaction tracking
     /// </summary>
-    public async Task<ApiResponse<ExpenseResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateExpenseDto dto)
+    /// <summary>Two expenses paid from one till at the same moment both save: the paying account is
+    /// locked, and a clash is tried again, as for postings (S3, 23 Dec 2026: 22 of 24 were refused).</summary>
+    public Task<ApiResponse<ExpenseResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateExpenseDto dto)
+        => ConflictRetry.RunAsync(_context, () => CreateOnceAsync(companyId, userId, dto));
+
+    /// <summary>The paying account's row, for the rest of the transaction (a till is found by its currency).</summary>
+    private async Task LockPayingAccountAsync(Guid companyId, AccountType type, Guid accountId, Currency currency)
+    {
+        if (type == AccountType.Cash)
+            accountId = await _context.CashAccounts.AsNoTracking()
+                .Where(c => c.CompanyId == companyId && c.Currency == currency && !c.IsDeleted).Select(c => c.Id).FirstOrDefaultAsync();
+        await BalanceLock.LockAsync(_context, (type, accountId));
+    }
+
+    private async Task<ApiResponse<ExpenseResponseDto>> CreateOnceAsync(Guid companyId, Guid userId, CreateExpenseDto dto)
     {
         if (await DayLock.RefusalAsync(_context, companyId, dto.ExpenseDate) is { } dayClosed) return new ApiResponse<ExpenseResponseDto>(false, dayClosed, null);
         // Input validation
@@ -152,6 +166,7 @@ public class ExpenseService : IExpenseService
         
         try
         {
+            await LockPayingAccountAsync(companyId, dto.PaymentAccountType, dto.PaymentAccountId, dto.Currency);
             var code = await CodeGenerator.GenerateExpenseCodeAsync(_context, companyId);
             var expenseDate = DateTime.SpecifyKind(dto.ExpenseDate, DateTimeKind.Utc);
 
@@ -306,6 +321,8 @@ public class ExpenseService : IExpenseService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (ex is DbUpdateConcurrencyException || await CodeGenerator.HealAsync(_context, companyId, ex))
+                return new ApiResponse<ExpenseResponseDto>(false, ConflictRetry.Message, null);
             await _systemLog.LogExpenseErrorAsync(companyId, $"Failed to create expense: {ex.Message}", userId);
             return new ApiResponse<ExpenseResponseDto>(false, "Failed to create expense. Please try again.", null);
         }
@@ -456,7 +473,10 @@ public class ExpenseService : IExpenseService
     /// FIXED: Delete expense using proper accounting reversal
     /// Creates a reversal transaction instead of just restoring balance
     /// </summary>
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, string? reason = null)
+    public Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid id, Guid userId, string? reason = null)
+        => ConflictRetry.RunAsync(_context, () => DeleteOnceAsync(companyId, id, userId, reason));
+
+    private async Task<ApiResponse<bool>> DeleteOnceAsync(Guid companyId, Guid id, Guid userId, string? reason)
     {
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
         
@@ -466,6 +486,12 @@ public class ExpenseService : IExpenseService
                 .FirstOrDefaultAsync(e => e.Id == id && e.CompanyId == companyId && !e.IsDeleted);
 
             if (expense == null)
+                return new ApiResponse<bool>(false, "Expense not found", false);
+
+            // The account first, then the expense again: a second delete that waited here must see the first.
+            await LockPayingAccountAsync(companyId, expense.PaymentAccountType, expense.PaymentAccountId, expense.Currency);
+            await _context.Entry(expense).ReloadAsync();
+            if (expense.IsDeleted)
                 return new ApiResponse<bool>(false, "Expense not found", false);
 
             // Get current balance of payment account
@@ -589,6 +615,8 @@ public class ExpenseService : IExpenseService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (ex is DbUpdateConcurrencyException || await CodeGenerator.HealAsync(_context, companyId, ex))
+                return new ApiResponse<bool>(false, ConflictRetry.Message, false);
             await _systemLog.LogExpenseErrorAsync(companyId, $"Failed to delete expense: {ex.Message}", userId);
             return new ApiResponse<bool>(false, "Failed to delete expense. Please try again.", false);
         }

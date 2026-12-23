@@ -1051,3 +1051,23 @@ The first version could say Balanced over a wrong float, a funding with one side
 - **F17:** the PIN switch says on or off (`?enabled=true|false`), so a double press can't flip it back. Setting a PIN already switched it on; the test checks that too. Without `enabled` it still flips, for an older screen.
 - **F18:** a balance alert that doesn't exist answers 404 on toggle and delete; marking a manager alert read that isn't the bureau's answers 404.
 - **Tests:** StressDec22LowTests (F10, F11 ×2, F12, F14, F15, F16, F17, F18).
+
+### 23 Dec: stress test of main 452dbc2 (findings only, nothing fixed here)
+- New suite `SARIFF-Backend/tests/stress` with its own workflow ("Stress test": runs when those scripts change, or by hand). Five parts: a 30-day month in three bureaus against an independent ledger; the 22 Dec findings again plus new attacks and races; roles, isolation and hostile input over all 215 routes; 45 sessions then four years of data under the memory cap; New Year's Eve with the API's clock faked through midnight. It reports findings and does not fail the build.
+- Open findings, worst first:
+  - **S1 (critical, a regression from F3 in #27):** a void reads the trade's status before it waits for the float lock, so two voids at once both go through (17 of 20 tries).
+  - **S2 (high):** the web and phone send a two-currency amount unrounded (`convertAmount`), and the server refuses it.
+  - **S3:** two expenses from one till at once: one fails (no lock, no retry).
+  - **S4:** a void of an earlier day's trade leaves that day's float sheet not adding up (`TransfersOf` drops every `VOID-` move).
+  - **S5:** trade and expense codes don't heal when their counter falls behind (F13 covered postings only).
+  - **S6, S7:** UGX rule gaps (old cap still run on trades, float purchase, wallet opening, calculator, invoice totals), and balances with old cents can't be emptied.
+  - **S8–S11 (low):** heavy four-year reports 20 at once run out of memory; cost lost when a buy is voided after its stock was sold; same-phone clients and several active rates under simultaneous requests; two 400s that should be 404, and a 50,000-character device token stored.
+
+### 23 Dec: S1 to S11 fixed (same branch, PR #30)
+- **S1** a void reads the trade again once it holds the float lock. **S3** expenses lock the paying account and retry; a double delete refunds once. **S5** trade, expense and posting codes heal when a counter falls behind. **S10** the same client, bank, wallet or rate sent at once exists once (`OnlyOne`, no migration). Tests: `StressDec23PostgresTests`.
+- **S2** web and phone round a converted amount to the currency's decimals (`two-currency-amount.test.js`, which fails on 452dbc2).
+- **S4** a void of an earlier day's trade shows on that day's float sheet. **S6** the UGX rule and cap also cover trades, float purchases, wallet opening, calculator and invoice totals. **S7** old cents may be paid out only when that empties the account. **S9** what stays after a voided buy keeps the average cost if the buy's own cost would put it more than 25% off.
+- **S8** the database matches trades to their float legs in one pass; the P&L no longer loads trades' legs; statements load only the lines asked for; three heavy reports run at a time, the rest wait up to 50 s, then get a 503. `S8_The_trial_balance_still_catches_every_kind_of_wrong_float_leg` tampers with six trades six ways and expects all six listed.
+- **S11** 404 for a missing reversal or void; device tokens have a length limit.
+- Stress run 51378707500 on e7318b8: month 25 hold, attack 48, walls 18, New Year 11, load 10; one finding left. Four years of data: trial balance 2.9 s → 1.0 s, nothing fails with 20 at once, memory peak 580 MB.
+- **Still open (S8, low):** 20 at once of the four-year trial balance took 10.4 s, and of a till statement with every line (34 MB each) 11.1 s, against the suite's 10 s mark. Month-end snapshots would fix the first; not built.

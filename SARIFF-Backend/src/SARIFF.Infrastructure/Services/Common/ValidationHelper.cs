@@ -117,6 +117,14 @@ public static partial class ValidationHelper
     }
 
     /// <summary>
+    /// An amount refused only for its cents, in a currency kept in whole units (UGX 10,000.37):
+    /// the kind of balance left over from before that rule.
+    /// </summary>
+    public static bool OldCents(decimal amount, Currency currency) =>
+        CurrencyInfo.Decimals(currency) == 0 && amount > 0 && amount <= CurrencyInfo.MaxAmount(currency)
+        && decimal.Round(amount, 0) != amount && decimal.Round(amount, 2) == amount;
+
+    /// <summary>
     /// A monetary amount in a known currency: positive, within that currency's limit, and kept to
     /// its decimals (UGX whole shillings: 10,000.37 is refused, not rounded). Stress test F11, F12.
     /// </summary>

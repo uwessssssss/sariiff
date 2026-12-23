@@ -1,6 +1,6 @@
 "use client";
 
-import { AccountType, Currency, currencyCode } from "@/lib/api";
+import { AccountType, Currency, currencyCode, currencyDecimals } from "@/lib/api";
 
 export interface TransactionFormProps {
   onClose: () => void;
@@ -28,9 +28,12 @@ export interface AccountOption {
 // ============================================================
 export function convertAmount(amount: number, from: number, to: number, rate: number, base: number): number {
   if (from === to) return amount;
-  if (to === base) return amount * rate; // foreign → home
-  if (from === base) return amount / rate; // home → foreign
-  return amount * rate; // foreign → foreign
+  // home → foreign divides; foreign → home and foreign → foreign multiply
+  const exact = from === base ? amount / rate : amount * rate;
+  // Rounded to the decimals the money is kept in (UGX none, others 2). It was sent as worked out,
+  // USD 33.33 = UGX 119,424.72299999998, and the server refused it (stress test 23 Dec 2026, S2).
+  const places = 10 ** currencyDecimals(to);
+  return Math.round(exact * places * (1 + Number.EPSILON)) / places;
 }
 export function rateLabel(base: number, from?: number, to?: number): string {
   if (from === undefined || to === undefined) return "rate";

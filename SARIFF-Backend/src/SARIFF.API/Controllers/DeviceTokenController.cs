@@ -24,6 +24,9 @@ public class DeviceTokenController : BaseApiController
     {
         var userId = UserId;
         if (!userId.HasValue) return Unauthorized();
+        // S11: a 50,000-character "token" was stored. Real ones are under 300.
+        if (string.IsNullOrWhiteSpace(dto.Token) || dto.Token.Length > 1000 || dto.Platform?.Length > 50 || dto.DeviceName?.Length > 200)
+            return BadRequest(new ApiResponse<object>(false, "That isn't a notification token from this app", null));
 
         // Upsert: update if token exists, create if not
         var existing = await _context.DeviceTokens

@@ -18,21 +18,18 @@ public partial class TransactionService
     public Task<ApiResponse<TransactionResponseDto>> CreateAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false)
         => ConflictRetry.RunAsync(_context, () => CreateAsyncOnceAsync(companyId, userId, dto, ledgerAccounts, mayExceedCreditLimit));   // S7: retried on a clash
 
-    /// <summary>A unique-index clash on the transaction's code (PostgreSQL 23505 on Transactions' Code index).</summary>
-    private static bool IsDuplicateCode(Exception ex)
-    {
-        for (var e = ex; e != null; e = e.InnerException)
-            if (e is Npgsql.PostgresException pg && pg.SqlState == "23505")
-                return (pg.ConstraintName ?? "").Contains("Code", StringComparison.OrdinalIgnoreCase);
-        return false;
-    }
+    private static bool HoldsMoney(AccountType t) => t is AccountType.Cash or AccountType.Bank or AccountType.Mpesa or AccountType.Client;
 
     private async Task<ApiResponse<TransactionResponseDto>> CreateAsyncOnceAsync(Guid companyId, Guid userId, CreateTransactionDto dto, bool ledgerAccounts = false, bool mayExceedCreditLimit = false)
     {
         if (await DayLock.RefusalAsync(_context, companyId, dto.TransactionDate) is { } dayClosed) return new ApiResponse<TransactionResponseDto>(false, dayClosed, null);
         // Input validation
         var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, dto.Currency, "Transaction amount");
-        if (!amountCheck.IsValid)
+        // S7 (23 Dec 2026): a balance that got cents before UGX was kept in whole shillings could never be
+        // paid out in full or closed. Cents are let through only when they empty an account (checked
+        // below, once the balances are read).
+        var onlyToEmpty = !amountCheck.IsValid && !dto.CounterAmount.HasValue && ValidationHelper.OldCents(dto.Amount, dto.Currency);
+        if (!amountCheck.IsValid && !onlyToEmpty)
             return new ApiResponse<TransactionResponseDto>(false, amountCheck.Error!, null);
         
         if (dto.CounterAmount.HasValue)
@@ -177,6 +174,11 @@ public partial class TransactionService
                 counterAmount,
                 destTransactionType
             );
+
+            if (onlyToEmpty
+                && !(HoldsMoney(dto.SourceAccountType) && sourceBalance.Value != 0 && newSourceBalance == 0)
+                && !(HoldsMoney(dto.DestAccountType) && destBalance.Value != 0 && newDestBalance == 0))
+                return new ApiResponse<TransactionResponseDto>(false, amountCheck.Error!, null);
 
             // ==================== NEGATIVE BALANCE GUARD ====================
             // Asset accounts (Cash, Bank, Mpesa) must NOT go negative.
@@ -366,11 +368,8 @@ public partial class TransactionService
             }
             // F13: the code was taken (the counter fell behind). Nothing was saved: bring the counter
             // up to the codes in use and let ConflictRetry try once more with a fresh code.
-            if (dbTransaction != null && IsDuplicateCode(ex))
-            {
-                await CodeGenerator.ResyncTransactionCounterAsync(_context, companyId);
+            if (dbTransaction != null && await CodeGenerator.HealAsync(_context, companyId, ex))
                 return new ApiResponse<TransactionResponseDto>(false, ConflictRetry.Message, null);
-            }
             await _systemLog.LogErrorAsync("TransactionService", $"Failed to create transaction: {ex.Message}", ex.StackTrace, companyId, userId);
             return new ApiResponse<TransactionResponseDto>(false, "Failed to create transaction. Please try again.", null);
         }

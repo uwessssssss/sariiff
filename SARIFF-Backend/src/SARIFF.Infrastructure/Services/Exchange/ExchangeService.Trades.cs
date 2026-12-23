@@ -28,9 +28,12 @@ public partial class ExchangeService
 
         var baseCur = await _context.BaseCurrencyAsync(companyId);
         // Input validation
-        var amountCheck = ValidationHelper.ValidateAmount(dto.Amount, "Exchange amount");
-        if (!amountCheck.IsValid)
-            return new ApiResponse<ExchangeResponseDto>(false, amountCheck.Error!, null);
+        // What the customer hands over, in its own currency's decimals and limit (F11, F12; S6: the old
+        // limit for every currency still ran here, so UGX sales stopped at 999,999,999.99).
+        var givenCheck = ValidationHelper.ValidateAmount(dto.Amount,
+            dto.Direction == ExchangeDirection.ForeignToKes ? dto.ForeignCurrency ?? Currency.USD : baseCur, "Exchange amount");
+        if (!givenCheck.IsValid)
+            return new ApiResponse<ExchangeResponseDto>(false, givenCheck.Error!, null);
 
         if (!string.IsNullOrEmpty(dto.ClientName))
         {
@@ -121,10 +124,6 @@ public partial class ExchangeService
             Currency currencyGiven = bureauBuys ? foreign : baseCur;
             Currency currencyReceived = bureauBuys ? baseCur : foreign;
             decimal exchangeRate = bureauBuys ? rate.BuyRate : rate.SellRate;
-            // what the customer hands over, in its own currency's decimals and limit (F11, F12)
-            var givenCheck = ValidationHelper.ValidateAmount(dto.Amount, currencyGiven, "Exchange amount");
-            if (!givenCheck.IsValid)
-                return new ApiResponse<ExchangeResponseDto>(false, givenCheck.Error!, null);
 
             // A negotiated rate (large clients). It used to be accepted by the API and
             // silently ignored, so the client's receipt showed one rate and the ledger
@@ -325,6 +324,7 @@ public partial class ExchangeService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (await CodeGenerator.HealAsync(_context, companyId, ex)) return new ApiResponse<ExchangeResponseDto>(false, ConflictRetry.Message, null);   // S5: tried again with a free code
             await _systemLog.LogErrorAsync("ExchangeService", $"Exchange failed: {ex.Message}",
                 ex.StackTrace, companyId, userId);
             return new ApiResponse<ExchangeResponseDto>(false, "Exchange failed. Please try again.", null);
@@ -473,6 +473,13 @@ public partial class ExchangeService
             var float_ = await GetOrCreateFloatAsync(companyId);
             if (await LockFloatForTodayAsync(companyId, float_) is { } closedNow)
                 return new ApiResponse<bool>(false, closedNow, false);
+            // S1 (stress test 23 Dec 2026): read the trade again now that the float is ours. Two voids
+            // at once both read "Completed" before either had the lock, then ran one after the
+            // other: 17 of 20 trades were paid back twice.
+            await _context.Entry(exchange).ReloadAsync();
+            var statusNow = _context.Entry(exchange).Property(e => e.Status).CurrentValue;
+            if (statusNow != "Completed")
+                return new ApiResponse<bool>(false, $"Cannot void exchange with status '{statusNow}'", false);
             var foreign = exchange.CurrencyGiven == baseCur ? exchange.CurrencyReceived : exchange.CurrencyGiven;
             var other = IsOtherCurrency(foreign, baseCur) ? await GetOrCreateOtherFloatAsync(companyId, foreign) : null;
             bool bureauBought = exchange.CurrencyGiven != baseCur;
@@ -614,6 +621,7 @@ public partial class ExchangeService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (await CodeGenerator.HealAsync(_context, companyId, ex)) return new ApiResponse<bool>(false, ConflictRetry.Message, false);   // S5: tried again with a free code
             await _systemLog.LogErrorAsync("ExchangeService", $"Failed to void exchange: {ex.Message}",
                 ex.StackTrace, companyId, userId);
             return new ApiResponse<bool>(false, "Failed to void exchange. Please try again.", false);

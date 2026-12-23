@@ -41,6 +41,7 @@ public class ExchangeRateService : IExchangeRateService
         if (foreign == baseCur)
             return new ApiResponse<ExchangeRateResponseDto>(false, $"{baseCur} is your base currency — pick the foreign currency to quote", null);
 
+        await using var onlyOne = await OnlyOne.AtATimeAsync(_context, companyId, $"rate:{foreign}");   // S10: one active rate, however many arrive at once
         var activeRates = await _context.ExchangeRates
             .Where(r => r.CompanyId == companyId && r.IsActive && r.ForeignCurrency == foreign).ToListAsync();
         foreach (var old in activeRates)   // every active one, not just the first found
@@ -62,6 +63,7 @@ public class ExchangeRateService : IExchangeRateService
 
         _context.ExchangeRates.Add(newRate);
         await _context.SaveChangesAsync();
+        if (onlyOne != null) await onlyOne.CommitAsync();
 
         return new ApiResponse<ExchangeRateResponseDto>(true, "Exchange rate set", MapToResponse(newRate));
     }
@@ -128,7 +130,7 @@ public class ExchangeRateService : IExchangeRateService
         }
 
         return new ApiResponse<CurrencyConvertResultDto>(true, "Success", 
-            new CurrencyConvertResultDto(dto.Amount, dto.From, converted, dto.To, usedRate));
+            new CurrencyConvertResultDto(dto.Amount, dto.From, CurrencyInfo.Round(converted, dto.To), dto.To, usedRate));
     }
 
     private static ExchangeRateResponseDto MapToResponse(ExchangeRate r) => new(

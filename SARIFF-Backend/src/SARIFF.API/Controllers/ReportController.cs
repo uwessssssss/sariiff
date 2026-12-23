@@ -30,6 +30,7 @@ public class ReportController : BaseApiController
     /// credits), the home-currency total, and checks on today's books. Managers only, like the P&amp;L.
     /// </summary>
     [HttpGet("trial-balance")]
+    [SARIFF.API.Middleware.HeavyReport]
     [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> GetTrialBalance([FromQuery] DateTime? asOf = null)
     {
@@ -44,6 +45,7 @@ public class ReportController : BaseApiController
     /// date. Managers only (owner, 16 Dec 2026): what the bureau earns is not for cashiers.
     /// </summary>
     [HttpGet("profit-loss")]
+    [SARIFF.API.Middleware.HeavyReport]
     [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> GetProfitLoss([FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
     {
