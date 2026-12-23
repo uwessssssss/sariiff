@@ -1051,3 +1051,14 @@ The first version could say Balanced over a wrong float, a funding with one side
 - **F17:** the PIN switch says on or off (`?enabled=true|false`), so a double press can't flip it back. Setting a PIN already switched it on; the test checks that too. Without `enabled` it still flips, for an older screen.
 - **F18:** a balance alert that doesn't exist answers 404 on toggle and delete; marking a manager alert read that isn't the bureau's answers 404.
 - **Tests:** StressDec22LowTests (F10, F11 ×2, F12, F14, F15, F16, F17, F18).
+
+### 23 Dec: stress test of main 452dbc2 (findings only, nothing fixed here)
+- New suite `SARIFF-Backend/tests/stress` with its own workflow ("Stress test": runs when those scripts change, or by hand). Five parts: a 30-day month in three bureaus against an independent ledger; the 22 Dec findings again plus new attacks and races; roles, isolation and hostile input over all 215 routes; 45 sessions then four years of data under the memory cap; New Year's Eve with the API's clock faked through midnight. It reports findings and does not fail the build.
+- Open findings, worst first:
+  - **S1 (critical, a regression from F3 in #27):** a void reads the trade's status before it waits for the float lock, so two voids at once both go through (17 of 20 tries).
+  - **S2 (high):** the web and phone send a two-currency amount unrounded (`convertAmount`), and the server refuses it.
+  - **S3:** two expenses from one till at once: one fails (no lock, no retry).
+  - **S4:** a void of an earlier day's trade leaves that day's float sheet not adding up (`TransfersOf` drops every `VOID-` move).
+  - **S5:** trade and expense codes don't heal when their counter falls behind (F13 covered postings only).
+  - **S6, S7:** UGX rule gaps (old cap still run on trades, float purchase, wallet opening, calculator, invoice totals), and balances with old cents can't be emptied.
+  - **S8–S11 (low):** heavy four-year reports 20 at once run out of memory; cost lost when a buy is voided after its stock was sold; same-phone clients and several active rates under simultaneous requests; two 400s that should be 404, and a 50,000-character device token stored.
