@@ -50,4 +50,4 @@ jobs:
         run: node SARIFF-Backend/tests/stress/${{ matrix.part }}.mjs http://127.0.0.1:18080 "$RUNNER_TEMP/api.log" sariff_stress "$RUNNER_TEMP/${{ matrix.part }}.json"
       - name: What the API logged as errors
         if: always()
-        run: grep -aE "\[?(ERR|FTL|Error|fail|crit)" "$RUNNER_TEMP/api.log" | cut -c1-220 | sort | uniq -c | sort -rn | head -25 || true
+        run: bash SARIFF-Backend/tests/stress/errors.sh "$RUNNER_TEMP/api.log"
