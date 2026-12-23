@@ -33,7 +33,7 @@ public class StressDec23Tests
 
     [Theory]
     [InlineData(200, 25_850, 100, 12_850, 13_000)]    // nothing sold since: that buy's own cost (F10)
-    [InlineData(101, 13_178.99, 100, 13_300, 130.48)] // most sold since: the rest keeps its average, not 0
+    [InlineData(101, 13_178.99, 100, 13_300, 130.49)] // most sold since: the rest keeps its average, not 0
     [InlineData(100, 13_000, 100, 13_000, 0)]         // nothing left: nothing at cost
     public void S9_What_stays_after_a_voided_buy_keeps_a_real_cost(double held, double cost, double qty, double paid, double left) =>
         Assert.Equal((decimal)left, Math.Round(ExchangeService.CostLeft((decimal)held, (decimal)cost, (decimal)qty, (decimal)paid), 2));
