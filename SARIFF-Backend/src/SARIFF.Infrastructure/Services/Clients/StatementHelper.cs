@@ -579,30 +579,61 @@ public class StatementHelper
         // Only the period's rows are loaded, so a 5-year-old account costs the same as a new one.
         var opening = accountOpeningBalance;
         var start = startUtc;
+        var isCash = accountType == AccountType.Cash;
+        IQueryable<Transaction> AsSource(IQueryable<Transaction> q) => q.Where(t => isCash
+            ? t.SourceAccountType == AccountType.Cash && t.Currency == currency
+            : t.SourceAccountType == accountType && t.SourceAccountId == accountId);
+        IQueryable<Transaction> AsDest(IQueryable<Transaction> q) => q
+            .Where(t => !(isCash
+                ? t.SourceAccountType == AccountType.Cash && t.Currency == currency
+                : t.SourceAccountType == accountType && t.SourceAccountId == accountId))
+            .Where(t => (t.CounterCurrency ?? t.Currency) == currency);
+        async Task<(decimal Debit, decimal Credit)> SumsAsync(IQueryable<Transaction> q)
+        {
+            var asSource = AsSource(q).Where(t => t.Currency == currency);
+            var asDest = AsDest(q);
+            var srcDebit = await asSource.Where(t => t.TransactionType == TransactionType.Debit).SumAsync(t => t.Amount);
+            var srcCredit = await asSource.Where(t => t.TransactionType != TransactionType.Debit).SumAsync(t => t.Amount);
+            var dstDebit = await asDest.Where(t => t.TransactionType != TransactionType.Debit).SumAsync(t => t.CounterAmount ?? t.Amount);
+            var dstCredit = await asDest.Where(t => t.TransactionType == TransactionType.Debit).SumAsync(t => t.CounterAmount ?? t.Amount);
+            return (srcDebit + dstDebit, srcCredit + dstCredit);
+        }
+        decimal Moved(decimal debit, decimal credit) => IsAssetAccount(accountType) ? debit - credit : credit - debit;
         if (start.HasValue)
         {
             var startAt = start.Value;
-            var pre = accountTransactions.AsNoTracking().Where(t => t.TransactionDate < startAt);
-            var isCash = accountType == AccountType.Cash;
+            var (debit, credit) = await SumsAsync(accountTransactions.AsNoTracking().Where(t => t.TransactionDate < startAt));
+            opening += Moved(debit, credit);
+        }
 
-            var asSource = pre.Where(t => isCash
-                ? t.SourceAccountType == AccountType.Cash && t.Currency == currency
-                : t.SourceAccountType == accountType && t.SourceAccountId == accountId);
-            var asDest = pre.Where(t => !(isCash
+        // S8 (23 Dec 2026): a screen's newest lines. The database adds the period up and only those
+        // lines are loaded; the whole life of a till was read into memory to show 500 of them. The
+        // lines' running balances start from the closing balance less what those lines moved.
+        if (filter.Take is > 0 and var newest && filter.TransactionType is null)
+        {
+            var within = accountTransactions.AsNoTracking()
+                .Where(t => !start.HasValue || t.TransactionDate >= start.Value)
+                .Where(t => !endExclusive.HasValue || t.TransactionDate < endExclusive.Value);
+            var (periodDebit, periodCredit) = await SumsAsync(within);
+            var lines = within.Where(t => (isCash
                     ? t.SourceAccountType == AccountType.Cash && t.Currency == currency
-                    : t.SourceAccountType == accountType && t.SourceAccountId == accountId))
-                .Where(t => (t.CounterCurrency ?? t.Currency) == currency);
-
-            var srcDebit = await asSource.Where(t => t.Currency == currency && t.TransactionType == TransactionType.Debit).SumAsync(t => t.Amount);
-            var srcCredit = await asSource.Where(t => t.Currency == currency && t.TransactionType != TransactionType.Debit).SumAsync(t => t.Amount);
-            var dstDebit = await asDest.Where(t => t.TransactionType != TransactionType.Debit).SumAsync(t => t.CounterAmount ?? t.Amount);
-            var dstCredit = await asDest.Where(t => t.TransactionType == TransactionType.Debit).SumAsync(t => t.CounterAmount ?? t.Amount);
-
-            var debit = srcDebit + dstDebit;
-            var credit = srcCredit + dstCredit;
-            opening = IsAssetAccount(accountType)
-                ? accountOpeningBalance + debit - credit
-                : accountOpeningBalance - debit + credit;
+                    : t.SourceAccountType == accountType && t.SourceAccountId == accountId)
+                ? t.Currency == currency
+                : (t.CounterCurrency ?? t.Currency) == currency);
+            var count = await lines.CountAsync();
+            var rows = await lines.OrderByDescending(t => t.TransactionDate).ThenByDescending(t => t.CreatedAt).Take(newest).ToListAsync();
+            rows.Reverse();
+            var closes = opening + Moved(periodDebit, periodCredit);
+            var built = await BuildStatementLinesWithRunningBalanceAsync(rows, accountType, accountId, 0m, currency);
+            var before = closes - Moved(built.Sum(l => l.Debit ?? 0), built.Sum(l => l.Credit ?? 0));
+            var latest = built.Select(l => l with { BalanceBefore = l.BalanceBefore + before, BalanceAfter = l.BalanceAfter + before }).ToList();
+            latest.Reverse();
+            return new StatementDto(
+                AccountName: accountName, AccountCode: accountCode, AccountType: accountType, Currency: currency,
+                PeriodStart: filter.StartDate, PeriodEnd: filter.EndDate,
+                OpeningBalance: opening, ClosingBalance: closes,
+                TotalDebit: periodDebit, TotalCredit: periodCredit, NetMovement: closes - opening,
+                Transactions: latest, TotalLines: count);
         }
 
         var periodRows = await accountTransactions

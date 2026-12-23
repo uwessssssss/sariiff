@@ -21,7 +21,7 @@ const { UGX, KES, USD } = Cur;
     const hit = async (k, tok, want) => { S.n++; const x = await api(r.m, url, tok, b); if (x.status >= 500 || x.status === 0) S.five.push(`${k} ${r.m} ${r.p} ${x.status}`); if (!want(x)) S[k].push(`${r.m} ${r.p} → ${x.status} ${x.message ?? ""} ${JSON.stringify(x.data)?.slice(0, 300)}`); };
     await hit("none", null, (x) => x.status === 401); if (!any) { await hit("client", portal ? N.C[0] : CL, (x) => x.status === 403); if (sa) await hit("office", N.M, (x) => x.status === 403); }
     // Mombasa's manager, holding Nairobi's ids: nothing may succeed with them.
-    if (/\{(?!currency)/.test(r.p) && !sa && !portal) await hit("other", M.M, (x) => x.success !== true || (Array.isArray(x.data) && !x.data.length) || (x.data?.items && !x.data.items.length));
+    if (/\{(?!currency)/.test(r.p) && !sa && !portal) await hit("other", M.M, (x) => x.success !== true || (Array.isArray(x.data) && !x.data.length) || (x.data?.items && !x.data.items.length) || (x.data && Object.values(x.data).every((v) => v === 0)));   // a summary of nothing gives nothing away
   }
   check("W1", "No route opens without signing in", !S.none.length, S.none.join("; ")); check("W2", "A client's sign-in opens no office route, and staff's opens no portal route", !S.client.length, S.client.join("; ")); check("W3", "A bureau can't use the super admin's routes", !S.office.length, S.office.join("; "));
   check("W4", "Another bureau's ids give nothing", !S.other.length, S.other.join("; ")); check("W5", "Nairobi's records are untouched by all of it", before === print()); check("W6", `No server error in ${S.n} calls`, !S.five.length, S.five.join("; "));

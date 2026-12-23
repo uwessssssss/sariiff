@@ -105,23 +105,38 @@ public partial class ExchangeService
     /// <summary>
     /// Take back units bought earlier, at what THEY cost (a void of a buy), not at today's
     /// average: voiding a USD 100 buy at 3,650 took out 3,700 after the average moved, and
-    /// UGX 5,000 vanished from the stock's cost (stress test 22 Dec 2026, F10). Never takes out
-    /// more cost than the stock holds; the stock's cost is 0 once nothing is held.
+    /// UGX 5,000 vanished from the stock's cost (stress test 22 Dec 2026, F10). The stock's
+    /// cost is 0 once nothing is held.
     /// </summary>
     private static void RemoveForeignAtCost(ExchangeFloat f, ExchangeFloatBalance? other, Currency c, decimal qty, decimal kesCost)
     {
         if (c == Currency.USD)
         {
+            f.UsdTotalCost = CostLeft(f.UsdBalance, f.UsdTotalCost, qty, kesCost);
             f.UsdBalance -= qty;
-            f.UsdTotalCost = f.UsdBalance > 0 ? Math.Max(0m, f.UsdTotalCost - Math.Max(0m, kesCost)) : 0;
             f.UsdAverageCost = f.UsdBalance > 0 ? f.UsdTotalCost / f.UsdBalance : 0;
             return;
         }
         if (other == null || other.Currency != c) throw new InvalidOperationException($"No float row loaded for {c}");
+        other.TotalCost = CostLeft(other.Balance, other.TotalCost, qty, kesCost);
         other.Balance -= qty;
-        other.TotalCost = other.Balance > 0 ? Math.Max(0m, other.TotalCost - Math.Max(0m, kesCost)) : 0;
         other.AverageCost = other.Balance > 0 ? other.TotalCost / other.Balance : 0;
         other.UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// The cost of what stays when a buy's units go back at what they cost. If most of the stock
+    /// was sold since, that buy's full cost no longer fits in what is left: one dollar stayed at a
+    /// cost of 0, and its sale would have been all profit (S9, 23 Dec 2026). When what stays would
+    /// be more than a quarter away from the stock's average, it is kept at that average instead.
+    /// </summary>
+    internal static decimal CostLeft(decimal balance, decimal cost, decimal qty, decimal kesCost)
+    {
+        var left = balance - qty;
+        if (left <= 0) return 0m;
+        var at = cost - Math.Max(0m, kesCost);
+        var atAverage = balance > 0 ? cost / balance * left : 0m;
+        return at < atAverage * 0.75m || at > atAverage * 1.25m ? Math.Max(0m, atAverage) : at;
     }
 
     /// <summary>Average KES cost of one unit of a foreign currency held in the float (0 if none).</summary>

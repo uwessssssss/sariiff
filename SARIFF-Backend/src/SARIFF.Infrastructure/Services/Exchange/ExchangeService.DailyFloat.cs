@@ -356,16 +356,26 @@ public partial class ExchangeService
     }
 
     /// <summary>What moved in or out of the float other than by trades, per currency, for one day's movements.</summary>
-    private static List<FloatTransferDayDto> TransfersOf(IEnumerable<(Currency Currency, FloatMovementType Type, string? Reference, decimal Delta)> moves) =>
-        moves
-            .Where(m => m.Type != FloatMovementType.ExchangeIn && m.Type != FloatMovementType.ExchangeOut
-                        && !(m.Reference ?? "").StartsWith("VOID-"))   // a void and its trade cancel out, and the voided trade isn't on the sheet
+    /// <remarks>
+    /// A void and its trade on the SAME day cancel out, and that trade isn't on the sheet. A void of an
+    /// earlier day's trade moves today's float with nothing else on the sheet to show for it, so it is
+    /// shown here (S4, 23 Dec 2026: 20 of 90 day sheets didn't add up because every void was left out).
+    /// </remarks>
+    internal static List<FloatTransferDayDto> TransfersOf(IEnumerable<(Currency Currency, FloatMovementType Type, string? Reference, decimal Delta)> dayMoves)
+    {
+        static bool Trade(FloatMovementType t) => t is FloatMovementType.ExchangeIn or FloatMovementType.ExchangeOut;
+        var moves = dayMoves.ToList();
+        var tradedToday = moves.Where(m => Trade(m.Type) && m.Reference != null).Select(m => m.Reference!).ToHashSet();
+        return moves
+            .Where(m => !Trade(m.Type)
+                        && !((m.Reference ?? "").StartsWith("VOID-") && tradedToday.Contains(m.Reference!["VOID-".Length..])))
             .GroupBy(m => m.Currency)
             .Select(g => new FloatTransferDayDto(g.Key, CurrencyInfo.Code(g.Key),
                 g.Where(m => m.Delta > 0).Sum(m => m.Delta), -g.Where(m => m.Delta < 0).Sum(m => m.Delta)))
             .Where(t => t.In != 0 || t.Out != 0)
             .OrderBy(t => t.Currency)
             .ToList();
+    }
 
     /// <summary>
     /// S4: the manager reopens today. The closing counts and variances are cleared (they no longer

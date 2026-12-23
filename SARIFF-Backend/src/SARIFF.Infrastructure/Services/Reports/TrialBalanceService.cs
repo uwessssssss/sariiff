@@ -435,7 +435,9 @@ public class TrialBalanceService
             decimal? expected = post.Currency == m.Currency ? qty
                 : m.Rate is { } rate ? Math.Round(qty * rate, 2, MidpointRounding.AwayFromZero) : null;
             if (expected is null) { unchecked_++; continue; }   // bought in another currency before the rate was kept
-            if (Math.Abs(post.Amount - expected.Value) >= Tolerance)
+            // From 23 Dec 2026 a purchase from a UGX till is in whole shillings; earlier ones kept their cents.
+            if (Math.Abs(post.Amount - expected.Value) >= Tolerance
+                && (post.Currency == m.Currency || post.Amount != CurrencyInfo.Round(qty * (m.Rate ?? 0m), post.Currency)))
                 problems.Add($"{label}: its posting {post.Code} is {CurrencyInfo.Code(post.Currency)} {post.Amount:N2}, not {expected.Value:N2}.");
         }
         foreach (var p in posts.Where(p => !used.Contains(p.Id)))
@@ -459,15 +461,29 @@ public class TrialBalanceService
         var exchanges = _db.ExchangeTransactions.AsNoTracking()
             .Where(e => e.CompanyId == companyId && !e.IsDeleted && (e.Status == "Completed" || e.Status == "Voided"));
         var count = await exchanges.CountAsync();
-        var off = await exchanges
-            .Select(e => new
+        // S8 (23 Dec 2026): the float's movements are added up once, per trade and currency, and joined.
+        // Looked up trade by trade it was most of the 2.9 s this report took at four years of data.
+        var legs = all.Where(m => m.Reference != null)
+            .Select(m => new
+            {
+                Code = m.Reference!.StartsWith("VOID-") ? m.Reference.Substring(5) : m.Reference.StartsWith("FIX-") ? m.Reference.Substring(4) : m.Reference,
+                m.Currency,
+                Delta = m.BalanceAfter - m.BalanceBefore
+            })
+            .GroupBy(m => new { m.Code, m.Currency })
+            .Select(g => new { g.Key.Code, g.Key.Currency, Sum = g.Sum(m => m.Delta) });
+        var off = await (
+            from e in exchanges
+            join gl in legs on new { e.Code, Currency = e.CurrencyGiven } equals new { gl.Code, gl.Currency } into givens
+            from given in givens.DefaultIfEmpty()
+            join rl in legs on new { e.Code, Currency = e.CurrencyReceived } equals new { rl.Code, rl.Currency } into receiveds
+            from received in receiveds.DefaultIfEmpty()
+            select new
             {
                 e.Code, e.ExchangeType, e.Status, e.CurrencyGiven, e.AmountGiven, e.CurrencyReceived, e.AmountReceived,
                 Moves = e.Status == "Completed" && e.ExchangeType == ExchangeType.Cash,
-                Given = all.Where(m => m.Currency == e.CurrencyGiven && (m.Reference == e.Code || m.Reference == "VOID-" + e.Code || m.Reference == "FIX-" + e.Code))
-                           .Sum(m => m.BalanceAfter - m.BalanceBefore),
-                Received = all.Where(m => m.Currency == e.CurrencyReceived && (m.Reference == e.Code || m.Reference == "VOID-" + e.Code || m.Reference == "FIX-" + e.Code))
-                              .Sum(m => m.BalanceAfter - m.BalanceBefore),
+                Given = (decimal?)given.Sum ?? 0m,
+                Received = (decimal?)received.Sum ?? 0m,
             })
             .Select(x => new
             {

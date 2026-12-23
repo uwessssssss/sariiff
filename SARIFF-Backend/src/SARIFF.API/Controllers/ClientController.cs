@@ -108,6 +108,7 @@ public class ClientController : BaseApiController
     }
 
     [HttpGet("{id:guid}/statement")]
+    [SARIFF.API.Middleware.HeavyReport]
     public async Task<IActionResult> GetStatement(Guid id, 
         [FromQuery] DateTime? startDate, 
         [FromQuery] DateTime? endDate,

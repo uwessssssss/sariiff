@@ -82,12 +82,13 @@ public class InvoiceService : IInvoiceService
         // next from the rounded one: lines add up to the subtotal, and subtotal + tax −
         // discount is exactly the total. (Unrounded, 1.5 × 33.33 twice gave lines of 50.00 +
         // 50.00 under a subtotal of 99.99, and the first response showed 4-decimal totals.)
-        static decimal Money(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+        // UGX has no cents: UGX 1,001 + 18% is 1,181, not 1,181.18 (S6).
+        decimal Money(decimal v) => CurrencyInfo.Round(v, dto.Currency);
         var subtotal = dto.Items.Sum(i => Money(i.Quantity * i.UnitPrice));
         var taxAmount = Money(subtotal * (dto.TaxRate / 100));
         var total = subtotal + taxAmount - dto.DiscountAmount;
         if (Money(dto.DiscountAmount) != dto.DiscountAmount)
-            return new ApiResponse<InvoiceResponseDto>(false, "Discount amount can have at most 2 decimal places", null);
+            return new ApiResponse<InvoiceResponseDto>(false, CurrencyInfo.Decimals(dto.Currency) == 0 ? $"Discount amount: {CurrencyInfo.Code(dto.Currency)} is kept in whole shillings" : "Discount amount can have at most 2 decimal places", null);
         if (total < 0)
             return new ApiResponse<InvoiceResponseDto>(false, "Discount cannot be more than the invoice total", null);
 

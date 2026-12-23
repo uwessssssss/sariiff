@@ -60,7 +60,7 @@ public partial class ExchangeService
         // Money leaves a till in whole cents: 1 × 129.535 is 129.54, not 129.535 (the till
         // kept the third decimal while the posting was rounded, a cent apart at a midpoint).
         var deductAmount = dto.PurchaseRate.HasValue
-            ? Math.Round(dto.Amount * dto.PurchaseRate.Value, 2, MidpointRounding.AwayFromZero)
+            ? CurrencyInfo.Round(dto.Amount * dto.PurchaseRate.Value, sourceCurrency)   // UGX: whole shillings (S6)
             : dto.Amount;
 
         var accountCurrency = await GetAccountCurrencyAsync(companyId, dto.SourceType, dto.SourceAccountId);
@@ -161,6 +161,7 @@ public partial class ExchangeService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (await CodeGenerator.HealAsync(_context, companyId, ex)) return new ApiResponse<ExchangeFloatDto>(false, ConflictRetry.Message, null);   // S5: tried again with a free code
             await _systemLog.LogErrorAsync("ExchangeService", $"Failed to fund float: {ex.Message}", 
                 ex.StackTrace, companyId, userId);
             return new ApiResponse<ExchangeFloatDto>(false, "Failed to fund float. Please try again.", null);
@@ -259,6 +260,7 @@ public partial class ExchangeService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (await CodeGenerator.HealAsync(_context, companyId, ex)) return new ApiResponse<ExchangeFloatDto>(false, ConflictRetry.Message, null);   // S5: tried again with a free code
             await _systemLog.LogErrorAsync("ExchangeService", $"Failed to withdraw float: {ex.Message}",
                 ex.StackTrace, companyId, userId);
             return new ApiResponse<ExchangeFloatDto>(false, "Failed to withdraw float. Please try again.", null);
@@ -379,6 +381,7 @@ public partial class ExchangeService
         {
             await dbTransaction.RollbackAsync();
             _context.ChangeTracker.Clear();   // nothing half-done may be saved by a later SaveChanges (the error log's)
+            if (await CodeGenerator.HealAsync(_context, companyId, ex)) return new ApiResponse<ExchangeFloatDto>(false, ConflictRetry.Message, null);   // S5: tried again with a free code
             await _systemLog.LogErrorAsync("ExchangeService", $"Failed to settle profit: {ex.Message}",
                 ex.StackTrace, companyId, userId);
             return new ApiResponse<ExchangeFloatDto>(false, "Failed to settle profit. Please try again.", null);

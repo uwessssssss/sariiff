@@ -120,6 +120,7 @@ public class CashController : BaseApiController
     /// Get cash account statement by currency
     /// </summary>
     [HttpGet("statement/{currency}")]
+    [SARIFF.API.Middleware.HeavyReport]
     public async Task<IActionResult> GetStatement(
         Currency currency, 
         [FromQuery] DateTime? startDate, 

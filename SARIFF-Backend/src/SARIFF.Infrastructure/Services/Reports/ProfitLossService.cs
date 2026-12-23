@@ -321,20 +321,27 @@ public partial class ProfitLossService
     /// <summary>The bureau's own rates over time: mid (buy + sell) / 2 in force at a moment.</summary>
     private sealed class RateBook
     {
-        private readonly List<ExchangeRate> _rates;
+        // S8 (23 Dec 2026): each currency's rates in date order, searched by halves. Every amount of a
+        // four-year report used to read the whole rate history, once per amount.
+        private readonly Dictionary<Currency, List<ExchangeRate>> _byCurrency;
         private readonly Currency _home;
         public SortedSet<string> Approximated { get; } = new();
         public SortedSet<string> Missing { get; } = new();
 
-        public RateBook(List<ExchangeRate> rates, Currency home) { _rates = rates; _home = home; }
+        public RateBook(List<ExchangeRate> rates, Currency home) { _byCurrency = rates.GroupBy(r => r.ForeignCurrency).ToDictionary(g => g.Key, g => g.ToList()); _home = home; }
 
         public decimal? MidAt(Currency cur, DateTime utc)
         {
             if (cur == _home) return 1m;
-            var mine = _rates.Where(r => r.ForeignCurrency == cur).ToList();
-            if (mine.Count == 0) { Missing.Add(cur.ToString()); return null; }
-            var r = mine.LastOrDefault(x => x.EffectiveFrom <= utc);
-            if (r == null) { Approximated.Add(cur.ToString()); r = mine[0]; }
+            if (!_byCurrency.TryGetValue(cur, out var mine)) { Missing.Add(cur.ToString()); return null; }
+            int lo = 0, hi = mine.Count;   // the last rate in force at that moment
+            while (lo < hi)
+            {
+                var mid = (lo + hi) / 2;
+                if (mine[mid].EffectiveFrom <= utc) lo = mid + 1; else hi = mid;
+            }
+            if (lo == 0) Approximated.Add(cur.ToString());
+            var r = mine[Math.Max(0, lo - 1)];
             return (r.BuyRate + r.SellRate) / 2m;
         }
 

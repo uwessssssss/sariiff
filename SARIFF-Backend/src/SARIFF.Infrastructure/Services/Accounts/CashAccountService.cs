@@ -208,7 +208,12 @@ public class CashAccountService : ICashAccountService
 
         account.IsDeleted = true;
         account.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException)
+        {
+            _context.ChangeTracker.Clear();
+            return new ApiResponse<bool>(false, "Money moved on this account at the same moment, so it was not deleted.", false);
+        }
 
         return new ApiResponse<bool>(true, "Cash account deleted", true);
     }

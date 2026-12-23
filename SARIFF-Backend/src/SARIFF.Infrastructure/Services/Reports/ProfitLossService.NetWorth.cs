@@ -85,10 +85,22 @@ public partial class ProfitLossService
         // the database where it's needed.
         var floatMoves = await _db.FloatMovements.AsNoTracking()
             .Where(m => m.CompanyId == companyId && m.MovementDate >= fromUtc)
-            .Select(m => new { m.Id, m.MovementDate, m.CreatedAt, m.MovementType, m.Currency, m.Reference, m.Rate, m.RelatedAccountId, Delta = m.BalanceAfter - m.BalanceBefore })
+            .Select(m => new { m.Id, m.MovementDate, m.CreatedAt, m.MovementType, m.Currency, m.Reference, m.Rate, m.RelatedAccountId, m.TransactionId, Delta = m.BalanceAfter - m.BalanceBefore })
             .ToListAsync();
         // Fundings bought with another currency and no rate on record: their posting's amount.
         var boughtWith = new Dictionary<Guid, decimal>();
+        // Where home money has no cents (UGX) a purchase is paid in whole shillings from 23 Dec 2026 and
+        // was in cents before: what the till actually paid is read from its posting, not worked out again.
+        if (CurrencyInfo.Decimals(home) == 0)
+        {
+            var paidIds = floatMoves.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate != null && m.TransactionId != null).ToDictionary(m => m.TransactionId!.Value, m => m.Id);
+            if (paidIds.Count > 0)
+            {
+                var ids = paidIds.Keys.ToList();
+                foreach (var t in await _db.Transactions.AsNoTracking().Where(t => ids.Contains(t.Id)).Select(t => new { t.Id, t.Amount }).ToListAsync())
+                    boughtWith[paidIds[t.Id]] = t.Amount;
+            }
+        }
         var oldBuys = floatMoves.Where(m => m.MovementType == FloatMovementType.Fund && m.Rate == null && m.Currency != home && m.RelatedAccountId != null).ToList();
         if (oldBuys.Count > 0)
         {
@@ -112,11 +124,20 @@ public partial class ProfitLossService
                             && e.TransactionDate >= fromUtc && e.TransactionDate < toUtc)
                 .Select(e => e.Code).ToListAsync())
             .Distinct().ToList();
-        var tradedCodes = (await _db.FloatMovements.AsNoTracking()
-                .Where(m => m.CompanyId == companyId && m.Reference != null && periodCodes.Contains(m.Reference)
+        // S8 (23 Dec 2026): nearly every one is among the movements already loaded; only the rest (a
+        // void of an older trade, a client-account exchange) are looked up. All 68,000 codes of a
+        // four-year P&L used to be sent back to the database.
+        var tradedCodes = floatMoves
+            .Where(m => m.Reference != null && m.MovementType is FloatMovementType.ExchangeIn or FloatMovementType.ExchangeOut)
+            .Select(m => m.Reference ?? "").ToHashSet();
+        foreach (var some in periodCodes.Where(c => !tradedCodes.Contains(c)).Chunk(5000).ToList())
+        {
+            var codes = some.ToList();
+            tradedCodes.UnionWith(await _db.FloatMovements.AsNoTracking()
+                .Where(m => m.CompanyId == companyId && m.Reference != null && codes.Contains(m.Reference)
                             && (m.MovementType == FloatMovementType.ExchangeIn || m.MovementType == FloatMovementType.ExchangeOut))
-                .Select(m => m.Reference!).Distinct().ToListAsync())
-            .ToHashSet();
+                .Select(m => m.Reference!).Distinct().ToListAsync());
+        }
         var movedTrades = trades.Where(t => tradedCodes.Contains(t.Code)).ToList();
         var movedVoids = voided.Where(t => tradedCodes.Contains(t.Code)).ToList();
         // Float home money at a day's end: today's balance less every later movement.
@@ -274,8 +295,8 @@ public partial class ProfitLossService
                     // Before 19 Dec the rate wasn't kept: such a funding is the one whose bank or till
                     // posting (same account, same moment) is in another currency; that posting is its cost.
                     decimal? BoughtFor(Guid id, decimal delta, decimal? rate)
-                        => rate is > 0 ? Math.Round(delta * rate.Value, 2, MidpointRounding.AwayFromZero)
-                         : boughtWith.TryGetValue(id, out var paid) ? paid : null;
+                        => boughtWith.TryGetValue(id, out var paid) ? paid
+                         : rate is > 0 ? Math.Round(delta * rate.Value, 2, MidpointRounding.AwayFromZero) : null;
                     var bought = nonTrade.Where(m => m.MovementType == FloatMovementType.Fund && BoughtFor(m.Id, m.Delta, m.Rate) != null).ToList();
                     var boughtCost = bought.Sum(m => BoughtFor(m.Id, m.Delta, m.Rate)!.Value);
                     var boughtIds = bought.Select(m => m.Id).ToHashSet();

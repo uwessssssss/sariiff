@@ -5,7 +5,7 @@ import { api, bureau, trade, post, txn, expense, flt, tb, tbBad, sql, check, not
 const { UGX, KES, USD, EUR } = Cur;
 const ROOT = new URL("../../../", import.meta.url);
 // The apps' own conversion, lifted from their source, so this posts what a cashier's screen posts.
-const lift = (p) => { const s = readFileSync(new URL(p, ROOT), "utf8"), i = s.indexOf("function convertAmount("), j = s.indexOf("\n}", i) + 2; return new Function(`${s.slice(i, j).replace(/: number/g, "")}; return convertAmount;`)(); };
+const lift = (p) => { const s = readFileSync(new URL(p, ROOT), "utf8"), i = s.indexOf("function convertAmount("), j = s.indexOf("\n}", i) + 2; return new Function("currencyDecimals", "Currency", `${s.slice(i, j).replace(/: number/g, "")}; return convertAmount;`)((c) => (c === UGX ? 0 : 2), Cur); };
 const isoAgo = (d) => new Date(Date.now() - d * 864e5).toISOString();
 (async () => {
   const K = await bureau("Recheck Kenya", KES, { cashiers: 2 }), U = await bureau("Recheck Uganda", UGX, { cashiers: 2, foreign: [USD, EUR, KES] });

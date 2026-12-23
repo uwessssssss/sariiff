@@ -29,14 +29,14 @@ public class MpesaAgentService : IMpesaAgentService
             ValidationHelper.ValidateLabel(dto.AgentName, "Agent name", 100),
             ValidationHelper.ValidateText(dto.StoreNumber, "Store number", 50),
             ValidationHelper.ValidatePhone(dto.PhoneNumber, "Phone number"),
-            ValidationHelper.ValidateText(dto.AgentNumber, "Agent number", 50, required: true),
-            ValidationHelper.ValidateAmount(dto.OpeningBalance, "Opening balance", allowZero: true)
+            ValidationHelper.ValidateText(dto.AgentNumber, "Agent number", 50, required: true)
         );
         if (validationError != null)
             return new ApiResponse<MpesaAgentResponseDto>(false, validationError, null);
         if (!Enum.IsDefined(dto.AgentType))
             return new ApiResponse<MpesaAgentResponseDto>(false, "Agent type must be Standard or Super", null);
 
+        await using var onlyOne = await OnlyOne.AtATimeAsync(_context, companyId, $"wallet:{dto.AgentNumber}");
         if (await _context.MpesaAgents.AnyAsync(m => m.CompanyId == companyId && m.AgentNumber == dto.AgentNumber && !m.IsDeleted))
             return new ApiResponse<MpesaAgentResponseDto>(false, "Agent number already exists", null);
 
@@ -46,6 +46,10 @@ public class MpesaAgentService : IMpesaAgentService
         if (!CurrencyInfo.IsAllowed(home, walletCurrency))
             return new ApiResponse<MpesaAgentResponseDto>(false,
                 $"{MobileMoney.Name(provider)} wallets hold {walletCurrency}, which this bureau doesn't use.", null);
+        // In the wallet's own currency: an MTN wallet opened with UGX 5,000.37 (S6).
+        var openingCheck = ValidationHelper.ValidateAmount(dto.OpeningBalance, walletCurrency, "Opening balance", allowZero: true);
+        if (!openingCheck.IsValid)
+            return new ApiResponse<MpesaAgentResponseDto>(false, openingCheck.Error!, null);
 
         const int maxRetries = 3;
         for (int attempt = 0; attempt < maxRetries; attempt++)
@@ -71,6 +75,7 @@ public class MpesaAgentService : IMpesaAgentService
             {
                 _context.MpesaAgents.Add(agent);
                 await _context.SaveChangesAsync();
+                if (onlyOne != null) await onlyOne.CommitAsync();
                 return new ApiResponse<MpesaAgentResponseDto>(true, "Mobile money agent created", await MapToResponseAsync(companyId, agent));
             }
             catch (DbUpdateException) when (attempt < maxRetries - 1)
@@ -177,7 +182,12 @@ public class MpesaAgentService : IMpesaAgentService
 
         agent.IsDeleted = true;
         agent.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException)
+        {
+            _context.ChangeTracker.Clear();
+            return new ApiResponse<bool>(false, "Money moved on this account at the same moment, so it was not deleted.", false);
+        }
         return new ApiResponse<bool>(true, "Mobile money agent deleted", true);
     }
 

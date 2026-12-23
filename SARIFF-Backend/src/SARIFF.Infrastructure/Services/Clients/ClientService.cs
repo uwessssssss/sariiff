@@ -58,6 +58,7 @@ public class ClientService : IClientService
                 return new ApiResponse<ClientResponseDto>(false, pwdCheck.Error!, null);
         }
 
+        await using var onlyOne = await OnlyOne.AtATimeAsync(_context, companyId, $"client:{dto.WhatsAppNumber}");
         if (await _context.Users.AnyAsync(u => u.CompanyId == companyId && u.WhatsAppNumber == dto.WhatsAppNumber && !u.IsDeleted))
             return new ApiResponse<ClientResponseDto>(false, "Client with this WhatsApp number already exists", null);
 
@@ -113,6 +114,7 @@ public class ClientService : IClientService
                 _context.Users.Add(client);
                 if (homeOpening != null) _context.ClientCurrencyBalances.Add(homeOpening);
                 await _context.SaveChangesAsync();
+                if (onlyOne != null) await onlyOne.CommitAsync();   // before the SMS: nobody waits on that
 
                 // Send credentials via WhatsApp for permanent clients
                 if (client.ClientType == ClientType.Permanent && !string.IsNullOrEmpty(dto.Password))

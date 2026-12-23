@@ -37,6 +37,7 @@ public partial class ExchangeService
         // Deactivate every active rate FOR THIS CURRENCY only. (Two Set Rate requests at the
         // same moment can leave two active; only the first found used to be switched off,
         // so a stale one stayed active for ever.)
+        await using var onlyOne = await OnlyOne.AtATimeAsync(_context, companyId, $"rate:{foreign}");   // S10: one active rate, however many arrive at once
         var activeRates = await _context.ExchangeRates
             .Where(r => r.CompanyId == companyId && r.IsActive && r.ForeignCurrency == foreign).ToListAsync();
         foreach (var old in activeRates)
@@ -58,6 +59,7 @@ public partial class ExchangeService
 
         _context.ExchangeRates.Add(newRate);
         await _context.SaveChangesAsync();
+        if (onlyOne != null) await onlyOne.CommitAsync();
 
         return new ApiResponse<ExchangeRateResponseDto>(true, "Exchange rate set", MapRateToResponse(newRate));
     }
@@ -90,7 +92,8 @@ public partial class ExchangeService
 
         bool bureauBuys = dto.Direction == ExchangeDirection.ForeignToKes;
         var used = bureauBuys ? rate.BuyRate : rate.SellRate;
-        var result = Math.Round(bureauBuys ? dto.Amount * used : dto.Amount / used, 2, MidpointRounding.AwayFromZero);
+        // Rounded as the trade itself is (S6: quoted UGX 35,866.83, paid 35,867).
+        var result = CurrencyInfo.Round(bureauBuys ? dto.Amount * used : dto.Amount / used, bureauBuys ? baseCur : foreign);
         // Same rule as booking: a purchase books no profit; a sale books KES received
         // minus the average cost of the units (today's buy rate if there is no stock).
         var profit = 0m;

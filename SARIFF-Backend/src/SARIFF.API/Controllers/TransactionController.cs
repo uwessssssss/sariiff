@@ -79,7 +79,7 @@ public class TransactionController : BaseApiController
         if (await CreditOutcomeAsync(db, _transactionService, result.Success, dto.ManagerPin, approval, result.Message, "a reversal") is { } creditBlock)
             return creditBlock;
         if (result.Success) await HttpContext.RequestServices.GetRequiredService<ManagerAlerts>().ReversedAsync(CompanyId.Value, UserId.Value, id, dto.Reason);
-        return result.Success ? Ok(result) : BadRequest(result);
+        return result.Success ? Ok(result) : result.Message == "Transaction not found" ? NotFound(result) : BadRequest(result);   // S11
     }
 
     [HttpGet("today")]

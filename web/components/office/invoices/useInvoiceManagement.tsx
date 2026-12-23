@@ -1,7 +1,7 @@
 "use client";
 
 import { CompanyInfo, INVOICE_TEMPLATES, Invoice, InvoiceItem, money } from "./helpers";
-import { CreateInvoiceDto, Currency, InvoiceResponseDto, InvoiceStatus, allPages, createInvoice as apiCreateInvoice, getInvoices } from "@/lib/api";
+import { CreateInvoiceDto, Currency, InvoiceResponseDto, InvoiceStatus, allPages, currencyDecimals, createInvoice as apiCreateInvoice, getInvoices } from "@/lib/api";
 import { EMPTY_BRANDING, loadCompanyBranding, shrinkImage } from "@/lib/companyBranding";
 import autoTable from "jspdf-autotable";
 import jsPDF from "jspdf";
@@ -125,8 +125,11 @@ export function useInvoiceManagement() {
   }, [fetchInvoices]);
   // Calculate totals
   const calculateTotals = () => {
-    const subtotal = formData.items.reduce((sum, item) => sum + item.amount, 0);
-    const taxAmount = (subtotal * formData.tax) / 100;
+    // Rounded line by line as the server saves them: UGX has no cents (stress test 23 Dec 2026, S6).
+    const places = 10 ** currencyDecimals(formData.currency);
+    const money = (n: number) => Math.round(n * places * (1 + Number.EPSILON)) / places;
+    const subtotal = formData.items.reduce((sum, item) => sum + money(item.amount), 0);
+    const taxAmount = money((subtotal * formData.tax) / 100);
     const total = subtotal + taxAmount - formData.discount;
     return { subtotal, taxAmount, total };
   };

@@ -19,9 +19,11 @@ import { isCreditLimitRefusal, type CreditLimitRefusal } from '../../utils/credi
 // between two foreign currencies it is "units received per 1 unit given".
 function convertAmount(amount: number, from: number, to: number, rate: number, base: number): number {
   if (from === to) return amount;
-  if (to === base) return amount * rate;
-  if (from === base) return amount / rate;
-  return amount * rate;
+  const exact = from === base ? amount / rate : amount * rate;
+  // Rounded to the decimals the money is kept in (UGX none, others 2). It was sent as worked out,
+  // USD 33.33 = UGX 119,424.72299999998, and the server refused it (stress test 23 Dec 2026, S2).
+  const places = 10 ** (to === Currency.UGX ? 0 : 2);
+  return Math.round(exact * places * (1 + Number.EPSILON)) / places;
 }
 function rateLabel(base: number, from?: number, to?: number): string {
   if (from === undefined || to === undefined) return 'rate';
@@ -476,7 +478,7 @@ export default function TransactionsScreen() {
           <Text style={{ fontSize: 12, fontWeight: '700' as any, color: colors.warning, marginBottom: 8 }}>Cross-Currency</Text>
           <Input label={`Rate (${rateLabel(base, ctrAcc?.currency, priAcc?.currency)})`} value={exchRate} onChangeText={setExchRate} keyboardType="numeric" icon="swap-horizontal-outline" placeholder={base === Currency.UGX ? "3700" : "130.50"} />
           {amount && exchRate && parseAmount(exchRate) > 0 && ctrAcc && priAcc && (<View style={{ backgroundColor: 'rgba(91,156,255,0.12)', borderRadius: 8, padding: 8, marginTop: 4 }}>
-            <Text style={{ fontSize: 13, color: colors.primaryLight, fontWeight: '700' as any }}>{`${currencyCode(ctrAcc.currency)} ${parseAmount(amount).toLocaleString()} ${ctrAcc.currency === base ? '÷' : '×'} ${exchRate} = ${currencyCode(priAcc.currency)} ${convertAmount(parseAmount(amount), ctrAcc.currency, priAcc.currency, parseAmount(exchRate), base).toFixed(2)}`}</Text></View>)}
+            <Text style={{ fontSize: 13, color: colors.primaryLight, fontWeight: '700' as any }}>{`${currencyCode(ctrAcc.currency)} ${parseAmount(amount).toLocaleString()} ${ctrAcc.currency === base ? '÷' : '×'} ${exchRate} = ${currencyCode(priAcc.currency)} ${convertAmount(parseAmount(amount), ctrAcc.currency, priAcc.currency, parseAmount(exchRate), base).toLocaleString()}`}</Text></View>)}
         </View>)}
         <FormSection label="Description">
           <Input label="" value={description} onChangeText={setDescription} icon="document-text-outline" placeholder="e.g. Client deposit, transfer..." />
