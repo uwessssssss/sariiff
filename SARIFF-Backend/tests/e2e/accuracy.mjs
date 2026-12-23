@@ -362,8 +362,9 @@ const txn = (type, srcType, srcId, dstType, dstId, amount, currency, description
 
   // ---------- invoice arithmetic (worked out here)
   const items = [{ description: "Currency consultancy", quantity: 2, unitPrice: 150000 }, { description: "Courier", quantity: 3, unitPrice: 12500.5 }];
-  const sub = round2(items.reduce((s, i) => s + i.quantity * i.unitPrice, 0)); // 337,501.50
-  const tax = round2(sub * 0.18), disc = 10000, total = round2(sub + tax - disc);
+  // UGX has no cents (S6, 23 Dec 2026): each line and the tax are whole shillings, halves up.
+  const sub = items.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0); // 300,000 + 37,502
+  const tax = Math.round(sub * 0.18), disc = 10000, total = sub + tax - disc;      // 60,750; 388,252
   const due = new Date(Date.now() + 14 * 864e5).toISOString();
   const inv = await api("POST", "/api/invoice", T, { clientId: A, clientName: "Test Amina", clientEmail: null, clientPhone: S.client.phone, clientAddress: "Kampala", dueDate: due, currency: UGX, items, taxRate: 18, discountAmount: disc, notes: "Thank you", terms: "Pay within 14 days" });
   check("Invoice created", inv.success, inv.message);

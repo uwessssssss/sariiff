@@ -1062,3 +1062,12 @@ The first version could say Balanced over a wrong float, a funding with one side
   - **S5:** trade and expense codes don't heal when their counter falls behind (F13 covered postings only).
   - **S6, S7:** UGX rule gaps (old cap still run on trades, float purchase, wallet opening, calculator, invoice totals), and balances with old cents can't be emptied.
   - **S8–S11 (low):** heavy four-year reports 20 at once run out of memory; cost lost when a buy is voided after its stock was sold; same-phone clients and several active rates under simultaneous requests; two 400s that should be 404, and a 50,000-character device token stored.
+
+### 23 Dec: S1 to S11 fixed (same branch, PR #30)
+- **S1** a void reads the trade again once it holds the float lock. **S3** expenses lock the paying account and retry; a double delete refunds once. **S5** trade, expense and posting codes heal when a counter falls behind. **S10** the same client, bank, wallet or rate sent at once exists once (`OnlyOne`, no migration). Tests: `StressDec23PostgresTests`.
+- **S2** web and phone round a converted amount to the currency's decimals (`two-currency-amount.test.js`, which fails on 452dbc2).
+- **S4** a void of an earlier day's trade shows on that day's float sheet. **S6** the UGX rule and cap also cover trades, float purchases, wallet opening, calculator and invoice totals. **S7** old cents may be paid out only when that empties the account. **S9** what stays after a voided buy keeps the average cost if the buy's own cost would put it more than 25% off.
+- **S8** the database matches trades to their float legs in one pass; the P&L no longer loads trades' legs; statements load only the lines asked for; three heavy reports run at a time, the rest wait up to 50 s, then get a 503. `S8_The_trial_balance_still_catches_every_kind_of_wrong_float_leg` tampers with six trades six ways and expects all six listed.
+- **S11** 404 for a missing reversal or void; device tokens have a length limit.
+- Stress run 51378707500 on e7318b8: month 25 hold, attack 48, walls 18, New Year 11, load 10; one finding left. Four years of data: trial balance 2.9 s → 1.0 s, nothing fails with 20 at once, memory peak 580 MB.
+- **Still open (S8, low):** 20 at once of the four-year trial balance took 10.4 s, and of a till statement with every line (34 MB each) 11.1 s, against the suite's 10 s mark. Month-end snapshots would fix the first; not built.
