@@ -4,7 +4,7 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { LOG, api, bureau, trade, post, txn, expense, flt, tb, tbBad, sql, check, note, finish, Cur, Txn, pct, day, sleep, r2 } from "./kit.mjs";
 const { KES, UGX, USD, EUR } = Cur, SECS = Number(process.env.STRESS_LOAD_SECS || 180);
-const pid = () => { try { return execSync("pgrep -f '^dotnet bin/Release/net8.0/SARIFF.API.dll' | head -1", { encoding: "utf8" }).trim(); } catch { return ""; } };
+const pid = () => { try { return execSync("pgrep -f '^dotnet bin/Release/net10.0/SARIFF.API.dll' | head -1", { encoding: "utf8" }).trim(); } catch { return ""; } };
 const mem = () => { const p = pid(); if (!p) return "API NOT RUNNING"; const g = (k) => Math.round(Number(new RegExp(`${k}:\\s+(\\d+)`).exec(execSync(`cat /proc/${p}/status`, { encoding: "utf8" }))[1]) / 1024); return { now: g("VmRSS"), peak: g("VmHWM") }; };
 (async () => {
   const p0 = pid(), Bs = []; for (const [n, h] of [["Load Nairobi", KES], ["Load Kampala", UGX], ["Load Mombasa", KES]]) Bs.push(await bureau(n, h, { cashiers: 2, clients: 10 }));

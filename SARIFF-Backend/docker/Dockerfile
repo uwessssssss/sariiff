@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY ["src/SARIFF.Core/SARIFF.Core.csproj", "src/SARIFF.Core/"]
@@ -9,7 +9,7 @@ RUN dotnet restore "src/SARIFF.API/SARIFF.API.csproj"
 COPY . .
 RUN dotnet publish "src/SARIFF.API/SARIFF.API.csproj" -c Release -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
 # Run as the image's built-in non-root user, not root. The log folder (Development's
