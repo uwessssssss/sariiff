@@ -37,7 +37,7 @@ restart() {
   pkill -f "SARIFF.API" ; for i in $(seq 1 30); do pgrep -f "SARIFF.API" >/dev/null || break; sleep 1; done
   : >"$LOG.restart"
   ( cd "$HERE/src/SARIFF.API" && PORT="$PORT" ASPNETCORE_ENVIRONMENT=Development \
-      ConnectionStrings__DefaultConnection="$API_CS" nohup dotnet bin/Release/net8.0/SARIFF.API.dll >>"$LOG.restart" 2>&1 & )
+      ConnectionStrings__DefaultConnection="$API_CS" nohup dotnet bin/Release/net10.0/SARIFF.API.dll >>"$LOG.restart" 2>&1 & )
   for i in $(seq 1 120); do curl -sf "http://127.0.0.1:$PORT/health" >/dev/null && return 0; sleep 1; done
   echo "API did not come back"; tail -40 "$LOG.restart"; return 1
 }

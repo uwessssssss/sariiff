@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using SARIFF.API.Middleware;
 using SARIFF.Core.Entities;
 using SARIFF.Core.Enums;
@@ -68,15 +68,9 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Description = "Enter your JWT token"
     });
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-            },
-            Array.Empty<string>()
-        }
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 
@@ -248,7 +242,7 @@ app.UseMiddleware<ExceptionMiddleware>();
 // Compression for everything except sign-in: those responses carry tokens, and compressing
 // a secret next to input an attacker controls is what the BREACH attack measures.
 app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api/auth") && !ctx.Request.Path.StartsWithSegments("/api/identity"),
-    branch => branch.UseResponseCompression());
+    branch => branch.UseResponseCompression().UseMiddleware<WholeReplyMiddleware>());
 
 // FIX: Add Rate Limiting middleware for auth endpoints
 app.UseMiddleware<RateLimitingMiddleware>();

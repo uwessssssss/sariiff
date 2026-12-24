@@ -85,7 +85,7 @@ check "Money fingerprint covers real data (md5 of 7 values)" "$(echo "$before" |
 
 echo "== start the NEW API on it (start-up migrates + backfills, as on Render)"
 ( cd src/SARIFF.API && PORT="$PORT" ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__DefaultConnection="$CS" \
-    nohup dotnet bin/Release/net8.0/SARIFF.API.dll >"$LOG" 2>&1 & )
+    nohup dotnet bin/Release/net10.0/SARIFF.API.dll >"$LOG" 2>&1 & )
 ok=no; for i in $(seq 1 120); do curl -sf "http://127.0.0.1:$PORT/health" >/dev/null && { ok=yes; break; }; sleep 1; done
 check "API starts on the upgraded database" "$ok" "yes"
 [ "$ok" = yes ] || tail -40 "$LOG"

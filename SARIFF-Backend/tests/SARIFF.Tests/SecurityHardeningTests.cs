@@ -198,16 +198,16 @@ public class SecurityHardeningTests
     public void M12_With_no_setting_only_this_machine_may_forward_the_client_ip()
     {
         var o = Forwarded();
-        Assert.True(o.KnownProxies.Count + o.KnownNetworks.Count > 0, "nothing trusted would mean everything is");
+        Assert.True(o.KnownProxies.Count + o.KnownIPNetworks.Count > 0, "nothing trusted would mean everything is");
         Assert.All(o.KnownProxies, ip => Assert.True(IPAddress.IsLoopback(ip)));
-        Assert.All(o.KnownNetworks, n => Assert.True(IPAddress.IsLoopback(n.Prefix)));
+        Assert.All(o.KnownIPNetworks, n => Assert.True(IPAddress.IsLoopback(n.BaseAddress)));
     }
 
     [Fact]
     public void M12_Listed_proxies_are_the_only_ones_believed()
     {
         var o = Forwarded(("ForwardedHeaders:KnownProxies", "10.0.0.2, 10.0.0.3"));
-        Assert.Empty(o.KnownNetworks);
+        Assert.Empty(o.KnownIPNetworks);
         Assert.Equal(new[] { IPAddress.Parse("10.0.0.2"), IPAddress.Parse("10.0.0.3") }, o.KnownProxies.ToArray());
     }
 
@@ -215,7 +215,7 @@ public class SecurityHardeningTests
     public void M12_On_Render_the_header_is_believed_as_before()
     {
         var o = Forwarded(("RENDER", "true"));
-        Assert.Empty(o.KnownNetworks);
+        Assert.Empty(o.KnownIPNetworks);
         Assert.Empty(o.KnownProxies);
     }
 

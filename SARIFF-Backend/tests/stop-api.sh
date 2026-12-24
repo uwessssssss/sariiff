@@ -3,7 +3,7 @@
 # it ran under dotnet-coverage waits for the coverage report to be written.
 #   bash tests/stop-api.sh [coverage-file]
 OUT="${1:-}"
-PID=$(pgrep -f "^dotnet bin/Release/net8.0/SARIFF.API.dll" | head -1)
+PID=$(pgrep -f "^dotnet bin/Release/net10.0/SARIFF.API.dll" | head -1)
 [ -n "$PID" ] && kill -TERM "$PID"
 for i in $(seq 1 90); do
   pgrep -f "SARIFF.API.dll" >/dev/null || break

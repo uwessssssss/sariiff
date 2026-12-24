@@ -23,7 +23,7 @@ public static class ForwardedProxies
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (listed.Length > 0)
         {
-            options.KnownNetworks.Clear();
+            options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
             foreach (var entry in listed)
             {
@@ -34,7 +34,7 @@ public static class ForwardedProxies
         }
         if (string.Equals(config["RENDER"], "true", StringComparison.OrdinalIgnoreCase))
         {
-            options.KnownNetworks.Clear();
+            options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
         }
         // else: keep the defaults (loopback only).

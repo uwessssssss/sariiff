@@ -1071,3 +1071,13 @@ The first version could say Balanced over a wrong float, a funding with one side
 - **S11** 404 for a missing reversal or void; device tokens have a length limit.
 - Stress run 51378707500 on e7318b8: month 25 hold, attack 48, walls 18, New Year 11, load 10; one finding left. Four years of data: trial balance 2.9 s → 1.0 s, nothing fails with 20 at once, memory peak 580 MB.
 - **Still open (S8, low):** 20 at once of the four-year trial balance took 10.4 s, and of a till statement with every line (34 MB each) 11.1 s, against the suite's 10 s mark. Month-end snapshots would fix the first; not built.
+
+## 24 Dec: the API moved from .NET 8 to .NET 10
+.NET 8 stopped getting security fixes on 10 Nov 2026. .NET 10.0.16 is supported until Nov 2028. No migration.
+- **Packages:** EF Core 10.0.16, PostgreSQL provider 10.0.4, IdentityModel 8.22.0, Swashbuckle 10.0.1. Two pulled-in packages with High advisories are pinned to patched versions (`Microsoft.Bcl.Cryptography` 10.0.16, `Microsoft.OpenApi` 2.13.0). Old pins that .NET 10 makes needless are gone.
+- **Balance guard:** the PostgreSQL package removed `UseXminAsConcurrencyToken`. `RowGuard` maps the same column the same way on the same 7 tables. `RowGuardTests` checks all 7 and that a save over somebody else's balance is refused; `has-pending-model-changes` finds none.
+- **Long replies:** .NET 10 writes JSON in 4 KB pieces and the fast compression levels finish a block per piece. The four-year till statement took 1.3 s (0.6 to 1.0 s on .NET 8) and 10 MB with Brotli. `WholeReplyMiddleware` gathers 64 KB blocks: 0.7 s and 4 MB. (A first try that only skipped flushes changed nothing and was replaced.) The deep audit then caught it logging an error when the reader leaves mid-reply; fixed, with a test.
+- **Database connections:** Npgsql 10 tries Kerberos on each new connection and the image has no Kerberos library. Turned off.
+- **CI now starts the production image** (it only built it before): Production mode, empty database, /health, not root, time zone data, memory cap, clean log.
+- Stress run 51599534742 on e5f1a12: month 25 hold, New Year 11, attack 48, walls 18, no findings there. Load: 0 server errors.
+- **Still open (low):** 20 at once of the four-year trial balance (12.6 s) and full till statement (16.3 s) pass the 10 s mark, as on .NET 8 (15.0 s and 14.9 s on 9b166d9). Memory peaked at 632 MB in the four-year test, about 45 MB more than on .NET 8; 357 MB under normal load.
