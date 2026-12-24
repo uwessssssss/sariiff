@@ -114,7 +114,8 @@ jobs:
           [ "$(docker exec api id -u)" != 0 ] || { echo "::error::The image runs as root"; exit 1; }
           docker exec api test -f /usr/share/zoneinfo/Africa/Nairobi || { echo "::error::No time zone data in the image"; exit 1; }
           docker exec api sh -c 'test "$DOTNET_GCHeapHardLimit" = 0x18000000 && touch /app/logs/x'
-          if docker logs api 2>&1 | grep -E " (ERR|FTL)\]|Unhandled exception"; then echo "::error::Errors in the image's start-up log"; exit 1; fi
+          # On an empty database EF logs one failed look at its history table, then creates it.
+          if docker logs api 2>&1 | grep -v "__EFMigrationsHistory" | grep -E " (ERR|FTL)\]|Unhandled exception|cannot open shared object"; then echo "::error::Errors in the image's start-up log"; exit 1; fi
           docker rm -f api
 
       - name: Fail if migrations were missing

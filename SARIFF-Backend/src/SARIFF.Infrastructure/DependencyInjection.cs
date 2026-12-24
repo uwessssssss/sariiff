@@ -23,6 +23,9 @@ public static class DependencyInjection
             var b = new Npgsql.NpgsqlConnectionStringBuilder(cs);
             if (cs.Contains("Pool Size", StringComparison.OrdinalIgnoreCase)) return cs;
             b.MaxPoolSize = int.TryParse(Environment.GetEnvironmentVariable("DB_MAX_POOL"), out var n) && n > 0 ? n : 40;
+            // Npgsql 10 asks for Kerberos encryption on every new connection. We sign in with a password
+            // over TLS, and the .NET 10 image has no Kerberos library: an error line and a wasted trip.
+            b.GssEncryptionMode = GssEncryptionMode.Disable;
             return b.ConnectionString;
         }
         catch (ArgumentException) { return cs; } // not a key=value string; leave it alone
