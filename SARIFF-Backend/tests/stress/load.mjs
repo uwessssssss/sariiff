@@ -42,3 +42,4 @@ const mem = () => { const p = pid(); if (!p) return "API NOT RUNNING"; const g =
   const m = mem(); check("Y5", "The API never died, and stayed under 600 MB", pid() === p0 && m.peak < 600, `pid ${p0} → ${pid()}, ${JSON.stringify(m)}`);
   finish("LOAD + 4 YEARS");
 })().catch((e) => { check("CRASH", "load script ran to the end", false, e.stack); finish("LOAD + 4 YEARS"); });
+// (measured again after WholeReplyMiddleware, 24 Dec 2026)

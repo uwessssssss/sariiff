@@ -242,7 +242,7 @@ app.UseMiddleware<ExceptionMiddleware>();
 // Compression for everything except sign-in: those responses carry tokens, and compressing
 // a secret next to input an attacker controls is what the BREACH attack measures.
 app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api/auth") && !ctx.Request.Path.StartsWithSegments("/api/identity"),
-    branch => branch.UseResponseCompression());
+    branch => branch.UseResponseCompression().UseMiddleware<WholeReplyMiddleware>());
 
 // FIX: Add Rate Limiting middleware for auth endpoints
 app.UseMiddleware<RateLimitingMiddleware>();
