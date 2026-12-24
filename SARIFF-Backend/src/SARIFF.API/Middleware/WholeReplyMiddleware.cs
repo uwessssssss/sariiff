@@ -19,7 +19,8 @@ public sealed class WholeReplyMiddleware(RequestDelegate next)
         try
         {
             await next(context);
-            await blocks.SendRestAsync(context.RequestAborted);
+            try { await blocks.SendRestAsync(context.RequestAborted); }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }   // they closed the page: not an error
         }
         // After an error the unsent part is dropped: the error reply is written to the original body.
         finally { context.Response.Body = body; }

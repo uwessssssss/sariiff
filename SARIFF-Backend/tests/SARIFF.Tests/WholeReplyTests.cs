@@ -11,7 +11,7 @@ public class WholeReplyTests
     private sealed class Counting : MemoryStream
     {
         public int Writes;
-        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) { Writes++; Write(buffer.Span); return ValueTask.CompletedTask; }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) { cancellationToken.ThrowIfCancellationRequested(); Writes++; Write(buffer.Span); return ValueTask.CompletedTask; }
     }
 
     [Fact]
@@ -38,5 +38,14 @@ public class WholeReplyTests
             new WholeReplyMiddleware(async c => { await c.Response.WriteAsync("half a reply"); throw new InvalidOperationException(); }).InvokeAsync(ctx));
         Assert.Empty(body.ToArray());   // the error reply isn't glued onto half of the other one
         Assert.Same(body, ctx.Response.Body);
+    }
+
+    [Fact]
+    public async Task Someone_leaving_before_the_reply_is_sent_is_not_an_error()
+    {
+        using var left = new CancellationTokenSource();
+        var ctx = new DefaultHttpContext { RequestAborted = left.Token };
+        ctx.Response.Body = new Counting();
+        await new WholeReplyMiddleware(async c => { await c.Response.WriteAsync("{}", CancellationToken.None); left.Cancel(); }).InvokeAsync(ctx);
     }
 }
