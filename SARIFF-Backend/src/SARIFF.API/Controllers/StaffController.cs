@@ -38,6 +38,15 @@ public class StaffController : BaseApiController
         }));
     }
 
+    /// <summary>The signed-in manager or cashier changes their own password.</summary>
+    [HttpPost("me/change-password")]
+    public async Task<IActionResult> ChangeOwnPassword([FromBody] ChangePasswordDto dto)
+    {
+        if (!CompanyId.HasValue || !UserId.HasValue) return Unauthorized();
+        var r = await _staff.ChangeOwnPasswordAsync(CompanyId.Value, UserId.Value, IsCashier, dto);
+        return r.Success ? Ok(r) : BadRequest(r);
+    }
+
     [HttpGet]
     [Authorize(Policy = "ManagerOnly")]
     public async Task<IActionResult> Overview()

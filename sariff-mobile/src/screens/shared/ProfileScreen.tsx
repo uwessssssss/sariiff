@@ -97,7 +97,9 @@ export default function ProfileScreen() {
 
     setChangingPassword(true);
     try {
-      const res = await api.changeClientPassword(currentPassword, newPassword, confirmPassword);
+      const res = isClient
+        ? await api.changeClientPassword(currentPassword, newPassword, confirmPassword)
+        : await api.changeOwnPassword(currentPassword, newPassword, confirmPassword);
       if (res.success) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         // The server ends every session on a password change, this phone's too: the next
@@ -261,8 +263,8 @@ export default function ProfileScreen() {
             )}
           </Animated.View>
 
-          {/* Password Change (Client only) */}
-          {isClient && (
+          {/* Password change: clients, the manager and cashiers (each changes their own) */}
+          {(
             <Animated.View style={makeAnim(2)}>
               <SectionHeader title="Security" />
               <TouchableOpacity

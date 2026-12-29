@@ -38,7 +38,9 @@ public class RateLimitingMiddleware
         // "/api/identity/enabled" is only the on/off switch the login page reads on every load;
         // it opens nothing, and counting it locked a whole office (one shared IP) out of phone
         // login after ten page loads in a minute.
-        if ((context.Request.Path.StartsWithSegments("/api/auth") || context.Request.Path.StartsWithSegments("/api/identity"))
+        // An office user's own password change checks the current password: limited like a login.
+        if ((context.Request.Path.StartsWithSegments("/api/auth") || context.Request.Path.StartsWithSegments("/api/identity")
+             || context.Request.Path.StartsWithSegments("/api/staff/me/change-password"))
             && !context.Request.Path.StartsWithSegments("/api/identity/enabled"))
         {
             var ip = context.Connection.RemoteIpAddress is { } ra ? SARIFF.Infrastructure.Services.IpAccess.Normalize(ra.ToString()) : "unknown";

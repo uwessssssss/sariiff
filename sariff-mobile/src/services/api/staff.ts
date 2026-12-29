@@ -10,6 +10,9 @@ export const getStaffMe = () => apiRequest<{ role: "Manager" | "Cashier"; name: 
 export const getStaff = () => apiRequest<StaffOverviewDto>("/api/staff");
 export const createStaff = (dto: { fullName: string; phoneNumber: string; password: string }) =>
   apiRequest<StaffMemberDto>("/api/staff", { method: "POST", body: JSON.stringify(dto) });
+/** The signed-in manager or cashier changes their own password; every session of that login ends. */
+export const changeOwnPassword = (currentPassword: string, newPassword: string, confirmPassword: string) =>
+  apiRequest<boolean>("/api/staff/me/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword, confirmPassword }) });
 export const updateStaff = (id: string, dto: { fullName?: string; phoneNumber?: string; isActive?: boolean; newPassword?: string }) =>
   apiRequest<StaffMemberDto>(`/api/staff/${id}`, { method: "PUT", body: JSON.stringify(dto) });
 export const deleteStaff = (id: string) => apiRequest<boolean>(`/api/staff/${id}`, { method: "DELETE" });

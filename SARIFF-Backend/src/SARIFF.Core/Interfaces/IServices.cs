@@ -406,6 +406,8 @@ public interface IStaffService
     Task<ApiResponse<StaffMemberDto>> CreateAsync(Guid companyId, CreateStaffDto dto);
     Task<ApiResponse<StaffMemberDto>> UpdateAsync(Guid companyId, Guid staffId, UpdateStaffDto dto);
     Task<ApiResponse<bool>> DeleteAsync(Guid companyId, Guid staffId);
+    /// <summary>The signed-in manager or cashier changes their own password (current password required).</summary>
+    Task<ApiResponse<bool>> ChangeOwnPasswordAsync(Guid companyId, Guid userId, bool isCashier, ChangePasswordDto dto);
     Task<ApiResponse<StaffAuditPageDto>> AuditAsync(Guid companyId, Guid? userId, DateTime? from, DateTime? to, string? entityType, int page, int pageSize);
     Task<ApiResponse<List<CashierSeatUsageDto>>> SeatUsageAsync();
     Task<ApiResponse<CashierSeatUsageDto>> SetSeatsAsync(Guid companyId, int seats);

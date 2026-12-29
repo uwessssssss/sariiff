@@ -137,12 +137,21 @@ export function useStatementsScreen() {
     await loadTransactions(page + 1, true);
     setLoadingMore(false);
   };
+  // UGX and EUR chips only for a client who has an account in them (a Kenyan bureau trades
+  // no UGX, so its clients saw a UGX chip that could never show anything).
+  const [heldOther, setHeldOther] = useState<number[] | null>(null);
+  useEffect(() => {
+    api.getClientProfile()
+      .then((r: any) => { if (r?.success) setHeldOther(((r.data?.otherBalances || []) as any[]).map((b) => Number(b.currency))); })
+      .catch(() => {});
+  }, []);
+  const holds = (c: number) => heldOther === null || heldOther.includes(c);
   const currencyFilters: { key: CurrencyFilter; label: string }[] = [
     { key: "all", label: "All" },
     { key: "kes", label: "KES" },
     { key: "usd", label: "USD" },
-    { key: "ugx", label: "UGX" },
-    { key: "eur", label: "EUR" },
+    ...(holds(Currency.UGX) ? [{ key: "ugx" as CurrencyFilter, label: "UGX" }] : []),
+    ...(holds(Currency.EUR) ? [{ key: "eur" as CurrencyFilter, label: "EUR" }] : []),
   ];
   const typeFilters: {
     key: TypeFilter;
