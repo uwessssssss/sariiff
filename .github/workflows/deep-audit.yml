@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
 
@@ -127,7 +127,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -189,7 +189,7 @@ jobs:
       - name: Soak — 8 minutes of steady traffic; speed and memory must stay flat
         if: success() || failure()
         run: |
-          PID=$(pgrep -f "^dotnet bin/Release/net8.0/SARIFF.API.dll" | head -1)
+          PID=$(pgrep -f "^dotnet bin/Release/net10.0/SARIFF.API.dll" | head -1)
           node SARIFF-Backend/tests/deep/soak.mjs http://127.0.0.1:18080 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/state.json" 8 "$PID"
 
       - name: API fuzzing — every endpoint with generated input must never answer 5xx (Schemathesis; office, client, admin)

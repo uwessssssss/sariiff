@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -194,7 +194,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -248,12 +248,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - name: Build
         working-directory: SARIFF-Backend
         run: |
           dotnet restore SARIFF.sln && dotnet build SARIFF.sln --no-restore -c Release
-          dotnet tool install -g dotnet-ef --version "8.*"
+          dotnet tool install -g dotnet-ef --version "10.*"
           command -v psql >/dev/null || sudo apt-get install -y postgresql-client
           psql "postgresql://postgres:test@localhost:5432/postgres" -c "CREATE DATABASE sariff_upgrade"
       - name: Upgrade a database that already holds data (what the Render deploy does)
@@ -280,7 +280,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }
       - uses: actions/setup-node@v4
         with:
           node-version: 20

@@ -2,7 +2,7 @@
 
 ## Overview
 
-SARIFF (SARiff) is a comprehensive Forex Bureau Management System built with .NET 8. The system provides a complete solution for managing forex bureau operations including client management, transactions, multi-currency accounting, reconciliation, and reporting.
+SARIFF (SARiff) is a comprehensive Forex Bureau Management System built with .NET 10. The system provides a complete solution for managing forex bureau operations including client management, transactions, multi-currency accounting, reconciliation, and reporting.
 
 ## Architecture
 
@@ -340,7 +340,7 @@ CLIENT:
 ## Running the Application
 
 ### Prerequisites
-- .NET 8 SDK
+- .NET 10 SDK
 - PostgreSQL
 
 ### Development Mode

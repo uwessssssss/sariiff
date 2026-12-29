@@ -59,11 +59,6 @@ public class AppDbContext : DbContext
     public DbSet<DailyExchangeSummary> DailyExchangeSummaries => Set<DailyExchangeSummary>();
     public DbSet<DailyExchangeCurrencySummary> DailyExchangeCurrencySummaries => Set<DailyExchangeCurrencySummary>(); // UGX, EUR, ... per day
 
-    // CS0618: UseXminAsConcurrencyToken() is marked obsolete in favour of IsRowVersion().
-    // It still works and maps to PostgreSQL's built-in xmin column. Switching API would make
-    // EF try to ALTER that system column in the next migration, which fails, so we keep it
-    // until a deliberate migration test. Silenced here only, not project-wide.
-#pragma warning disable CS0618
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -103,7 +98,7 @@ public class AppDbContext : DbContext
             // Optimistic lock (PostgreSQL xmin), like every other balance table:
             // two simultaneous postings to one client's UGX/EUR balance can no
             // longer overwrite each other — the second is rejected and rolled back.
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
 
         // =====================================================
@@ -150,7 +145,7 @@ public class AppDbContext : DbContext
             e.HasQueryFilter(x => !x.IsDeleted);
             
             // FIX #18: Optimistic concurrency — prevents lost updates on balance fields under load
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
 
         // =====================================================
@@ -170,7 +165,7 @@ public class AppDbContext : DbContext
             
             e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
             e.HasQueryFilter(x => !x.IsDeleted);
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
 
         // =====================================================
@@ -190,7 +185,7 @@ public class AppDbContext : DbContext
             
             e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
             e.HasQueryFilter(x => !x.IsDeleted);
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
 
         // =====================================================
@@ -211,7 +206,7 @@ public class AppDbContext : DbContext
                 .IsUnique()
                 .HasFilter("\"IsDeleted\" = false");
             e.HasQueryFilter(x => !x.IsDeleted);
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
 
         // =====================================================
@@ -510,7 +505,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.TotalCost).HasPrecision(18, 2);
             e.Property(x => x.AverageCost).HasPrecision(18, 6);
             e.HasQueryFilter(x => !x.IsDeleted);
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
 
         // =====================================================
@@ -531,7 +526,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.LargeTransactionThreshold).HasPrecision(18, 2);  // NEW
             e.HasIndex(x => x.CompanyId).IsUnique();
             e.HasQueryFilter(x => !x.IsDeleted);
-            e.UseXminAsConcurrencyToken();
+            e.GuardRow();
         });
         
         // =====================================================
@@ -612,7 +607,6 @@ public class AppDbContext : DbContext
 
         ConfigureForeignKeys(modelBuilder);
     }
-#pragma warning restore CS0618
 
     /// <summary>
     /// Referential integrity. Until now the database had no foreign keys at all, so a
