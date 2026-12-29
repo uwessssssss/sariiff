@@ -211,8 +211,9 @@ export default function ProfileScreen() {
             <View style={[styles.infoCard, shadows.sm]}>
               <InfoRow icon="finger-print" label="User ID" value={user?.id?.slice(0, 8) || '—'} />
               <InfoRow icon="qr-code-outline" label="Code" value={user?.code || '—'} />
-              {user?.companyName && (
-                <InfoRow icon="business-outline" label="Company" value={user.companyName} />
+              {/* A client's bureau comes from their profile: the sign-in's name is the client's own. */}
+              {(isClient ? profile?.companyName : user?.companyName) && (
+                <InfoRow icon="business-outline" label="Company" value={isClient ? profile.companyName : user!.companyName!} />
               )}
               {profile?.whatsAppNumber && <InfoRow icon="call-outline" label="Phone" value={profile.whatsAppNumber} />}
               {profile?.email && <InfoRow icon="mail-outline" label="Email" value={profile.email} />}

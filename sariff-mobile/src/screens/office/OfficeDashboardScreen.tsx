@@ -560,12 +560,14 @@ export default function OfficeDashboardScreen() {
               description={txn.description}
               amount={formatCurrency(txn.amount, txn.currency)}
               date={formatDateTime(txn.transactionDate || txn.createdAt)}
-              // Green/+ when the SOURCE account gains: a till on Debit, a client on Credit
-              // (it was "every Credit is green", so cash paid out showed as money in).
+              // Green/+ when the SOURCE account gains: a till, bank or wallet on Debit; a client
+              // or income account on Credit (it was "every Credit is green", so cash paid out
+              // showed as money in; then commission, an income account, showed as minus).
+              // Same rule as the Transactions screen.
               isCredit={
-                txn.sourceAccountType === 3
-                  ? txn.transactionType === TransactionType.Credit
-                  : txn.transactionType === TransactionType.Debit
+                [0, 1, 2].includes(txn.sourceAccountType)
+                  ? txn.transactionType === TransactionType.Debit
+                  : txn.transactionType === TransactionType.Credit
               }
             />
           </Animated.View>

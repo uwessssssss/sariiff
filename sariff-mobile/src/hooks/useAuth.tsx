@@ -168,7 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         staffRole: data.staffRole ?? null,
         role: typeof data.role === "number" ? data.role : 2, // 0=SA, 1=Office, 2=Client
         companyId: data.companyId || undefined,
-        companyName: data.companyId ? data.name || undefined : undefined,
+        // For a client, name is the client's own name, not the bureau's (the profile has that).
+        companyName: data.companyId && data.role !== UserRole.Client ? data.name || undefined : undefined,
       };
 
       await api.storeAuth(data.accessToken, data.refreshToken || "", userInfo);
