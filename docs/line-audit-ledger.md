@@ -1086,4 +1086,4 @@ The first version could say Balanced over a wrong float, a funding with one side
 - One mark everywhere on the phone: an S made of two exchange arrows (`assets/source/icon.svg`). Icon, Android adaptive icon (picture background and a themed version), splash and favicon.
 - The notification icon was the full-colour app icon, which Android draws as a plain white square. It is now a white mark on clear.
 - `node-forge` 1.7.0 (GHSA-w73w-hhm4-q25p, fixed from 1.4.4). Build tool only; it turned the Full tests red on main after #31.
-- `ws` (6.2.8, 7.5.15, 8.23.4) and `js-yaml` (3.15.3, 4.3.3) moved to patched versions: GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-2xrw-5p2q-h55j, published 30 Dec. Same major versions.
+- `ws` (6.2.9, 7.5.16, 8.23.4) and `js-yaml` (3.15.3, 4.3.3) moved to patched versions: GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-2xrw-5p2q-h55j, published 30 Dec. Same major versions.
