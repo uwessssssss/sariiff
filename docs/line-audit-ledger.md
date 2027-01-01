@@ -1085,4 +1085,4 @@ The first version could say Balanced over a wrong float, a funding with one side
 ## 1 Jan 2027: new phone icon
 - One mark everywhere on the phone: an S made of two exchange arrows (`assets/source/icon.svg`). Icon, Android adaptive icon (picture background and a themed version), splash and favicon.
 - The notification icon was the full-colour app icon, which Android draws as a plain white square. It is now a white mark on clear.
-- `node-forge` 1.4.4 (GHSA-w73w-hhm4-q25p). Build tool only; it turned the Full tests red on main after #31.
+- `node-forge` 1.7.0 (GHSA-w73w-hhm4-q25p, fixed from 1.4.4). Build tool only; it turned the Full tests red on main after #31.
