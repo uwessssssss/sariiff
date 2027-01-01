@@ -137,6 +137,44 @@ public class StaffService : IStaffService
         : $"All {seats} cashier seat{(seats == 1 ? " is" : "s are")} in use. Switch a cashier off, or ask Sarif for another seat.";
 
     /// <summary>Ends every session of this cashier now, and forgets their trusted devices and PIN approvals.</summary>
+    public async Task<ApiResponse<bool>> ChangeOwnPasswordAsync(Guid companyId, Guid userId, bool isCashier, ChangePasswordDto dto)
+    {
+        if (string.IsNullOrEmpty(dto.CurrentPassword) || string.IsNullOrEmpty(dto.NewPassword))
+            return new(false, "Fill all password fields", false);
+        if (dto.NewPassword != dto.ConfirmPassword)
+            return new(false, "New passwords do not match", false);
+        var check = ValidationHelper.ValidatePassword(dto.NewPassword);
+        if (!check.IsValid) return new(false, check.Error!, false);
+
+        if (isCashier)
+        {
+            var staff = await _context.StaffMembers.FirstOrDefaultAsync(s => s.Id == userId && s.CompanyId == companyId && s.IsActive && !s.IsDeleted);
+            if (staff == null) return new(false, "Cashier not found", false);
+            if (string.IsNullOrEmpty(staff.PasswordHash) || !BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, staff.PasswordHash))
+                return new(false, "Current password is incorrect", false);
+            staff.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+            staff.FailedLoginAttempts = 0;
+            staff.LockedUntil = null;
+            staff.UpdatedAt = DateTime.UtcNow;
+        }
+        else
+        {
+            // The manager is the bureau's own login (its sessions carry the company id as the user id).
+            var company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == companyId && c.Id == userId);
+            if (company == null) return new(false, "Bureau not found", false);
+            if (string.IsNullOrEmpty(company.PasswordHash) || !BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, company.PasswordHash))
+                return new(false, "Current password is incorrect", false);
+            company.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+            company.FailedLoginAttempts = 0;
+            company.LockedUntil = null;
+        }
+        await _context.SaveChangesAsync();
+        // Every session of this login ends, this one included (the phone signs in again with the
+        // new password). The other logins of the bureau are untouched.
+        await SignOutAsync(userId);
+        return new(true, "Password changed", true);
+    }
+
     private async Task SignOutAsync(Guid staffId)
     {
         foreach (var s in await _context.UserSessions.Where(x => x.UserId == staffId && x.UserRole == UserRole.OfficeUser && !x.IsRevoked).ToListAsync())

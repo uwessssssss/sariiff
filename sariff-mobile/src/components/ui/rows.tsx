@@ -58,11 +58,12 @@ export function TransactionRow({
   isCredit,
   onPress,
 }: TransactionRowProps) {
+  // Without onPress the row is a plain line: it used to look tappable and do nothing.
+  const Row: any = onPress ? TouchableOpacity : View;
   return (
-    <TouchableOpacity
+    <Row
       style={styles.txnRow}
-      onPress={onPress}
-      activeOpacity={0.7}
+      {...(onPress ? { onPress, activeOpacity: 0.7 } : {})}
     >
       <View
         style={[
@@ -98,7 +99,7 @@ export function TransactionRow({
         </Text>
         <Text style={styles.txnType}>{type}</Text>
       </View>
-    </TouchableOpacity>
+    </Row>
   );
 }
 // ==================== SECTION HEADER ====================

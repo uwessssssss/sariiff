@@ -40,7 +40,15 @@ export default function StaffScreen() {
 
   const free = data ? Math.max(0, data.seats - data.active) : 0;
 
-  const toggle = async (c: StaffMemberDto) => {
+  // Switching off signs the cashier out at once, so it asks first; switching on doesn't.
+  const toggle = (c: StaffMemberDto) => {
+    if (!c.isActive) { void setActive(c); return; }
+    Alert.alert(`Switch off ${c.fullName}?`, "They are signed out now and can't sign in until you switch them back on.", [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Switch off', style: 'destructive', onPress: () => { void setActive(c); } },
+    ]);
+  };
+  const setActive = async (c: StaffMemberDto) => {
     const r = await api.updateStaff(c.id, { isActive: !c.isActive });
     if (r.success) { Toast.show({ type: 'success', text1: `${c.fullName} switched ${c.isActive ? 'off' : 'on'}`, text2: c.isActive ? 'Signed out now' : undefined }); load(); }
     else Toast.show({ type: 'error', text1: 'Not changed', text2: r.message });

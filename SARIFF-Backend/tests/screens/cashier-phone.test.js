@@ -86,9 +86,20 @@ suite(async () => {
       await draw(m, 5);
       const t = text(m.tree);
       expect(/1 of 2 seats in use/.test(t) && /1 free/.test(t) && /Grace Nakato/.test(t), `screen: ${t.slice(0, 300)}`);
+      // Switching off signs her out at once, so it asks first (29 Dec): Cancel sends nothing.
+      phone.reset();
       await tappable(m.tree, /^\s*Switch off\s*$/).props.onPress();
+      await draw(m, 2);
+      const sent = () => server.requests.find((r) => r.method === "PUT" && /\/api\/staff\/s-grace$/.test(path(r)));
+      const ask = phone.alerts.find((a) => /Switch off Grace Nakato\?/.test(a.title || ""));
+      expect(!!ask && !sent(), `asked: ${JSON.stringify(phone.alerts.map((a) => a.title))}; sent before the answer: ${!!sent()}`);
+      const btn = (t) => ((ask && ask.buttons) || []).find((b) => b.text === t);
+      if (btn("Cancel") && btn("Cancel").onPress) btn("Cancel").onPress();
+      await draw(m, 2);
+      expect(!sent(), "Cancel switched her off");
+      if (btn("Switch off")) await btn("Switch off").onPress();
       await draw(m, 3);
-      const put = server.requests.find((r) => r.method === "PUT" && /\/api\/staff\/s-grace$/.test(path(r)));
+      const put = sent();
       expect(!!put && put.body.isActive === false, `sent: ${JSON.stringify(put && put.body)}`);
       const sw = find(m.tree, (e) => typeof e.props.onValueChange === "function")[0];
       await sw.props.onValueChange(true);

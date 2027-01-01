@@ -48,7 +48,7 @@ export function NewExchangeSheet({ vm }: { vm: ExchangeScreenVM }) {
           onSelect={setDirection}
         />
       </FormSection>
-      <FormSection label={`Amount the client gives (${direction === 0 ? currencyCode(fxCurrency) : "${baseCode}"})`}>
+      <FormSection label={`Amount the client gives (${direction === 0 ? currencyCode(fxCurrency) : baseCode})`}>
         <Input
           label=""
           value={exchAmount}

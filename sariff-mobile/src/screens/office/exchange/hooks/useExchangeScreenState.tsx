@@ -541,7 +541,16 @@ export function useExchangeScreenState() {
   const [floatPurchaseRate, setFloatPurchaseRate] = useState("");
 
   // S4: a closed day refuses trades, fundings and postings; the manager can reopen it.
-  const handleReopenDay = async () => {
+  // Asks first: reopening undoes the day's close in one tap.
+  const handleReopenDay = () => Alert.alert(
+    "Reopen today?",
+    "Today's closing count is cleared, and trades, fundings and postings are taken again until you close the day once more.",
+    [
+      { text: "Cancel", style: "cancel" },
+      { text: "Reopen", style: "destructive", onPress: () => { void reopenNow(); } },
+    ],
+  );
+  const reopenNow = async () => {
     const res = await api.reopenDay();
     if (res.success) { Toast.show({ type: "success", text1: "Day reopened" }); load(); }
     else Toast.show({ type: "error", text1: "Couldn't reopen", text2: res.message });
