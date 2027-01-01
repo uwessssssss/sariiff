@@ -1081,3 +1081,8 @@ The first version could say Balanced over a wrong float, a funding with one side
 - **CI now starts the production image** (it only built it before): Production mode, empty database, /health, not root, time zone data, memory cap, clean log.
 - Stress run 51599534742 on e5f1a12: month 25 hold, New Year 11, attack 48, walls 18, no findings there. Load: 0 server errors.
 - **Still open (low):** 20 at once of the four-year trial balance (12.6 s) and full till statement (16.3 s) pass the 10 s mark, as on .NET 8 (15.0 s and 14.9 s on 9b166d9). Memory peaked at 632 MB in the four-year test, about 45 MB more than on .NET 8; 357 MB under normal load.
+
+## 1 Jan 2027: new phone icon
+- One mark everywhere on the phone: an S made of two exchange arrows (`assets/source/icon.svg`). Icon, Android adaptive icon (picture background and a themed version), splash and favicon.
+- The notification icon was the full-colour app icon, which Android draws as a plain white square. It is now a white mark on clear.
+- `node-forge` 1.4.4 (GHSA-w73w-hhm4-q25p). Build tool only; it turned the Full tests red on main after #31.
