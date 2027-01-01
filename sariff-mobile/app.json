@@ -21,6 +21,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundImage": "./assets/images/adaptive-background.png",
+        "monochromeImage": "./assets/images/adaptive-monochrome.png",
         "backgroundColor": "#0F172A"
       },
       "package": "com.sariff.mobile",
@@ -38,8 +40,8 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/icon.png",
-          "color": "#0F172A"
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#2563EB"
         }
       ]
     ],
